@@ -75,14 +75,15 @@ Affinés le 01/01/2027 d'après les concurrents (`../01-business/02-analyse-conc
 
 | Étape | Lots, dans l'ordre | Ce qu'on peut montrer à la fin |
 |---|---|---|
-| **1. Finir le bureau** | L1.13 → L1.17 → L1.18 → L1.14 → L1.16 → L1.15 | Un parc réel repris avec ses clients, contrats et échéances justes ; la liste des téléalarmes à remplacer |
-| **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
+| **1. Finir le bureau** | L1.13 → L1.17 → L1.18 → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
+| **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 → L2.13 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
 | **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.14 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
 | **4. Le client** | L4.1 → L4.2 → L4.3 → L4.4 → L4.5 → L4.7 → L4.6 → L4.8 | Le portail du syndic |
 | **5. Grandir** | L5.x selon la demande | |
 
-Quatre changements d'ordre à retenir :
+Cinq changements d'ordre à retenir :
 
+- **La carte arrive dès l'étape 1, l'optimisation automatique après le mobile.** Composer une tournée à la main sur une carte ne demande que des positions. L'optimiser demande des durées réelles, que le mobile mesure (L2.4).
 - **La reprise de l'existant commence dès l'étape 1 et se termine avant la facturation.** Elle était prévue à la fin de la phase 3, alors qu'aucun client ne peut démarrer sans elle. Méthode : `../02-produit/11-reprise-de-l-existant.md`.
 - **L2.5 (envoi différé) passe avant la checklist.** Construire la saisie puis lui ajouter le hors-ligne obligerait à la réécrire.
 - **L3.13 (base de données) passe avant la facturation et le portail** : numéros de facture sans trou, puis utilisateurs extérieurs.
@@ -112,6 +113,22 @@ Quatre changements d'ordre à retenir :
 - **E2E** : importer, modifier une fiche à la main, réimporter un fichier mis à jour, trancher le conflit ; annuler un import inutilisé et retrouver le parc d'avant.
 - **Touche** : L1.3, L1.17.
 
+### L1.19 — Carte des appareils *(nouveau)*
+
+- **Pourquoi** : voir d'un coup d'œil où sont les retards, et préparer des tournées courtes. Praxedo affiche déjà les interventions sur une carte.
+- **Règles** : chaque immeuble est placé d'après son adresse, à la création comme à l'import. Trois états visibles : placé, **à vérifier** si le service d'adresses est peu sûr, introuvable. On déplace le repère à la main, et un réimport ne l'écrase jamais. Un portail peut avoir sa propre position, car son entrée est parfois dans une autre rue. Carte filtrable par équipement, échéance et client, appareils proches regroupés. La même information existe en liste, utilisable au clavier.
+- **Données** : seule l'adresse part vers le service, jamais le nom du client, un contact ou un code d'accès. Carte indisponible : le reste de l'application fonctionne.
+- **E2E** : importer trois immeubles dont un introuvable, le placer à la main, filtrer les retards, ouvrir une fiche depuis la carte. Le service d'adresses est simulé dans les tests.
+- **Touche** : L1.1, L1.3, L1.5, L1.17, L1.18. Les adresses du jeu de démonstration sont fictives : leur donner des positions. **Décision** : fond de carte et service d'adresses (A9).
+
+### L1.20 — Reprendre les ressources : équipe, secteurs, véhicules *(nouveau)*
+
+- **Pourquoi** : une entreprise n'a pas que des appareils à migrer. Sans son équipe et ses habitudes, le planning est à reconstruire de mémoire.
+- **Règles** : import des techniciens avec téléphone, secteur, jours travaillés, **compétences et habilitations avec leur date de fin**, point de départ. Technicien habituel de chaque immeuble. Véhicules : nom, immatriculation, technicien. Congés et absences saisis ou importés. Un marqueur « intervient sur le terrain » décide qui figure au planning (C6). Aucun mot de passe importé : chaque compte est activé par un administrateur. Le point de départ est un dépôt ou une commune ; l'adresse personnelle n'est jamais exigée.
+- **À couper en deux** : équipe et secteurs, puis absences et véhicules.
+- **E2E** : importer quatre techniciens, retrouver le technicien habituel proposé sur un immeuble, affecter un absent et voir l'avertissement.
+- **Touche** : L1.7, L1.17, L1.18. Les pièces se reprennent en L2.10.
+
 ### L1.14 — Téléalarme : qui est encore en 2G, 3G ou RTC ? *(nouveau)*
 
 - **Pourquoi** : obligation en vigueur depuis le 1er avril 2026, qu'aucun concurrent ne mentionne sur les pages lues. Argument de vente immédiat.
@@ -131,15 +148,22 @@ Quatre changements d'ordre à retenir :
 - **Pourquoi** : tout utilisateur connecté peut tout faire (A2). Le coût augmente à chaque lot.
 - **Règles** : une table unique rôle × action dans `packages/domain`, appliquée par l'API. L'écran masque ce qui est interdit, l'API le refuse. Il reste toujours un administrateur actif.
 - **E2E** : un technicien ne peut ni résilier un contrat ni créer un compte ; le comptable consulte sans modifier le planning.
-- **Touche** : tous les lots de la phase 1. **Décision** : valider la table (A2). À faire au plus tard avant L2.1.
+- **Touche** : tous les lots qui précèdent. **Décision** : valider la table (A2). À faire au plus tard avant la phase 2.
+
+### L1.21 — Composer la tournée sur la carte *(nouveau)*
+
+- **Pourquoi** : regrouper les visites d'un même quartier est le gain de temps le plus simple, sans aucun calcul savant.
+- **Règles** : la carte montre les visites à placer et les tournées de la semaine, une couleur et un numéro par technicien. On choisit un immeuble, une commune ou un secteur, et toutes ses visites dues se placent ensemble. Les arrêts d'une journée ont un **ordre**, proposé d'après la distance et modifiable au bureau comme par le technicien. La distance à vol d'oiseau est annoncée comme une estimation. Aucune visite proposée après sa date limite. Avertissement si le technicien est absent, déjà très chargé ou sans l'habilitation. Pour une panne, les techniciens dont un arrêt du jour est proche sont proposés d'abord.
+- **E2E** : placer d'un geste les trois appareils d'un immeuble, réordonner la journée, recharger, retrouver l'ordre. Même parcours au clavier.
+- **Touche** : L1.7, L1.8, L1.19, L1.20. Revient sur la spec 008 (R3), qui laissait l'ordre au seul technicien.
 
 ## Phase 2 — Terrain (Maestro remplace Playwright sur mobile)
 
 ### L2.1 — Connexion et tournée du jour
 
-- **Règles** : tournée du jour et du lendemain, dans l'ordre du planning, avec immeuble, code d'accès et contact. Les pannes affectées dans la journée apparaissent en tête. La session tient plusieurs jours sans réseau.
+- **Règles** : tournée du jour et du lendemain, dans l'ordre choisi en L1.21, avec immeuble, code d'accès et contact. Un bouton ouvre l'itinéraire dans l'application GPS du téléphone. Les pannes affectées dans la journée apparaissent en tête. La session tient plusieurs jours sans réseau.
 - **Test** : voir sa tournée, puis la même en mode avion.
-- **Touche** : L1.7, L1.15.
+- **Touche** : L1.7, L1.15, L1.21.
 
 ### L2.2 — Fiche appareil sans réseau
 
@@ -187,7 +211,7 @@ Quatre changements d'ordre à retenir :
 
 ### L2.10 — Pièces utilisées *(nouveau)*
 
-- **Règles** : liste simple de pièces avec référence et prix facultatif. Le technicien ajoute pièce et quantité, ou un texte libre. Aucun stock géré.
+- **Règles** : liste simple de pièces avec référence et prix facultatif. Le technicien ajoute pièce et quantité, ou un texte libre. Le catalogue de l'ancien outil s'importe. Aucun stock géré.
 - **E2E** : une pièce saisie sur mobile se retrouve au carnet et dans l'historique de l'appareil.
 - **Touche** : L2.4, L2.8, L2.6. Prépare L3.1.
 
@@ -218,6 +242,14 @@ Quatre changements d'ordre à retenir :
 - **Règles** : correspondances de colonnes enregistrées par outil d'origine, Progilift d'abord. Écran de bascule : ce qui reste à faire, comparaison des nombres et de **chaque échéance**, liste des écarts à expliquer. Travaux et pannes en cours repris un par un. Date de bascule enregistrée, bloquée s'il reste une échéance légale différente sans explication.
 - **E2E** : reprendre un parc fictif au format Progilift, corriger un écart d'échéance, basculer.
 - **Touche** : L1.17, L1.18, L1.16, L2.11, L2.12. **Bloqué** : il faut un vrai export, anonymisé (A8).
+
+### L2.13 — Tournées optimisées *(nouveau, ex-L5.2)*
+
+- **Pourquoi** : Praxedo en fait un argument majeur, et le temps de route est du temps non facturé.
+- **Règles** : le calcul propose des tournées pour un jour ou une semaine selon les temps de trajet par la route, les durées **mesurées** par type d'équipement, les dates limites, les habilitations, les horaires et les absences. Il propose, **le planificateur décide** : rien ne s'applique seul, et un arrêt peut être verrouillé. Une panne urgente déclenche une nouvelle proposition pour la journée. Le gain est affiché en minutes et en kilomètres, face au planning actuel. Une visite qui ne tient nulle part est signalée, jamais oubliée. Aucun suivi permanent des techniciens.
+- **À couper en deux** : temps de trajet et durées, puis calcul.
+- **E2E** : optimiser une semaine de dix visites dont une verrouillée et une à échéance proche, comparer, accepter, annuler.
+- **Touche** : L1.20, L1.21, L2.4, L2.8. **Décision** : moteur de calcul (A9).
 
 ## Phase 3 — Vendre et facturer
 
@@ -328,7 +360,6 @@ Un lot ne sort de cette liste qu'à la demande d'un client.
 | Lot | Contenu | Origine |
 |---|---|---|
 | **L5.1** | API publique et webhooks, avec les étapes d'intervention | Praxedo, KONE |
-| **L5.2** | Visites regroupées par immeuble, puis tournées optimisées | Praxedo, FIELDBOSS |
 | **L5.3** | Connecteurs comptables et prélèvement | Praxedo, Mainteny |
 | **L5.4** | Aide au diagnostic d'après les pannes passées | TK Elevator |
 | **L5.5** | Rapport « réparer ou moderniser » | KONE |

@@ -13,6 +13,8 @@
 | Donnée | Base légale | Points d'attention |
 |---|---|---|
 | Géolocalisation techniciens | Intérêt légitime / contrat de travail | Capturée uniquement au start/stop d'intervention, pas de tracking continu. Information des salariés, consultation CSE si applicable |
+| Point de départ, habilitations et absences des techniciens | Exécution du contrat de travail | Dépôt ou commune plutôt que domicile ; aucune absence motivée ; visible du bureau seulement |
+| Adresses envoyées au service de cartes | Intérêt légitime | L'adresse seule, sans nom, contact ni code d'accès |
 | Signalements usagers (QR cabine) | Intérêt légitime | Minimisation : pas de compte requis, téléphone optionnel |
 | Contacts clients | Exécution du contrat | Durées de conservation définies |
 | Photos d'intervention | Exécution du contrat | Consigne : pas de personnes identifiables |

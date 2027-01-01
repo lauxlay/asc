@@ -30,6 +30,13 @@ Trois choses ne doivent jamais arriver :
 | Dernière visite, dernier contrôle quinquennal | Oui, **indispensable** aux échéances | L1.13, L1.3 |
 | Clients, contacts, codes d'accès | Oui | L1.17 |
 | Contrats : numéro d'origine, dates, appareils couverts | Oui | L1.17 |
+| Techniciens, téléphones, secteurs, jours travaillés | Oui | L1.20 |
+| Habilitations et dates de fin | Oui, avec justificatif si disponible | L1.20 |
+| Technicien habituel de chaque immeuble, tournées types | Oui : c'est ce que l'ancien planning a de plus précieux | L1.20 |
+| Véhicules, absences à venir | Oui | L1.20 |
+| Catalogue de pièces | Oui, sans les quantités en stock | L2.10 |
+| Position des immeubles | Recalculée d'après l'adresse, contrôlée à la main si le résultat est douteux | L1.19 |
+| Comptes et mots de passe | **Non** : chaque compte est activé chez nous | L1.20 |
 | Réseau de téléalarme, lettres déjà envoyées | Oui, sinon le délai de six mois repart à zéro | L1.14 |
 | Pannes et travaux en cours | Oui, en petit nombre, contrôlés un par un | L3.6 |
 | Visites et pannes passées | Oui, marquées « reprises » | L2.11 |
@@ -45,7 +52,7 @@ Trois choses ne doivent jamais arriver :
 3. **Essayer** sur quelques immeubles, avec la personne qui fait le planning.
 4. **Reprendre tout**, dans un espace d'essai.
 5. **Tourner en double** : l'ancien outil reste la référence. On réimporte sans créer de doublon.
-6. **Comparer** : nombre d'immeubles, d'appareils et de contrats, puis chaque échéance. Tout écart est expliqué ou corrigé.
+6. **Comparer** : nombre d'immeubles, d'appareils, de contrats et de techniciens, immeubles sans position, puis chaque échéance. Tout écart est expliqué ou corrigé.
 7. **Basculer** à une date choisie. L'ancien outil passe en lecture seule.
 8. **Garder une porte de sortie** : l'import s'annule tant que rien n'a été modifié, et tout peut être exporté.
 
@@ -61,6 +68,7 @@ Trois choses ne doivent jamais arriver :
 
 - Un export réel contient des noms, des téléphones et des codes d'accès. **Jamais dans le dépôt Git, qui est public** : les fichiers de test sont fictifs ou anonymisés.
 - Le fichier envoyé est supprimé après la reprise, sauf les documents que le client veut garder.
+- Pour l'équipe, seulement ce qui sert au planning. Ni adresse personnelle obligatoire, ni donnée de paie ou de santé : une absence n'a pas de motif.
 - Le client reste responsable de ses données. Le contrat doit le prévoir.
 
 ## Ce que dit la loi

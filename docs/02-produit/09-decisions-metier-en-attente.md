@@ -22,6 +22,7 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | **A6** | SQLite ou PostgreSQL ? | Lot L3.13 | Avant L3.13 |
 | **A7** | Quelle plateforme de facture électronique ? | Lot L3.2 | **Début 2027** |
 | **A8** | Quel premier client, et quel export réel ? | Lot L3.6 | **Dès maintenant** |
+| **A9** | Quelle carte, quel calcul de tournée ? | Lots L1.19, L2.13 | Avant L1.19 |
 | ~~B1~~ | ~~Le gardien : contact du client ou de l'immeuble ?~~ | Spec 003 | ✅ **Tranchée** — voir ci-dessous |
 | B2 | La liste des types de client est-elle complète ? | Spec 003 | Reprise de données si ça change |
 | B3 | Un immeuble peut-il avoir plusieurs clients ? | Spec 003 | Reprise de données si ça change |
@@ -114,6 +115,16 @@ Nos clients doivent émettre au 1er septembre 2027. Trois choix : produire le fi
 ### A8 — Quel premier client, et quel export réel ?
 
 Aucune documentation publique ne décrit les exports de Progilift. Sans vrai fichier, le lot L3.6 serait inventé. À demander à une entreprise intéressée : un export anonymisé, ou la simple liste des colonnes ; la version du logiciel, installée ou en ligne ; la durée acceptable de double fonctionnement. Le fichier ne doit **jamais** entrer dans le dépôt, qui est public.
+
+### A9 — Quelle carte, quel calcul de tournée ?
+
+**Recommandation pour la carte** : les services publics de l'IGN (Géoplateforme), avec la bibliothèque libre MapLibre. Leurs conditions admettent un usage commercial. Le service d'adresses accepte 50 requêtes par seconde et des fichiers CSV, et donne un score de fiabilité ; testé le 01/01/2027. Limites : pas de garantie de disponibilité trouvée, licence propre à chaque donnée, France seulement. Google Maps est payant à l'usage.
+
+**Recommandation pour le calcul** : essayer VROOM avec OSRM, libres et hébergés chez nous. VROOM gère les horaires et les compétences. Coût : un serveur plus gros et des données routières à mettre à jour. Le service d'itinéraire de l'IGN est l'autre piste, limité en nombre d'appels.
+
+À consigner dans un ADR : c'est la première fois que le produit enverrait des données, les adresses, à un service extérieur.
+
+Sources : [limites de la Géoplateforme](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/limites-d-usage/), [géocodage](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/), [conditions](https://cartes.gouv.fr/cgu/), [VROOM](https://github.com/VROOM-Project/vroom)
 
 ---
 

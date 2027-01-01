@@ -15,6 +15,7 @@ L'analyse précédente disait que Praxedo n'avait ni hors-ligne fiable, ni carne
 | Carnet d'entretien numérique | Rapport de visite signé | Annoncé | Annoncé (offre Premium) | Non mentionné | Prévu (L2.6, L2.7) |
 | Portail client | « Espace client », non décrit | Annoncé, en option payante | Annoncé | Annoncé | Prévu (L4) |
 | Astreinte | Annoncée | Non mentionnée | Non mentionnée | Urgences seulement | Prévue (L2.9) |
+| Carte et tournées optimisées | Planning, carte non mentionnée | Annoncées | Planning, carte non mentionnée | Planification, carte non mentionnée | Prévues (L1.19, L1.21, L2.13) |
 | Devis et factures | Oui, facture électronique annoncée | Éléments de facturation | Oui (Premium) | Oui | Prévus (L3) |
 | Stock et pièces | Oui | Stock véhicule | Oui (Premium) | Oui | Pièces simples (L2.10) |
 | Portails et portes | « Portes automatiques » citées | Non mentionné | Non mentionné | Non mentionné | **Règles propres, en place** |
@@ -43,4 +44,4 @@ Le hors-ligne, le carnet et le portail sont **à faire pour entrer**. Ce qui peu
 
 Limite : aucun concurrent du marché des portails seuls n'a été identifié. Portalp et ASSA ABLOY font leur propre maintenance, sans outil client décrit sur les pages trouvées.
 
-Sources : [Progilift](https://www.progilift.fr/decouvrir-progilift/), [JMB](https://www.jmb.fr/progilift/), [Praxedo ascensoristes](https://www.praxedo.fr/nos-secteurs-dactivite/ascensoriste-3/), [Praxedo tarifs](https://www.praxedo.fr/tarifs/), [Huoltu ascensoriste](https://www.huoltu.com/metier/ascensoriste/), [Huoltu tarifs](https://huoltu.com/tarifs-huoltu/), [Mainteny](https://www.mainteny.com/industries/lifts), [Mainteny tarifs](https://www.mainteny.com/price-model), [FIELDBOSS, comparatif écrit par l'éditeur](https://www.fieldboss.com/blog/best-elevator-software-solutions-compared-for-service-contractors/), [INC, portes de garage](https://www.inc-conso.fr/sites/default/files/conseil_615_t5-portes_auto_garage.pdf)
+Sources : [Progilift](https://www.progilift.fr/decouvrir-progilift/), [JMB](https://www.jmb.fr/progilift/), [Praxedo ascensoristes](https://www.praxedo.fr/nos-secteurs-dactivite/ascensoriste-3/), [Praxedo tarifs](https://www.praxedo.fr/tarifs/), [Praxedo, planification](https://www.praxedo.com/product-tour/optimize-scheduling/), [Huoltu ascensoriste](https://www.huoltu.com/metier/ascensoriste/), [Huoltu tarifs](https://huoltu.com/tarifs-huoltu/), [Mainteny](https://www.mainteny.com/industries/lifts), [Mainteny tarifs](https://www.mainteny.com/price-model), [FIELDBOSS, comparatif écrit par l'éditeur](https://www.fieldboss.com/blog/best-elevator-software-solutions-compared-for-service-contractors/), [INC, portes de garage](https://www.inc-conso.fr/sites/default/files/conseil_615_t5-portes_auto_garage.pdf)

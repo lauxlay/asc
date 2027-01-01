@@ -10,6 +10,9 @@
 |---|---|---|---|
 | Visite faite → conformité à jour | Phase 2 | **P0**, L1.13 | Le tableau ment sans cela |
 | Reprise des clients et contrats | P1, fin de phase 3 | **P0**, L1.17, L1.18 | Aucun client ne démarre sans |
+| Reprise de l'équipe et des habitudes | Absent | **P0**, L1.20 | Sans elle, planning à refaire de mémoire |
+| Carte des appareils, tournée sur la carte | P2 | **P0**, L1.19, L1.21 | Demande du propriétaire, gain immédiat |
+| Tournées optimisées | P3 | **P1**, L2.13 | Attend les durées mesurées par le mobile |
 | Historique, bascule, export complet | P1 ou absent | **P0 du premier client**, L2.11, L2.12, L3.6 | Voir `11-reprise-de-l-existant.md` |
 | Téléalarme 2G/3G | Absent | **P0**, L1.14 | Obligation depuis avril 2026 |
 | Droits par rôle | Absent | **P0**, L1.15 | Coût qui augmente à chaque lot |
@@ -52,7 +55,7 @@
 
 ### P3 — Scale : efficacité et écosystème
 
-18. Optimisation de tournées.
+18. *(Optimisation de tournées : avancée en P1, L2.13.)*
 19. API publique + webhooks.
 20. Connecteurs compta (Pennylane, Sage) + paiement SEPA (GoCardless/Stripe).
 21. QR code cabine : signalement usager.

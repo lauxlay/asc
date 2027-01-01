@@ -35,7 +35,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Finir le bureau : L1.13 (visite faite → conformité à jour), L1.17 et L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2).
+- [ ] Finir le bureau : L1.13 (visite faite → conformité à jour), L1.17 et L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
 - [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
 - [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 

@@ -17,11 +17,12 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - Phase 1 faite : lots L1.1 à L1.9 (parc, clients, import CSV, contrats, conformité, OT, planning, visites générées, recherche).
 - Phases 2 à 4 (mobile, devis et factures, portail syndic) : pas commencées.
 
-**Ajouté le 01/01/2027** (lots L1.10 à L1.12)
+**Ajouté le 01/01/2027** (lots L1.10 à L1.13)
 - Type d'équipement ascenseur ou portail ([spec 011](docs/specs/011-types-equipement-portails.md)).
 - Page de présentation sur `/presentation/` ([spec 012](docs/specs/012-page-presentation.md)).
 - Direction visuelle « Signalétique » et planning refait ([spec 013](docs/specs/013-direction-signaletique.md)).
 - Visite de rattrapage des contrats repris en cours de route ([spec 009, R8](docs/specs/009-visites-periodiques.md)).
+- Une visite clôturée remet la conformité à jour et recale les visites suivantes ; dernière visite avant reprise, saisie ou importée ([spec 014](docs/specs/014-visite-faite-conformite.md)). Branche `feat/l1-13-visite-conformite`, pas encore fusionnée.
 - Jeu de présentation (`pnpm --filter @asc/api demo`) et cette organisation des fichiers.
 
 **Bloqué par une décision du propriétaire**
@@ -35,14 +36,15 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Finir le bureau : L1.13 (visite faite → conformité à jour), L1.17 et L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
+- [ ] Finir le bureau : L1.17 et L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
 - [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
 - [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 
 ## Points importants à retenir
 
-- **Clôturer une visite ne remet pas la conformité à jour.** Le tableau calcule depuis la prise d'effet du contrat, car l'historique des visites n'est pas encore relié (prévu en L1.13). En démonstration, un ascenseur sous contrat depuis plus de 6 semaines reste rouge quoi qu'on fasse.
-- **Un parc repris apparaît en retard.** Le produit ignore la date de la dernière visite faite avant la reprise : il compte depuis le début du contrat.
+- **Une visite clôturée avant L1.13 n'a pas de date** et ne compte pas dans la conformité : la renseigner sur la fiche de l'OT.
+- **Un parc repris sans date de dernière visite apparaît en retard**, et c'est voulu : rien n'est supposé. Importer la colonne « Dernière visite » ou la saisir sur la fiche de l'immeuble.
+- **Conformité et planning partent de la même date** (`completedVisitsOf`, `packages/domain`). Ne jamais recalculer une échéance de visite ailleurs.
 - Les rôles sont déclaratifs : tout utilisateur connecté peut tout faire (A2).
 - Le réglementaire est à faire valider par un juriste avant toute vente, ascenseurs compris.
 - Pièges de l'environnement local : [reference-verifications-locales](Memoire/reference-verifications-locales.md).

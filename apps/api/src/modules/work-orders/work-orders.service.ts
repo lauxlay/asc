@@ -11,10 +11,14 @@ import {
   allowedPrioritiesFor,
   allowedTransitionsFrom,
   assignmentRefusal,
+  type CompletionRefusal,
   canTransition,
+  completionDateOf,
+  completionRefusal,
   followedUpBy,
   followUpChainOf,
   type Id,
+  isoDate,
   isTerminalStatus,
   statusAfterAssignment,
   type Unit,
@@ -30,6 +34,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { UNIT_REPOSITORY, USER_REPOSITORY, WORK_ORDER_REPOSITORY } from "../../common/tokens.js";
+import { VisitRealignmentService } from "../contracts/visit-realignment.service.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { UserRepository } from "../users/user.repository.js";
 import type { WorkOrderDraft, WorkOrderRepository } from "./work-order.repository.js";
@@ -47,6 +52,7 @@ export class WorkOrdersService {
     @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
   ) {}
 
   /** Du plus récent au plus ancien, filtré (spec 007, R9). */
@@ -108,6 +114,7 @@ export class WorkOrdersService {
       // Seules les visites générées portent une échéance réglementaire : rien
       // n'oblige une panne à être traitée un jour donné (spec 009).
       dueOn: null,
+      completedOn: null,
     };
 
     return this.workOrders.create(draft);
@@ -146,12 +153,26 @@ export class WorkOrdersService {
     return updated;
   }
 
-  /** PATCH : seuls les champs fournis remplacent l'existant. */
+  /**
+   * PATCH : seuls les champs fournis remplacent l'existant.
+   *
+   * Clôturer une visite enregistre le jour où elle a eu lieu, puis recale les
+   * suivantes (spec 014, R1 et R4).
+   */
   async update(tenantId: Id, id: Id, changes: UpdateWorkOrderRequest): Promise<WorkOrder> {
     const current = await this.getById(tenantId, id);
 
     if (changes.status !== undefined && changes.status !== current.status) {
       this.#assertTransitionAllowed(current, changes.status);
+    }
+
+    const today = isoDate(new Date().toISOString().slice(0, 10));
+    const closing = { ...current, status: changes.status ?? current.status };
+    if (changes.completedOn !== undefined) {
+      const refusal = completionRefusal(closing, changes.completedOn, today);
+      if (refusal !== null) {
+        throw new UnprocessableEntityException(completionMessage(refusal, current));
+      }
     }
 
     const priority = changes.priority ?? current.priority;
@@ -173,9 +194,13 @@ export class WorkOrdersService {
         priority === "entrapment"
           ? (changes.entrapment ?? current.entrapment ?? emptyEntrapment())
           : null,
+      completedOn: completionDateOf(current, closing, changes.completedOn, today),
     };
 
     await this.workOrders.save(updated);
+    if (updated.completedOn !== current.completedOn) {
+      await this.visits.realignQuietly(tenantId, updated.unitId);
+    }
     return updated;
   }
 
@@ -293,6 +318,18 @@ function refusalMessage(refusal: AssignmentRefusal, workOrder: WorkOrder): strin
       return `L'OT ${workOrder.reference} est ${workOrder.status} : son affectation est figée`;
     case "started_unassign":
       return `L'OT ${workOrder.reference} a commencé : il peut être réaffecté, pas renvoyé au backlog`;
+  }
+}
+
+/** Message d'un refus de date — même partage entre domaine et frontière. */
+function completionMessage(refusal: CompletionRefusal, workOrder: WorkOrder): string {
+  switch (refusal) {
+    case "not_a_visit":
+      return `L'OT ${workOrder.reference} n'est pas une visite : seule une visite porte une date de réalisation`;
+    case "not_done":
+      return `L'OT ${workOrder.reference} n'est pas clôturé : la date de la visite se donne à la clôture`;
+    case "future":
+      return "La date de la visite ne peut pas être dans le futur";
   }
 }
 

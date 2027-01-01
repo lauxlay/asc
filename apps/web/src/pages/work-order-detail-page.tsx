@@ -1,10 +1,15 @@
-import type { RequestableWorkOrderStatus } from "@asc/contracts";
+import {
+  type RequestableWorkOrderStatus,
+  type UpdateWorkOrderRequest,
+  updateWorkOrderRequestSchema,
+} from "@asc/contracts";
 import { allowedTransitionsFrom } from "@asc/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { VisitDateForm } from "@/components/visit-date-form";
 import {
   getWorkOrder,
   getWorkOrderChain,
@@ -13,6 +18,7 @@ import {
   updateWorkOrder,
 } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
+import { formatDate, todayIso } from "@/lib/dates";
 import {
   timeAgo,
   WORK_ORDER_PRIORITY_CLASS,
@@ -34,6 +40,8 @@ export function WorkOrderDetailPage(): React.JSX.Element {
   const queryClient = useQueryClient();
 
   const [error, setError] = useState<string | null>(null);
+  /** Saisie de la date d'une visite : à la clôture, ou pour la corriger. */
+  const [datingVisit, setDatingVisit] = useState(false);
 
   const workOrder = useQuery({
     queryKey: ["work-orders", workOrderId],
@@ -59,17 +67,42 @@ export function WorkOrderDetailPage(): React.JSX.Element {
     enabled: token !== "",
   });
 
-  const statusMutation = useMutation({
-    mutationFn: (status: RequestableWorkOrderStatus) =>
-      updateWorkOrder(token, workOrderId, { status }),
+  const updateMutation = useMutation({
+    mutationFn: (changes: UpdateWorkOrderRequest) => updateWorkOrder(token, workOrderId, changes),
     onSuccess: async () => {
       setError(null);
-      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      setDatingVisit(false);
+      // Une visite faite déplace son échéance et celles qui suivent : la
+      // conformité, le planning et la fiche du contrat changent aussi (spec 014).
+      await Promise.all(
+        ["work-orders", "compliance", "planning", "contracts"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
     },
     onError: (cause: unknown) => {
       setError(cause instanceof Error ? cause.message : "Changement de statut impossible");
     },
   });
+
+  function requestStatus(status: RequestableWorkOrderStatus): void {
+    setError(null);
+    // Clôturer une visite demande le jour où elle a eu lieu (spec 014, R1).
+    if (status === "done" && workOrder.data?.type === "visit") {
+      setDatingVisit(true);
+      return;
+    }
+    updateMutation.mutate({ status });
+  }
+
+  function submitVisitDate(day: string): void {
+    updateMutation.mutate(
+      updateWorkOrderRequestSchema.parse({
+        ...(workOrder.data?.status === "done" ? {} : { status: "done" }),
+        completedOn: day,
+      }),
+    );
+  }
 
   if (workOrder.error !== null) {
     return (
@@ -137,6 +170,26 @@ export function WorkOrderDetailPage(): React.JSX.Element {
                 {current.reportCount}
                 {current.reportCount > 1 && ` — dernier ${timeAgo(current.lastReportedAt)}`}
               </p>
+              {current.type === "visit" && current.status === "done" && (
+                <p data-testid="visit-completed-on">
+                  <span className="text-[var(--color-muted-foreground)]">Visite faite le : </span>
+                  {current.completedOn === null
+                    ? "date inconnue, non comptée dans la conformité"
+                    : formatDate(current.completedOn)}{" "}
+                  {!datingVisit && (
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => {
+                        setError(null);
+                        setDatingVisit(true);
+                      }}
+                    >
+                      {current.completedOn === null ? "Renseigner la date" : "Corriger la date"}
+                    </button>
+                  )}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -169,7 +222,20 @@ export function WorkOrderDetailPage(): React.JSX.Element {
 
           <div className="space-y-3">
             <h2>Statut : {WORK_ORDER_STATUS_LABELS[current.status]}</h2>
-            {transitions.length === 0 ? (
+            {datingVisit && (
+              <VisitDateForm
+                label="Date de la visite"
+                defaultValue={current.completedOn ?? todayIso()}
+                submitLabel={
+                  current.status === "done" ? "Enregistrer la date" : "Clôturer la visite"
+                }
+                required
+                pending={updateMutation.isPending}
+                onSubmit={submitVisitDate}
+                onCancel={() => setDatingVisit(false)}
+              />
+            )}
+            {datingVisit ? null : transitions.length === 0 ? (
               <p
                 data-testid="terminal-status"
                 className="text-sm text-[var(--color-muted-foreground)]"
@@ -184,8 +250,8 @@ export function WorkOrderDetailPage(): React.JSX.Element {
                     key={status}
                     type="button"
                     variant={status === "cancelled" ? "outline" : "default"}
-                    onClick={() => statusMutation.mutate(status)}
-                    disabled={statusMutation.isPending}
+                    onClick={() => requestStatus(status)}
+                    disabled={updateMutation.isPending}
                   >
                     {WORK_ORDER_STATUS_LABELS[status]}
                   </Button>

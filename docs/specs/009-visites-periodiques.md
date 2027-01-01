@@ -103,7 +103,7 @@ Ajoutée le 01/01/2027. La grille saute le passé (R1.5) et pouvait donc faire d
 4. Aucun rattrapage si l'appareil a déjà, sous ce contrat, une visite due avant le prochain créneau (tous statuts) ou une visite clôturée. C'est aussi ce qui rend la regénération idempotente.
 5. Les contrats déjà en base se corrigent avec le bouton de génération de leur fiche (R4.3).
 
-**Limite :** le produit ne connaît pas la date de la dernière visite faite avant la reprise. Un parc repris apparaît donc en retard, même s'il était suivi. À lever avec l'historique des visites (L2.4, L2.6) ou une date saisie à l'import.
+**Levé par la [spec 014](014-visite-faite-conformite.md) (L1.13) :** la dernière visite avant reprise se saisit ou s'importe. Le calendrier part désormais de la **dernière visite connue**, et de `startsOn` s'il n'y en a aucune : cela remplace l'ancrage fixe de R1.2. Le départ de la limite légale en R8.1 suit la même règle.
 
 ## Critères d'acceptation
 
@@ -133,7 +133,7 @@ Ajoutée le 01/01/2027. La grille saute le passé (R1.5) et pouvait donc faire d
 | Une visite générée est un OT `visit` | Pas d'entité nouvelle | Le planning déplace des OT ; une collection parallèle dupliquerait affectation, statuts et fiche |
 | `dueOn` distinct de `scheduledOn` | Deux champs | « Quand il faut » et « quand c'est prévu » sont deux faits différents. C'est ce qui permet de garder la règle stricte de la spec 008, R2 |
 | Cadence à **35 jours** et non 42 | 5 semaines | La loi dit « au moins une toutes les 6 semaines ». Générer pile à 42 jours ne laisse aucune marge : le moindre report met l'appareil en infraction. Cinq semaines laissent une semaine de rattrapage. Arbitrage produit, remonté au registre des décisions |
-| Ancrage sur `startsOn`, pas sur la dernière visite faite | `startsOn` | Le calendrier est un prévisionnel déterministe ; la conformité réelle reste calculée par le moteur de L0.2, qui, lui, part de la dernière visite réalisée |
+| Ancrage du calendrier | `startsOn`, puis la dernière visite connue depuis la spec 014 | Tant qu'aucune visite n'était enregistrée, seul le contrat donnait une date. Garder cet ancrage ensuite ferait diverger planning et conformité |
 | Horizon de 12 mois | 12 mois | La ligne du découpage. Au-delà on planifierait un contrat résiliable |
 | Idempotence sur (appareil, type, `dueOn`) | Clé naturelle | Pas de champ « généré par » à maintenir, et l'unicité porte sur ce qui compte : une visite due ce jour-là |
 | Regénérer ne touche à rien d'existant | Additif seulement | Le dispatcher a pu planifier, faire ou annuler ; une génération qui écrase serait une perte de travail |

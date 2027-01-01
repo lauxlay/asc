@@ -39,6 +39,8 @@ export const complianceRowSchema = z.object({
   contractId: z.string().nullable(),
   contractReference: z.string().nullable(),
   status: complianceRowStatusSchema,
+  /** Dernière visite connue, celle d'où part l'échéance (spec 014, R3.3). */
+  lastVisitOn: isoDateSchema.nullable(),
   visit: complianceDeadlineCellSchema,
   inspection: complianceDeadlineCellSchema,
   /** `false` = contrôle sans objet pour ce type, à ne pas lire « date inconnue ». */

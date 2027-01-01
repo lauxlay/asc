@@ -1,4 +1,8 @@
-import { createUnitRequestSchema } from "@asc/contracts";
+import {
+  createUnitRequestSchema,
+  type UnitResponse,
+  updateUnitRequestSchema,
+} from "@asc/contracts";
 import { EQUIPMENT_TYPES, type EquipmentType, maintenanceRulesOf } from "@asc/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
@@ -8,10 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createUnit, getSite, listCustomers, listUnits } from "@/lib/api-client";
+import { VisitDateForm } from "@/components/visit-date-form";
+import { createUnit, getSite, listCustomers, listUnits, updateUnit } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
 import { SELECT_CLASS_NAME } from "@/lib/customer-type";
-import { formatDate } from "@/lib/dates";
+import { formatDate, todayIso } from "@/lib/dates";
 import { EQUIPMENT_EXAMPLES, EQUIPMENT_TYPE_LABELS } from "@/lib/equipment-labels";
 
 /**
@@ -59,6 +64,7 @@ export function SiteDetailPage(): React.JSX.Element {
   const addMutation = useMutation({
     mutationFn: (form: FormData) => {
       const commissionedOn = String(form.get("commissionedOn") ?? "");
+      const lastVisitOn = String(form.get("lastVisitBeforeTakeoverOn") ?? "");
       return createUnit(
         token,
         createUnitRequestSchema.parse({
@@ -66,6 +72,7 @@ export function SiteDetailPage(): React.JSX.Element {
           equipmentType: form.get("equipmentType"),
           reference: form.get("reference"),
           commissionedOn: commissionedOn === "" ? null : commissionedOn,
+          lastVisitBeforeTakeoverOn: lastVisitOn === "" ? null : lastVisitOn,
         }),
       );
     },
@@ -186,6 +193,19 @@ export function SiteDetailPage(): React.JSX.Element {
                 <Label htmlFor="commissionedOn">Mise en service</Label>
                 <Input id="commissionedOn" name="commissionedOn" type="date" />
               </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="lastVisitBeforeTakeoverOn">Dernière visite avant reprise</Label>
+                <Input
+                  id="lastVisitBeforeTakeoverOn"
+                  name="lastVisitBeforeTakeoverOn"
+                  type="date"
+                  max={todayIso()}
+                  aria-describedby="last-visit-help"
+                />
+                <p id="last-visit-help" className="text-sm text-[var(--color-muted-foreground)]">
+                  À laisser vide si l'appareil est neuf ou si la date est inconnue.
+                </p>
+              </div>
               {formError !== null && (
                 <p role="alert" className="text-sm text-[var(--color-destructive)] sm:col-span-2">
                   {formError}
@@ -240,6 +260,7 @@ export function SiteDetailPage(): React.JSX.Element {
                           : formatDate(unit.lastStatutoryInspectionOn)}
                       </p>
                     )}
+                    <TakeoverVisit unit={unit} token={token} />
                   </CardContent>
                 </Card>
               </li>
@@ -247,5 +268,69 @@ export function SiteDetailPage(): React.JSX.Element {
           </ul>
         ))}
     </section>
+  );
+}
+
+/** Dernière visite faite avant l'arrivée dans le logiciel (spec 014, R2). */
+function TakeoverVisit({ unit, token }: { unit: UnitResponse; token: string }): React.JSX.Element {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const known = unit.lastVisitBeforeTakeoverOn;
+
+  const mutation = useMutation({
+    mutationFn: (day: string) =>
+      updateUnit(
+        token,
+        unit.id,
+        updateUnitRequestSchema.parse({ lastVisitBeforeTakeoverOn: day === "" ? null : day }),
+      ),
+    onSuccess: async () => {
+      setEditing(false);
+      // L'échéance et les visites à venir repartent de cette date.
+      await Promise.all(
+        ["units", "work-orders", "compliance", "planning", "contracts"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
+  });
+
+  return (
+    <div>
+      <p>
+        Dernière visite avant reprise : {known === null ? "inconnue" : formatDate(known)}{" "}
+        {!editing && (
+          <button
+            type="button"
+            className="underline"
+            aria-label={`${known === null ? "Renseigner" : "Modifier"} la dernière visite de ${unit.reference}`}
+            onClick={() => {
+              mutation.reset();
+              setEditing(true);
+            }}
+          >
+            {known === null ? "Renseigner" : "Modifier"}
+          </button>
+        )}
+      </p>
+      {editing && (
+        <div className="mt-3">
+          <VisitDateForm
+            label="Date de la dernière visite"
+            defaultValue={known ?? ""}
+            submitLabel="Enregistrer"
+            required={false}
+            pending={mutation.isPending}
+            onSubmit={(day) => mutation.mutate(day)}
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      )}
+      {mutation.error !== null && (
+        <p role="alert" className="mt-2 text-[var(--color-destructive)]">
+          {mutation.error.message}
+        </p>
+      )}
+    </div>
   );
 }

@@ -38,6 +38,7 @@ function makeDraft(overrides: Partial<WorkOrderDraft> = {}): WorkOrderDraft {
     assignee: null,
     scheduledOn: null,
     dueOn: null,
+    completedOn: null,
     ...overrides,
   };
 }
@@ -213,6 +214,48 @@ export function describeWorkOrderRepositoryContract(
 
         expect(created[0]?.dueOn).toBe("2026-04-16");
         expect((await repository.findById(TENANT_A, "wo-visite"))?.dueOn).toBe("2026-04-16");
+      });
+    });
+
+    /** Spec 014, R4 — le recalage écrit en une fois. */
+    describe("saveMany", () => {
+      it("remplace chaque OT sans toucher aux autres ni à l'ordre", async () => {
+        const [first, second, third] = await repository.createMany([
+          makeDraft({ id: "wo-1", type: "visit" }),
+          makeDraft({ id: "wo-2", type: "visit" }),
+          makeDraft({ id: "wo-3", type: "visit" }),
+        ]);
+        if (first === undefined || second === undefined || third === undefined) {
+          throw new Error("trois OT attendus");
+        }
+
+        await repository.saveMany([
+          { ...third, dueOn: isoDate("2026-05-01") },
+          { ...first, dueOn: isoDate("2026-04-01") },
+        ]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          { ...third, dueOn: "2026-05-01" },
+          second,
+          { ...first, dueOn: "2026-04-01" },
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        const created = await repository.create(makeDraft());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([created]);
+      });
+
+      it("ne ressuscite pas un OT supprimé entre-temps", async () => {
+        const created = await repository.create(makeDraft());
+        await repository.deleteById(TENANT_A, created.id);
+
+        await repository.saveMany([created]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([]);
       });
     });
 

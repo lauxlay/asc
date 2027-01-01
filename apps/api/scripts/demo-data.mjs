@@ -45,7 +45,10 @@ function weekday(index) {
   return day(index - today);
 }
 
-/** `age` = jours depuis la prise d'effet du contrat ; `null` = sans contrat. */
+/**
+ * `age` = jours depuis la prise d'effet du contrat ; `null` = sans contrat.
+ * `visited` = jours depuis la dernière visite avant reprise, si elle est connue.
+ */
 const SITES = [
   {
     name: MARKER,
@@ -94,6 +97,19 @@ const SITES = [
     ],
   },
   {
+    // Repris d'un autre logiciel : ancien contrat, mais bien suivi.
+    name: "Résidence du Belvédère",
+    addressLine: "12 rue des Cordiers",
+    postalCode: "69004",
+    city: "Lyon",
+    age: 400,
+    visited: 12,
+    units: [
+      ["elevator", "Ascenseur nord", "2006-03-14", "2023-05-22"],
+      ["gate", "Portail jardin", "2018-07-02", null],
+    ],
+  },
+  {
     name: "Villa Hortense",
     addressLine: "18 chemin du Vallon",
     postalCode: "69130",
@@ -133,7 +149,7 @@ const syndic = await call("POST", "/customers", {
   type: "managing_agent",
 });
 
-for (const [index, { age, units, ...address }] of SITES.entries()) {
+for (const [index, { age, visited, units, ...address }] of SITES.entries()) {
   const site = await call("POST", "/sites", { ...address, customerId: syndic.id });
   const ids = [];
   for (const [equipmentType, reference, commissionedOn, lastStatutoryInspectionOn] of units) {
@@ -143,6 +159,7 @@ for (const [index, { age, units, ...address }] of SITES.entries()) {
       reference,
       commissionedOn,
       lastStatutoryInspectionOn,
+      lastVisitBeforeTakeoverOn: visited === undefined ? null : day(-visited),
     });
     ids.push(unit.id);
     unitIds.set(`${address.name}/${reference}`, unit.id);

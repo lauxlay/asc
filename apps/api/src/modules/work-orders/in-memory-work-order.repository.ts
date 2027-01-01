@@ -70,6 +70,14 @@ export class InMemoryWorkOrderRepository implements WorkOrderRepository {
     });
   }
 
+  async saveMany(workOrders: readonly WorkOrder[]): Promise<void> {
+    for (const workOrder of workOrders) {
+      if ((await this.findById(workOrder.tenantId, workOrder.id)) !== null) {
+        await this.save(workOrder);
+      }
+    }
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     return this.#workOrders.delete(InMemoryWorkOrderRepository.#keyOf(tenantId, id));
   }

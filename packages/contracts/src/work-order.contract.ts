@@ -68,6 +68,7 @@ export const workOrderResponseSchema = z.object({
   assignee: z.string().nullable(),
   scheduledOn: isoDateSchema.nullable(),
   dueOn: isoDateSchema.nullable(),
+  completedOn: isoDateSchema.nullable(),
 }) satisfies z.ZodType<WorkOrder>;
 
 /**
@@ -130,6 +131,8 @@ export const updateWorkOrderRequestSchema = z
     priority: workOrderPrioritySchema,
     onSiteContact: optionalText,
     entrapment: entrapmentDetailsRequestSchema.nullable(),
+    /** Jour réel d'une visite clôturée ; aujourd'hui par défaut (spec 014, R1). */
+    completedOn: isoDateSchema,
   })
   .partial();
 

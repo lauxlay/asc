@@ -9,8 +9,10 @@ export {
   computeDeadlines,
   type DeadlineKind,
   type DeadlineStatus,
+  lastCompletedVisitOn,
 } from "./compliance/deadlines.js";
 export { activeContractFor, worstDeadlineStatus } from "./compliance/parc-compliance.js";
+export { completedVisitsOf, isDatedVisit } from "./compliance/visit-history.js";
 export {
   type CoveragePeriod,
   conflictingUnitIds,
@@ -23,11 +25,14 @@ export {
 export {
   catchUpVisits,
   type ExistingVisit,
+  type LastVisitOf,
   missingVisits,
+  type PendingVisit,
+  type RealignedVisit,
+  realignVisits,
   type ScheduledVisit,
   scheduleVisits,
   VISIT_SCHEDULE_HORIZON_MONTHS,
-  visitKey,
 } from "./contracts/visit-schedule.js";
 export {
   addDays,
@@ -134,6 +139,11 @@ export {
   type WorkOrderAssignment,
 } from "./work-orders/assignment.js";
 export { BACKLOG_HORIZON_DAYS, isBacklogDueSoon } from "./work-orders/backlog.js";
+export {
+  type CompletionRefusal,
+  completionDateOf,
+  completionRefusal,
+} from "./work-orders/completion.js";
 export {
   compareByUrgency,
   type DispatchOrdered,

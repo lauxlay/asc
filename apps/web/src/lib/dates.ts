@@ -12,6 +12,9 @@ const DAY_OF_MONTH = formatter({ day: "numeric", month: "short" });
 const WEEKDAY = formatter({ weekday: "short" });
 const LONG = formatter({ day: "numeric", month: "long" });
 
+/** Aujourd'hui en ISO, au même sens que l'API (jour UTC) : valeur d'un champ date. */
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /** Le premier du mois s'écrit « 1er », ce que `Intl` ne fait pas. */

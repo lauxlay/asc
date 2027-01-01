@@ -53,6 +53,9 @@ export const workOrderSchema = z.object({
   // Ajouté au lot L1.8 : un OT existant n'a pas d'échéance réglementaire, ce
   // qui est exactement son état (ADR-002).
   dueOn: isoDateSchema.nullable().default(null),
+  // Ajouté au lot L1.13 : une visite clôturée avant n'a pas de date connue, et
+  // ne compte pas tant que personne ne l'a renseignée (spec 014, R3.2).
+  completedOn: isoDateSchema.nullable().default(null),
 }) satisfies z.ZodType<WorkOrder>;
 
 /**

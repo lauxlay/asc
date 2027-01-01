@@ -9,10 +9,12 @@ import { buildImportPlan, siteKeyOf } from "./import-plan.js";
 
 const HEADER = "Immeuble;Adresse;CP;Ville;Repère;Mise en service";
 
+const IMPORTED_ON = isoDate("2026-06-15");
+
 /** Construit un plan depuis un CSV, avec la correspondance devinée. */
 function planOf(csv: string, sites: readonly Site[] = [], units: readonly Unit[] = []) {
   const table = parseCsv(csv);
-  return buildImportPlan(table, suggestColumnMapping(table.headers), sites, units);
+  return buildImportPlan(table, suggestColumnMapping(table.headers), sites, units, IMPORTED_ON);
 }
 
 function makeSite(overrides: Partial<Site> = {}): Site {
@@ -37,6 +39,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     reference: "Ascenseur A",
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
+    lastVisitBeforeTakeoverOn: null,
     ...overrides,
   };
 }
@@ -327,7 +330,7 @@ describe("dates", () => {
     const table = parseCsv(
       `Immeuble;Adresse;CP;Ville;Repère;Quinquennal\nT;12 rue des Lilas;69003;Lyon;A;15/06/2021`,
     );
-    const plan = buildImportPlan(table, suggestColumnMapping(table.headers), [], []);
+    const plan = buildImportPlan(table, suggestColumnMapping(table.headers), [], [], IMPORTED_ON);
 
     expect(plan.units[0]?.lastStatutoryInspectionOn).toBe(isoDate("2021-06-15"));
   });
@@ -375,5 +378,31 @@ describe("type d'appareil", () => {
 
     expect(plan.units).toStrictEqual([]);
     expect(plan.issues[0]?.message).toContain("Escalator");
+  });
+});
+
+/** Spec 014, R2 — dernière visite avant reprise. */
+describe("dernière visite", () => {
+  const importing = (day: string) =>
+    planOf(
+      `${HEADER};Dernière visite\nTilleuls;12 rue des Lilas;69003;Lyon;Ascenseur A;2015-06-01;${day}`,
+    );
+
+  it("se lit dans les deux formats, et reste inconnue quand la cellule est vide", () => {
+    expect(importing("02/06/2026").units[0]?.lastVisitBeforeTakeoverOn).toBe("2026-06-02");
+    expect(importing("2026-06-15").units[0]?.lastVisitBeforeTakeoverOn).toBe("2026-06-15");
+    expect(importing("").units[0]?.lastVisitBeforeTakeoverOn).toBeNull();
+  });
+
+  it.each([
+    ["16/06/2026", "futur"],
+    ["31/02/2026", "invalide"],
+  ])("refuse la ligne pour %s (%s)", (day, reason) => {
+    const plan = importing(day);
+
+    expect(plan.units).toStrictEqual([]);
+    expect(plan.issues).toHaveLength(1);
+    expect(plan.issues[0]).toMatchObject({ lineNumber: 2 });
+    expect(plan.issues[0]?.message).toContain(reason);
   });
 });

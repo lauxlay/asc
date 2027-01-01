@@ -23,6 +23,7 @@ function makeWorkOrder(id: string, followUpOf: string | null = null): WorkOrder 
     assignee: null,
     scheduledOn: null,
     dueOn: null,
+    completedOn: null,
   };
 }
 

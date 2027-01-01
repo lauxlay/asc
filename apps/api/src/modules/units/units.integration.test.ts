@@ -287,6 +287,7 @@ describe("CRUD /units", () => {
         reference: "Ascenseur B",
         commissionedOn: "2015-06-01",
         lastStatutoryInspectionOn: null,
+        lastVisitBeforeTakeoverOn: null,
       });
     });
 

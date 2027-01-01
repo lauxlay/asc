@@ -30,6 +30,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     reference: "Ascenseur A",
     commissionedOn: isoDate("2015-06-01"),
     lastStatutoryInspectionOn: null,
+    lastVisitBeforeTakeoverOn: null,
     ...overrides,
   };
 }

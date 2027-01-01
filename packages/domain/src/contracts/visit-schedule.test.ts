@@ -6,11 +6,12 @@ import { VISIT_SCHEDULE_INTERVAL_DAYS } from "../equipment/maintenance-rules.js"
 import {
   catchUpVisits,
   type ExistingVisit,
-  missingVisits,
+  missingVisits as missingVisitsByType,
+  type PendingVisit,
+  realignVisits,
   type ScheduledVisit,
   scheduleVisits as scheduleVisitsByType,
   VISIT_SCHEDULE_HORIZON_MONTHS,
-  visitKey,
 } from "./visit-schedule.js";
 
 /** Spec 009, R1 et R3 — calendrier prévisionnel des visites. */
@@ -32,6 +33,9 @@ function makeContract(overrides: Partial<Contract> = {}): Contract {
 function scheduleVisits(contract: Contract, generatedOn: IsoDate): ScheduledVisit[] {
   return scheduleVisitsByType(contract, generatedOn, () => "elevator");
 }
+
+const missingVisits = (planned: readonly ScheduledVisit[], existing: readonly ScheduledVisit[]) =>
+  missingVisitsByType(planned, existing, () => "elevator");
 
 const TODAY = isoDate("2026-01-01");
 
@@ -200,17 +204,17 @@ describe("missingVisits", () => {
   ];
 
   it("rend tout quand rien n'existe", () => {
-    expect(missingVisits(planned, new Set())).toStrictEqual(planned);
+    expect(missingVisits(planned, [])).toStrictEqual(planned);
   });
 
   it("retire les échéances déjà couvertes", () => {
-    const covered = new Set([visitKey("unit-1", isoDate("2026-02-05"))]);
+    const covered = [{ unitId: "unit-1", dueOn: isoDate("2026-02-05") }];
 
     expect(missingVisits(planned, covered)).toStrictEqual([planned[1], planned[2]]);
   });
 
   it("distingue deux appareils à la même date", () => {
-    const covered = new Set([visitKey("unit-2", isoDate("2026-02-05"))]);
+    const covered = [{ unitId: "unit-2", dueOn: isoDate("2026-02-05") }];
 
     expect(missingVisits(planned, covered).map((visit) => visit.unitId)).toStrictEqual([
       "unit-1",
@@ -219,30 +223,23 @@ describe("missingVisits", () => {
   });
 
   it("ne rend rien quand tout est couvert", () => {
-    const covered = new Set(planned.map((visit) => visitKey(visit.unitId, visit.dueOn)));
+    expect(missingVisits(planned, planned)).toStrictEqual([]);
+  });
 
-    expect(missingVisits(planned, covered)).toStrictEqual([]);
+  it("tient un créneau pour couvert par une visite voisine", () => {
+    // Une visite planifiée garde sa date quand la série se recale : 17 jours
+    // d'écart, c'est encore elle ; 18, c'est le créneau d'à côté.
+    const near = [{ unitId: "unit-2", dueOn: isoDate("2026-02-22") }];
+    const far = [{ unitId: "unit-2", dueOn: isoDate("2026-02-23") }];
+
+    expect(missingVisits(planned, near)).toStrictEqual([planned[0], planned[1]]);
+    expect(missingVisits(planned, far)).toStrictEqual(planned);
   });
 
   it("ignore les couvertures qui ne correspondent à rien de prévu", () => {
-    const covered = new Set([visitKey("unit-9", isoDate("2030-01-01"))]);
+    const covered = [{ unitId: "unit-9", dueOn: isoDate("2030-01-01") }];
 
     expect(missingVisits(planned, covered)).toStrictEqual(planned);
-  });
-});
-
-describe("visitKey", () => {
-  it("identifie une visite par son appareil et son jour", () => {
-    expect(visitKey("unit-1", isoDate("2026-02-05"))).toBe("unit-1 2026-02-05");
-  });
-
-  it("ne confond pas deux appareils ni deux jours", () => {
-    expect(visitKey("unit-1", isoDate("2026-02-05"))).not.toBe(
-      visitKey("unit-2", isoDate("2026-02-05")),
-    );
-    expect(visitKey("unit-1", isoDate("2026-02-05"))).not.toBe(
-      visitKey("unit-1", isoDate("2026-03-12")),
-    );
   });
 });
 
@@ -286,6 +283,7 @@ describe("catchUpVisits", () => {
       equipmentType: "elevator",
       commissionedOn: null,
       lastStatutoryInspectionOn: null,
+      lastVisitBeforeTakeoverOn: null,
     };
     const deadline = computeDeadlines(unit, contract, [], reference).find(
       ({ kind }) => kind === "visit_6w",
@@ -335,5 +333,165 @@ describe("catchUpVisits", () => {
     expect(
       catchUp("2026-02-06", { contract: makeContract({ endsOn: isoDate("2026-02-10") }) }),
     ).toStrictEqual([]);
+  });
+});
+
+/** Spec 014, R4 — la série repart de la dernière visite faite. */
+describe("série ancrée sur la dernière visite", () => {
+  const lastVisit = (day: string) => () => isoDate(day);
+
+  it("pose la visite suivante un intervalle après la dernière faite", () => {
+    const visits = scheduleVisitsByType(
+      makeContract({ startsOn: isoDate("2023-03-01") }),
+      isoDate("2026-06-15"),
+      () => "elevator",
+      lastVisit("2026-06-10"),
+    );
+
+    expect(daysOf(visits).slice(0, 2)).toStrictEqual(["2026-07-15", "2026-08-19"]);
+  });
+
+  it("ne propose rien avant le début d'un contrat à venir", () => {
+    const visits = scheduleVisitsByType(
+      makeContract({ startsOn: isoDate("2026-03-01") }),
+      TODAY,
+      () => "elevator",
+      lastVisit("2025-12-10"),
+    );
+
+    expect(visits[0]?.dueOn).toBe("2026-03-25");
+  });
+
+  it("rattrape à la limite légale de la dernière visite, pas du contrat", () => {
+    const contract = makeContract({ startsOn: isoDate("2023-03-01") });
+    const on = isoDate("2026-06-15");
+
+    expect(
+      daysOf(catchUpVisits(contract, on, () => "elevator", [], lastVisit("2026-06-10"))),
+    ).toStrictEqual([]);
+    // Visitée il y a 38 jours : le créneau des 35 est passé, pas la limite des 42.
+    expect(
+      daysOf(catchUpVisits(contract, on, () => "elevator", [], lastVisit("2026-05-08"))),
+    ).toStrictEqual(["2026-06-19"]);
+  });
+});
+
+describe("realignVisits", () => {
+  const pending = (id: string, dueOn: string, movable = true): PendingVisit => ({
+    id,
+    dueOn: isoDate(dueOn),
+    done: false,
+    movable,
+  });
+  const realign = (
+    lastVisitOn: string | null,
+    on: string,
+    visits: readonly PendingVisit[],
+    { contract = makeContract(), type = "elevator" as "elevator" | "gate" } = {},
+  ) =>
+    realignVisits(
+      contract,
+      type,
+      lastVisitOn === null ? null : isoDate(lastVisitOn),
+      isoDate(on),
+      visits,
+    ).map(({ id, dueOn }) => `${id} ${dueOn}`);
+
+  it("avance les visites suivantes quand l'une est faite en avance", () => {
+    // Faite le 20 janvier au lieu du 5 février : la limite légale passe au
+    // 3 mars, et la visite du 12 mars arriverait trop tard.
+    expect(
+      realign("2026-01-20", "2026-01-20", [pending("b", "2026-03-12"), pending("c", "2026-04-16")]),
+    ).toStrictEqual(["b 2026-02-24", "c 2026-03-31"]);
+  });
+
+  it("repousse les visites suivantes quand l'une est faite en retard", () => {
+    expect(
+      realign("2026-03-06", "2026-03-06", [pending("b", "2026-03-12"), pending("c", "2026-04-16")]),
+    ).toStrictEqual(["b 2026-04-10", "c 2026-05-15"]);
+  });
+
+  it("ne bouge rien quand la série est déjà bonne", () => {
+    expect(
+      realign("2026-02-05", "2026-02-05", [pending("b", "2026-03-12"), pending("c", "2026-04-16")]),
+    ).toStrictEqual([]);
+  });
+
+  it("laisse sa date à une visite planifiée et ne double pas son créneau", () => {
+    expect(
+      realign("2026-01-20", "2026-01-20", [
+        pending("planifiée", "2026-03-12", false),
+        pending("c", "2026-04-16"),
+      ]),
+    ).toStrictEqual([
+      // Le 12 mars couvre le créneau du 24 février (16 jours) : la suivante
+      // prend le 31 mars.
+      "c 2026-03-31",
+    ]);
+  });
+
+  it("donne la limite légale quand la visite saisie est ancienne", () => {
+    // Visite du 1er janvier saisie le 7 février : créneau des 35 jours passé.
+    expect(
+      realign("2026-01-01", "2026-02-07", [pending("b", "2026-02-20"), pending("c", "2026-03-30")]),
+    ).toStrictEqual(["b 2026-02-12", "c 2026-03-12"]);
+  });
+
+  it("tient la limite légale dans tous les cas de clôture du jour", () => {
+    for (const on of ["2026-01-03", "2026-01-20", "2026-02-05", "2026-02-19", "2026-06-30"]) {
+      const moved = realignVisits(makeContract(), "elevator", isoDate(on), isoDate(on), [
+        pending("b", "2026-03-12"),
+      ]);
+      const next = moved[0]?.dueOn ?? "2026-03-12";
+      const limit = computeDeadlines(
+        {
+          id: "unit-1",
+          tenantId: "tenant-a",
+          siteId: "site-1",
+          reference: "Ascenseur A",
+          equipmentType: "elevator",
+          commissionedOn: null,
+          lastStatutoryInspectionOn: null,
+          lastVisitBeforeTakeoverOn: null,
+        },
+        makeContract(),
+        [{ id: "v", tenantId: "tenant-a", unitId: "unit-1", completedOn: isoDate(on) }],
+        isoDate(on),
+      )[0]?.dueOn;
+      expect(limit !== undefined && next <= limit).toBe(true);
+    }
+  });
+
+  it("suit la cadence des portails", () => {
+    expect(
+      realign("2026-05-01", "2026-05-01", [pending("b", "2026-11-19")], { type: "gate" }),
+    ).toStrictEqual(["b 2026-10-09"]);
+  });
+
+  it("ne dépasse pas la fin du contrat : la visite en trop garde sa date", () => {
+    const contract = makeContract({ endsOn: isoDate("2026-04-30") });
+
+    expect(
+      realign(
+        "2026-03-06",
+        "2026-03-06",
+        [pending("b", "2026-03-12"), pending("c", "2026-04-16")],
+        {
+          contract,
+        },
+      ),
+    ).toStrictEqual(["b 2026-04-10"]);
+  });
+
+  it("ne touche pas aux visites du contrat suivant", () => {
+    const contract = makeContract({ endsOn: isoDate("2026-04-30") });
+
+    expect(
+      realign("2026-02-05", "2026-02-05", [pending("suivant", "2026-06-05")], { contract }),
+    ).toStrictEqual([]);
+  });
+
+  it("se tait hors de la période du contrat", () => {
+    expect(realign("2025-12-01", "2025-12-01", [pending("b", "2026-02-05")])).toStrictEqual([]);
   });
 });

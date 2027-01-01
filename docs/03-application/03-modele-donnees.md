@@ -29,7 +29,8 @@ company (tenant)
  │    └── site ── unit ── document, qr_code
  ├── contract (type: minimal|extended, unit_ids, échéancier)
  ├── work_order (type: visit|breakdown|repair|works|inspection,
- │               status, priority, unit_id, assignee, scheduled_at)
+ │               status, priority, unit_id, assignee, scheduled_at,
+ │               due_on, completed_on)
  │    ├── checklist_result
  │    ├── photo, part_used, time_entry
  │    ├── signature
@@ -45,7 +46,7 @@ company (tenant)
 
 - `tenant_id` sur toutes les tables + RLS PostgreSQL.
 - `logbook_entry` : INSERT only (trigger interdisant UPDATE/DELETE), hash chaîné optionnel pour valeur probante.
-- `compliance_deadline` recalculée par job à chaque clôture de `work_order` de type visite/inspection.
+- `compliance_deadline` recalculée par job à chaque clôture de `work_order` de type visite/inspection. En Phase 0, elle est calculée à chaque lecture, depuis `work_order.completed_on` et `unit.last_visit_before_takeover_on` (spec 014).
 - `work_order` porte un `offline_id` (UUID client) pour la déduplication à la sync mobile.
 - Checklists en JSONB versionné (`checklist_template_version`) : une visite reste lisible même si le modèle de checklist évolue.
 - Soft delete partout sauf logbook ; `created_at`/`updated_at` systématiques.

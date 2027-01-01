@@ -45,6 +45,7 @@ import {
   siteResponseSchema,
   type UnitListResponse,
   type UnitResponse,
+  type UpdateUnitRequest,
   type UpdateUserRequest,
   type UpdateWorkOrderRequest,
   type UserListResponse,
@@ -255,6 +256,18 @@ export function listUnits(token: string, siteId?: string): Promise<UnitListRespo
 
 export function createUnit(token: string, unit: CreateUnitRequest): Promise<UnitResponse> {
   return request("/units", unitResponseSchema, { method: "POST", body: unit, token });
+}
+
+export function updateUnit(
+  token: string,
+  id: string,
+  changes: UpdateUnitRequest,
+): Promise<UnitResponse> {
+  return request(`/units/${encodeURIComponent(id)}`, unitResponseSchema, {
+    method: "PATCH",
+    body: changes,
+    token,
+  });
 }
 
 export function listContracts(token: string): Promise<ContractListResponse> {

@@ -202,3 +202,51 @@ describe("ordres de travail écrits avant le lot L1.8", () => {
     expect(workOrder?.scheduledOn).toBe("2026-08-13");
   });
 });
+
+describe("enregistrements écrits avant le lot L1.13", () => {
+  it("un appareil se lit sans dernière visite connue", async () => {
+    await writeLegacyCollection("units", [
+      {
+        id: "unit-1",
+        tenantId: TENANT,
+        siteId: "site-1",
+        equipmentType: "elevator",
+        reference: "Ascenseur A",
+        commissionedOn: null,
+        lastStatutoryInspectionOn: null,
+      },
+    ]);
+
+    const unit = await new JsonUnitRepository(store).findById(TENANT, "unit-1");
+
+    expect(unit?.lastVisitBeforeTakeoverOn).toBeNull();
+  });
+
+  it("une visite déjà clôturée se lit sans date : rien n'est supposé", async () => {
+    await writeLegacyCollection("work_orders", [
+      {
+        id: "wo-1",
+        tenantId: TENANT,
+        reference: "OT-2026-00003",
+        type: "visit",
+        status: "done",
+        priority: "normal",
+        unitId: "unit-1",
+        summary: "Visite périodique",
+        onSiteContact: null,
+        followUpOf: null,
+        reportCount: 1,
+        reportedAt: "2026-08-13T08:00:00.000Z",
+        lastReportedAt: "2026-08-13T08:00:00.000Z",
+        entrapment: null,
+        assignee: "user-1",
+        scheduledOn: "2026-08-13",
+        dueOn: "2026-08-20",
+      },
+    ]);
+
+    const workOrder = await new JsonWorkOrderRepository(store).findById(TENANT, "wo-1");
+
+    expect(workOrder?.completedOn).toBeNull();
+  });
+});

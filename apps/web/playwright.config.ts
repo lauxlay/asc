@@ -12,8 +12,9 @@ import { defineConfig, devices } from "@playwright/test";
  * bloquant en review.
  */
 
-const API_PORT = 3999;
-const WEB_PORT = 4173;
+/** Surchargeables : un autre projet peut déjà occuper ces ports sur le poste. */
+const API_PORT = Number(process.env.E2E_API_PORT ?? 3999);
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 4173);
 const DATA_DIR = ".e2e-data";
 const JWT_SECRET = "secret-e2e-suffisamment-long-pour-passer-zod";
 

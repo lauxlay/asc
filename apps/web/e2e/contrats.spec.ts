@@ -17,7 +17,7 @@ import { openParc, signInToApp } from "./support/session";
 /** Prise d'effet fixe : l'échéance de visite en découle, donc elle est prévisible. */
 const STARTS_ON = "2026-01-01";
 /** 2026-01-01 + 6 semaines (spec 001, R1.3). */
-const FIRST_VISIT_DUE_ON = "2026-02-12";
+const FIRST_VISIT_DUE_ON = "12 févr. 2026";
 
 async function openApp(page: Page): Promise<void> {
   await signInToApp(page);

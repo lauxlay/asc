@@ -57,7 +57,7 @@ test("le dispatcher crée un site, y ajoute un appareil et le retrouve par son a
 
   await expect(page.getByTestId("units-list").getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("Ascenseur A")).toBeVisible();
-  await expect(page.getByText("Mise en service : 2019-04-15")).toBeVisible();
+  await expect(page.getByText("Mise en service : 15 avr. 2019")).toBeVisible();
 
   // 3. Le gardien appelle : « c'est le 42 avenue des Acacias ».
   await page.getByRole("link", { name: "← Parc" }).click();

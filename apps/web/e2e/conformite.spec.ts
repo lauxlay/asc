@@ -21,6 +21,18 @@ function daysFromToday(offset: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** La même date, telle que l'écran l'écrit. */
+function displayed(day: string): string {
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+    .format(new Date(`${day}T00:00:00Z`))
+    .replace(/^1 /, "1er ");
+}
+
 async function openApp(page: Page): Promise<void> {
   await signInToApp(page);
   await openParc(page);
@@ -113,7 +125,7 @@ test("un appareil sans visite depuis 7 semaines apparaît en rouge", async ({ pa
 
   const row = rowOf(page, unitReference);
   await expect(row).toContainText("En retard");
-  await expect(row).toContainText(daysFromToday(-7));
+  await expect(row).toContainText(displayed(daysFromToday(-7)));
 
   // Rouge : c'est l'alerte réglementaire, pas une nuance de gris. On vise la
   // cellule de statut, pas n'importe quel texte de la ligne.

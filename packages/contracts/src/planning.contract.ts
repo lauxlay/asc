@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isoDateSchema } from "./iso-date.schema.js";
+import { equipmentTypeSchema } from "./unit.contract.js";
 import { userResponseSchema } from "./user.contract.js";
 import { workOrderResponseSchema } from "./work-order.contract.js";
 
@@ -21,6 +22,8 @@ import { workOrderResponseSchema } from "./work-order.contract.js";
 export const planningCardSchema = z.object({
   workOrder: workOrderResponseSchema,
   unitReference: z.string(),
+  /** `null` si l'appareil a disparu du parc : la carte reste lisible. */
+  equipmentType: equipmentTypeSchema.nullable(),
   siteId: z.string(),
   siteName: z.string(),
 });

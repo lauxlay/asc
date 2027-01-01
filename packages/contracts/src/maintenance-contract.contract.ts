@@ -73,7 +73,7 @@ export const contractListQuerySchema = z.object({
   unitId: z.string().trim().min(1).optional(),
 });
 
-export const deadlineKindSchema = z.enum(["inspection_5y", "visit_6w"]);
+export const deadlineKindSchema = z.enum(["inspection_5y", "visit_6w", "visit_6m"]);
 export const deadlineStatusSchema = z.enum(["due_soon", "ok", "overdue"]);
 
 /**

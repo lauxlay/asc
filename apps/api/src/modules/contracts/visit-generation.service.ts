@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { GenerateVisitsResponse } from "@asc/contracts";
 import {
   type Contract,
+  catchUpVisits,
+  DomainError,
+  type EquipmentType,
+  type ExistingVisit,
   type Id,
   type IsoDate,
   isoDate,
@@ -37,12 +41,32 @@ export class VisitGenerationService {
     const generatedOn = today();
     // Un appareil retiré du parc mais resté dans le contrat est ignoré, sans
     // faire échouer le reste (R7.3).
-    const known = new Set((await this.units.findAll(contract.tenantId)).map((unit) => unit.id));
-    const covered = contract.unitIds.filter((unitId) => known.has(unitId));
+    const typeById = new Map(
+      (await this.units.findAll(contract.tenantId)).map((unit) => [unit.id, unit.equipmentType]),
+    );
+    const covered = contract.unitIds.filter((unitId) => typeById.has(unitId));
 
-    const planned = scheduleVisits({ ...contract, unitIds: covered }, generatedOn);
-    const existing = await this.#existingVisitKeys(contract.tenantId);
-    const toCreate = missingVisits(planned, existing);
+    const coveredContract = { ...contract, unitIds: covered };
+    const equipmentTypeOf = (unitId: Id): EquipmentType => {
+      const equipmentType = typeById.get(unitId);
+      if (equipmentType === undefined) {
+        // Inatteignable : `covered` ne garde que les appareils connus.
+        throw new DomainError(`Appareil ${unitId} inconnu`);
+      }
+      return equipmentType;
+    };
+    const planned = scheduleVisits(coveredContract, generatedOn, equipmentTypeOf);
+    const existing = await this.#existingVisits(contract.tenantId);
+    const missing = missingVisits(
+      planned,
+      new Set(existing.map((visit) => visitKey(visit.unitId, visit.dueOn))),
+    );
+    // Un contrat repris en cours de route : la visite déjà exigible passe devant
+    // la grille (R8).
+    const toCreate = [
+      ...catchUpVisits(coveredContract, generatedOn, equipmentTypeOf, existing),
+      ...missing,
+    ];
 
     const now = new Date().toISOString();
     const drafts: WorkOrderDraft[] = toCreate.map((visit) => ({
@@ -74,7 +98,7 @@ export class VisitGenerationService {
 
     return {
       created: drafts.length,
-      alreadyPlanned: planned.length - drafts.length,
+      alreadyPlanned: planned.length - missing.length,
       coveredUntil: planned.at(-1)?.dueOn ?? null,
     };
   }
@@ -97,18 +121,15 @@ export class VisitGenerationService {
   }
 
   /**
-   * Clés (appareil, jour) déjà porteuses d'une visite, **tous statuts
-   * confondus** (R3.2).
+   * Visites déjà en base, **tous statuts confondus** (R3.2).
    *
    * Une visite annulée compte comme couverte : l'annulation est une décision,
    * pas un accident, et la regénérer la défferait.
    */
-  async #existingVisitKeys(tenantId: Id): Promise<Set<string>> {
+  async #existingVisits(tenantId: Id): Promise<ExistingVisit[]> {
     const workOrders = await this.workOrders.findAll(tenantId);
-    return new Set(
-      workOrders
-        .filter((workOrder) => workOrder.type === "visit" && workOrder.dueOn !== null)
-        .map((workOrder) => visitKey(workOrder.unitId, workOrder.dueOn as IsoDate)),
+    return workOrders.flatMap(({ type, unitId, dueOn, status }) =>
+      type === "visit" && dueOn !== null ? [{ unitId, dueOn, done: status === "done" }] : [],
     );
   }
 }

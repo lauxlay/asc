@@ -9,10 +9,6 @@ export {
   computeDeadlines,
   type DeadlineKind,
   type DeadlineStatus,
-  INSPECTION_ALERT_MONTHS,
-  INSPECTION_INTERVAL_YEARS,
-  VISIT_ALERT_DAYS,
-  VISIT_INTERVAL_WEEKS,
 } from "./compliance/deadlines.js";
 export { activeContractFor, worstDeadlineStatus } from "./compliance/parc-compliance.js";
 export {
@@ -25,11 +21,12 @@ export {
   periodsOverlap,
 } from "./contracts/contract-rules.js";
 export {
+  catchUpVisits,
+  type ExistingVisit,
   missingVisits,
   type ScheduledVisit,
   scheduleVisits,
   VISIT_SCHEDULE_HORIZON_MONTHS,
-  VISIT_SCHEDULE_INTERVAL_DAYS,
   visitKey,
 } from "./contracts/visit-schedule.js";
 export {
@@ -63,6 +60,8 @@ export {
   type Customer,
   type CustomerType,
   type EntrapmentDetails,
+  EQUIPMENT_TYPES,
+  type EquipmentType,
   type Id,
   type MaintenanceVisit,
   type Site,
@@ -78,6 +77,20 @@ export {
   type WorkOrderStatus,
   type WorkOrderType,
 } from "./entities.js";
+export {
+  allowedPrioritiesFor,
+  GATE_VISIT_ALERT_DAYS,
+  GATE_VISIT_INTERVAL_MONTHS,
+  GATE_VISIT_SCHEDULE_INTERVAL_DAYS,
+  INSPECTION_ALERT_MONTHS,
+  INSPECTION_INTERVAL_YEARS,
+  type MaintenanceRules,
+  maintenanceRulesOf,
+  VISIT_ALERT_DAYS,
+  VISIT_INTERVAL_WEEKS,
+  VISIT_SCHEDULE_INTERVAL_DAYS,
+  type VisitDeadlineKind,
+} from "./equipment/maintenance-rules.js";
 export { DomainError } from "./errors.js";
 export {
   type ColumnMapping,
@@ -120,6 +133,7 @@ export {
   statusAfterAssignment,
   type WorkOrderAssignment,
 } from "./work-orders/assignment.js";
+export { BACKLOG_HORIZON_DAYS, isBacklogDueSoon } from "./work-orders/backlog.js";
 export {
   compareByUrgency,
   type DispatchOrdered,

@@ -14,6 +14,7 @@ const NOTHING_MAPPED: ColumnMapping = {
   postalCode: null,
   city: null,
   reference: null,
+  equipmentType: null,
   commissionedOn: null,
   lastStatutoryInspectionOn: null,
 };
@@ -35,6 +36,7 @@ describe("suggestColumnMapping", () => {
       postalCode: 2,
       city: 3,
       reference: 4,
+      equipmentType: null,
       commissionedOn: 5,
       lastStatutoryInspectionOn: null,
     });

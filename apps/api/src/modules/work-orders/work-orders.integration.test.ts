@@ -58,6 +58,28 @@ describe("CRUD /work-orders", () => {
 
   /** Spec 007, R1 — la saisie minimale. */
   describe("POST /work-orders", () => {
+    it("refuse « personne bloquée » sur un portail, à la création et après", async () => {
+      const gateId = await createUnit(api, token, siteId, "Portail parking", "gate");
+
+      const refused = await createWorkOrder({
+        unitId: gateId,
+        summary: "Bloqué fermé",
+        priority: "entrapment",
+      });
+      expect(refused.statusCode).toBe(422);
+
+      const accepted = await createWorkOrder({
+        unitId: gateId,
+        summary: "Bloqué fermé",
+        priority: "urgent",
+      });
+      expect(accepted.statusCode).toBe(201);
+
+      const { id } = accepted.json<{ id: string }>();
+      expect((await patch(id, { priority: "entrapment" })).statusCode).toBe(422);
+      expect((await patch(id, { priority: "normal" })).statusCode).toBe(200);
+    });
+
     it("crée un OT avec deux champs seulement, le reste par défaut", async () => {
       const response = await createWorkOrder({ unitId, summary: "Cabine bloquée au 3e" });
 

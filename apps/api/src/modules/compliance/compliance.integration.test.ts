@@ -127,6 +127,44 @@ describe("GET /compliance", () => {
     });
   });
 
+  /** Spec 011, R2 — un portail suit ses propres règles. */
+  describe("portails", () => {
+    it("n'est pas en retard là où un ascenseur le serait", async () => {
+      const lift = await createUnit(api, token, siteId, "Ascenseur A");
+      const gate = await createUnit(api, token, siteId, "Portail parking", "gate");
+      await coverWith([lift, gate], 60, "CT-2026-MIXTE");
+
+      const { items } = await body();
+      const statusOf = (reference: string) =>
+        items.find((item) => item.unitReference === reference)?.status;
+
+      expect(statusOf("Ascenseur A")).toBe("overdue");
+      expect(statusOf("Portail parking")).toBe("ok");
+    });
+
+    it("signale que le quinquennal est sans objet", async () => {
+      await createUnit(api, token, siteId, "Portail parking", "gate");
+
+      const [row] = (await overview()).json<{
+        items: { inspection: unknown; inspectionRequired: boolean }[];
+      }>().items;
+
+      expect(row?.inspection).toBeNull();
+      expect(row?.inspectionRequired).toBe(false);
+    });
+
+    it("restreint lignes et compteurs au type demandé", async () => {
+      await createUnit(api, token, siteId, "Ascenseur A");
+      await createUnit(api, token, siteId, "Portail parking", "gate");
+
+      const gates = await body("?equipmentType=gate");
+
+      expect(gates.items.map((item) => item.unitReference)).toStrictEqual(["Portail parking"]);
+      expect(gates.summary.total).toBe(1);
+      expect((await body()).summary.total).toBe(2);
+    });
+  });
+
   /** Le scénario de sortie du lot. */
   describe("statuts", () => {
     it("met en retard un appareil sans visite depuis 7 semaines", async () => {

@@ -45,6 +45,7 @@ export class UnitsService {
       id: randomUUID(),
       tenantId,
       siteId: input.siteId,
+      equipmentType: input.equipmentType,
       reference: input.reference,
       commissionedOn: input.commissionedOn,
       lastStatutoryInspectionOn: input.lastStatutoryInspectionOn,
@@ -63,6 +64,7 @@ export class UnitsService {
     const updated: Unit = {
       ...current,
       ...(changes.siteId === undefined ? {} : { siteId: changes.siteId }),
+      ...(changes.equipmentType === undefined ? {} : { equipmentType: changes.equipmentType }),
       ...(changes.reference === undefined ? {} : { reference: changes.reference }),
       ...(changes.commissionedOn === undefined ? {} : { commissionedOn: changes.commissionedOn }),
       ...(changes.lastStatutoryInspectionOn === undefined

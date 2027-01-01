@@ -55,6 +55,11 @@ export function serveWebApp(app: NestFastifyApplication, webDistDir: string): vo
           .status(404)
           .send({ statusCode: 404, error: "Not Found", message: "Route inconnue" });
       }
+      if (request.url === "/presentation") {
+        // Sans la barre finale, le repli servirait le back-office à la place de
+        // la page publique.
+        return reply.redirect("/presentation/");
+      }
       return (
         reply
           .header("content-type", "text/html; charset=utf-8")

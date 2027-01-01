@@ -76,6 +76,8 @@ describe("appareils écrits avant le lot L1.1", () => {
     const unit = await new JsonUnitRepository(store).findById(TENANT, "unit-1");
 
     expect(unit?.reference).toBe("Sans repère");
+    // Avant le lot L1.10, tout appareil était un ascenseur (spec 011, R6).
+    expect(unit?.equipmentType).toBe("elevator");
     expect(unit?.commissionedOn).toBe("2015-06-01");
   });
 

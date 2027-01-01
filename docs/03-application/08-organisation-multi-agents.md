@@ -45,8 +45,8 @@ Une feature sans spec ne se code pas — même en solo avec agents, ça évite 8
 
 ## Fichiers de contexte pour les agents
 
-- **`CLAUDE.md` racine** : conventions globales, glossaire FR→EN, commandes (`pnpm check`…), renvois vers la nomenclature. Court : il est lu à chaque session.
-- **`CLAUDE.md` par app/package** : spécificités locales (ex. `apps/mobile` : règles offline, outbox ; `apps/api` : repository pattern obligatoire).
+- **`AGENTS.md` racine** (`CLAUDE.md` n'est qu'un renvoi) : conventions globales, glossaire FR→EN, commandes (`pnpm check`…), renvois vers la nomenclature. Court : il est lu à chaque session.
+- **`AGENTS.md` par app/package** : spécificités locales (ex. `apps/mobile` : règles offline, outbox ; `apps/api` : repository pattern obligatoire).
 - **`.claude/agents/*.md`** : définition de chaque agent (mission, périmètre, interdits, definition of done) — créés, voir dossier.
 
 ## Anti-conflits & discipline

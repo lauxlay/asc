@@ -9,7 +9,8 @@
 | Société de maintenance | `company` (tenant) |
 | Client (syndic, copro, particulier) | `customer` |
 | Immeuble / site | `site` |
-| Appareil (ascenseur) | `unit` |
+| Appareil (ascenseur ou portail) | `unit` |
+| Type d'équipement | `equipment_type` : `elevator` (ascenseur), `gate` (portail, porte de garage automatique) |
 | Contrat d'entretien | `contract` |
 | Visite périodique | `maintenance_visit` |
 | Dépannage | `breakdown` |
@@ -34,7 +35,7 @@ company (tenant)
  │    ├── signature
  │    └── report (PDF)
  ├── logbook_entry (append-only, source: work_order|manual|inspection)
- ├── compliance_deadline (unit_id, kind: visit_6w|inspection_5y|contract,
+ ├── compliance_deadline (unit_id, kind: visit_6w|visit_6m|inspection_5y|contract,
  │                        due_at, status)
  ├── quote ── invoice ── payment
  └── portal_access (customer_id, user léger côté client)

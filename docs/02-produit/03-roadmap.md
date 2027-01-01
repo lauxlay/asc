@@ -31,7 +31,7 @@
 ## Plus tard (backlog)
 
 - Télésurveillance / IoT, supervision multi-prestataires pour syndics,
-  marketplace pièces, extension portes automatiques / escaliers mécaniques, i18n.
+  marketplace pièces, autres équipements après les portails (portes piétonnes, escaliers mécaniques), i18n.
 
 ## Principes de priorisation
 

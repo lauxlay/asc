@@ -6,6 +6,8 @@
 
 Devenir la plateforme de référence qui connecte les trois acteurs de la vie d'un ascenseur — l'ascensoriste (PME de maintenance), le donneur d'ordre (syndic / copropriété / particulier) et le technicien terrain — autour d'une source de vérité unique : le parc, les visites, les pannes, le carnet d'entretien.
 
+> **Élargissement du 01/01/2027** : le produit vise la maintenance d'équipements d'immeuble, en commençant par l'axe **ascenseur + portail** (`../../DECISIONS.md`). L'analyse ci-dessous a été écrite pour les ascenseurs seuls ; le marché et les concurrents du portail restent à étudier.
+
 ## Problème
 
 Le marché est coincé entre deux mondes :
@@ -30,7 +32,8 @@ Trois différenciateurs :
 - ~640 000 ascenseurs en France, obligation légale de contrat d'entretien.
 - Cible primaire : PME ascensoristes indépendantes (hors Otis/Kone/Schindler/TK qui ont leurs outils internes).
 - Cible secondaire : syndics et gestionnaires de parc (offre de supervision).
-- Extension : portes automatiques, escaliers mécaniques, contrôle d'accès (mêmes acteurs).
+- Premier élargissement, en cours : portails et portes de garage automatiques.
+- Ensuite : portes piétonnes, escaliers mécaniques, contrôle d'accès (mêmes acteurs).
 
 ## North star metric
 

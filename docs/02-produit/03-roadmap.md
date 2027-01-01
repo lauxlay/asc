@@ -5,14 +5,14 @@
 ## T1 — Fondations (M1–M3)
 
 - Auth multi-tenant, gestion de parc, contrats, moteur d'échéances.
-- Planning basique + génération des visites périodiques.
+- Planning basique + génération des visites périodiques, carte des appareils et tournée composée sur la carte.
 - Import parc (CSV + assistant migration Progilift).
 
 ## T2 — Terrain (M3–M6)
 
 - App mobile offline-first : tournées, checklists, photos, signature, rapport PDF.
-- Carnet d'entretien numérique.
-- Devis / facturation v1.
+- Carnet d'entretien numérique, dépannage et astreinte, tournées optimisées.
+- Contrats avec révision des prix, devis et facturation v1, rapport annuel.
 - 🎯 Jalon : 3 design partners en production, boucle visite → rapport → facture complète.
 
 ## T3 — Différenciation (M6–M9)
@@ -23,7 +23,6 @@
 
 ## T4 — Scale (M9–M12)
 
-- Optimisation de tournées, gestion des astreintes.
 - API publique + webhooks, connecteurs compta.
 - QR code cabine (signalement usager).
 - 🎯 Jalon : 20 clients payants, 5 000 appareils gérés.

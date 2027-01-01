@@ -14,6 +14,8 @@ SaaS B2B par abonnement, facturé à la société de maintenance. Le portail cli
 | Pro | 5–20 techniciens | 99 €/mois + 35 €/tech | + planning optimisé, devis/facturation, portail client |
 | Business | 20+ | Sur devis | + API, multi-agences, SSO, SLA |
 
+**Prix publics relevés le 01/01/2027**, par utilisateur et par mois : Huoltu 30 ou 50 €, Praxedo 35 à 129 € avec cinq utilisateurs minimum et portail en supplément, Mainteny 19 $ avec engagement d'un an. Exemple pour cinq techniciens et un planificateur chez Huoltu Premium : 300 €. Notre plan Pro à cinq techniciens ferait 274 €.
+
 **Correction du pain point Praxedo** : licence « technicien terrain » allégée (mobile seul) moins chère que la licence back-office. Admin accessible sur tablette sans licence dédiée.
 
 ## Leviers de revenus additionnels
@@ -51,7 +53,7 @@ Progilift vend à l'ancienne : licence sur devis + contrat de maintenance annuel
 
 1. **Prix publics affichés** sur le site (rare dans le métier → différenciateur de confiance).
 2. **Abonnement mensuel sans engagement** (annuel = –2 mois) vs licence + engagement.
-3. **Essai 30 jours + migration Progilift offerte** → coût de switch ≈ 0.
+3. **Essai 30 jours + migration Progilift offerte** → coût de switch ≈ 0. Ne pas la promettre avant d'avoir repris un vrai export (A8).
 4. **Licence technicien terrain allégée** (~50 % du prix back-office) — corrige le pain point Praxedo.
 5. **Option pricing à l'appareil** (~1–1,50 €/appareil/mois, planchers par plan) : aligné sur notre north star metric et sur la valeur perçue (« 1 €/ascenseur/mois pour être conforme »), prévisible pour le client. À tester en A/B sur les design partners vs prix par technicien.
 6. **Tarif fondateur à vie** pour les 10 premiers clients (verrouille les références).

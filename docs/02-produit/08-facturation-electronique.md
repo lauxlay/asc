@@ -1,6 +1,6 @@
 # Facturation électronique — réflexion ultérieure
 
-> Statut : **parking** — décision à instruire avant la Phase 3 (facturation). Rien à coder au MVP, mais le contexte réglementaire est daté et non négociable.
+> Statut : **décision à prendre début 2027** (registre A7), lot L3.2. Les « PDP » citées ici s'appellent désormais **plateformes agréées**.
 
 ## Ce que dit la réforme (état août 2026)
 

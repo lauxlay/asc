@@ -113,7 +113,7 @@ Les immeubles créés par l'import ne sont rattachés à **aucun client** (`cust
 
 - **Excel `.xlsx` natif** → l'utilisateur exporte en CSV. Lire un classeur demanderait une dépendance de parsing binaire pour un gain nul en Phase 1.
 - **Encodages autres qu'UTF-8** (Latin-1 / Windows-1252) → le fichier est lu comme du texte par le navigateur. Un fichier Latin-1 produira des caractères abîmés, pas une erreur silencieuse de données. À traiter si un design partner bute dessus.
-- **Import des clients, contrats, historique de visites** → **L3.6** (migration Progilift enrichie). Ici : immeubles et appareils, rien d'autre.
+- **Import des clients, contrats, historique de visites** → **L1.17** et **L2.11** (revu le 01/01/2027, auparavant L3.6). Ici : immeubles et appareils, rien d'autre.
 - **Rattachement client depuis le CSV** → voir R8 et le tableau des choix.
 - **Correction des lignes dans l'écran d'import** → l'utilisateur corrige son fichier et recommence. Un éditeur de tableur dans le navigateur est un produit à lui seul.
 - **Annulation d'un import** → non couverte : l'import est refusé avant d'écrire, il n'y a donc rien à annuler. Une vraie reprise arrière demanderait le soft delete, non implémenté (spec 003).

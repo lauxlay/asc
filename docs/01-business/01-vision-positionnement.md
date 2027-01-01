@@ -12,6 +12,8 @@ Devenir la plateforme de référence qui connecte les trois acteurs de la vie d'
 
 Le marché est coincé entre deux mondes :
 
+> Comparaison revue le 01/01/2027 : Praxedo annonce désormais hors-ligne, carnet et portail client. La version à jour est dans `02-analyse-concurrentielle.md`.
+
 - **Progilift** : très métier ascensoriste (normes FR, SAV, facturation) mais UX datée, pas de portail client moderne, peu ouvert (API), mono-persona (l'ascensoriste).
 - **Praxedo** : excellent field service généraliste (planning, optimisation tournées, mobile) mais pas métier ascenseur (pas de carnet d'entretien réglementaire, pas de contrat minimal/étendu, pas de contrôle quinquennal), offline limité, intégrations fermées, licences rigides.
 

@@ -56,6 +56,8 @@ Le découpage annonce un tableau « dues / faites / retard ». **Le nombre de vi
 
 Ce lot livre donc la partition que le moteur sait produire — **à jour / bientôt dues / en retard**, plus les angles morts (inconnu, sans contrat). Le décompte des visites réalisées viendra avec les visites elles-mêmes, sans changer la structure de l'écran.
 
+> **Depuis la [spec 014](014-visite-faite-conformite.md) (L1.13)**, les visites clôturées et la dernière visite avant reprise comptent, et le tableau affiche la dernière visite connue.
+
 ### R7 — Calcul à la demande
 
 Les échéances sont calculées à chaque consultation, jamais stockées (spec 005, R4.1). Le jour d'évaluation est fourni par l'API, jamais lu dans le domaine (spec 001, R6). Consulter le tableau ne modifie rien.

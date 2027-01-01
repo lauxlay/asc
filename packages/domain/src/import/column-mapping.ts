@@ -19,6 +19,7 @@ export const IMPORT_FIELDS = [
   "equipmentType",
   "commissionedOn",
   "lastStatutoryInspectionOn",
+  "lastVisitBeforeTakeoverOn",
 ] as const;
 
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -75,6 +76,16 @@ const SYNONYMS: Readonly<Record<ImportField, readonly string[]>> = {
     "quinquennal",
     "dernier controle",
   ],
+  lastVisitBeforeTakeoverOn: [
+    "derniere visite",
+    "date derniere visite",
+    "date de derniere visite",
+    "date de la derniere visite",
+    "derniere visite d'entretien",
+    "dernier entretien",
+    "date dernier entretien",
+    "dernier passage",
+  ],
 };
 
 /**
@@ -96,6 +107,7 @@ export function suggestColumnMapping(headers: readonly string[]): ColumnMapping 
     equipmentType: null,
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
+    lastVisitBeforeTakeoverOn: null,
   };
 
   for (const field of IMPORT_FIELDS) {

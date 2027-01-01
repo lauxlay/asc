@@ -102,6 +102,8 @@ Détail de `entrapment`, renseigné uniquement quand la criticité vaut `entrapm
 3. Une transition non autorisée est refusée (`422`), avec le statut courant et les transitions possibles dans le message.
 4. Un OT naît toujours `new`. Le client ne choisit pas le statut initial.
 
+5. Clôturer une **visite** enregistre le jour où elle a eu lieu ([spec 014](014-visite-faite-conformite.md)). C'est la seule donnée corrigible d'un statut terminal, jusqu'au carnet (L2.6).
+
 ### R5 — Chaînage des OT
 
 1. Un OT peut déclarer prendre la suite d'un autre : `followUpOf`. C'est la réponse au besoin de « rouvrir » sans rouvrir.

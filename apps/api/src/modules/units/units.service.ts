@@ -1,8 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { CreateUnitRequest, UpdateUnitRequest } from "@asc/contracts";
-import type { Id, Unit } from "@asc/domain";
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { type Id, type IsoDate, isAfter, isoDate, type Unit } from "@asc/domain";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 import { SITE_REPOSITORY, UNIT_REPOSITORY } from "../../common/tokens.js";
+import { VisitRealignmentService } from "../contracts/visit-realignment.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "./unit.repository.js";
 
@@ -18,6 +25,7 @@ export class UnitsService {
   constructor(
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
+    @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
   ) {}
 
   /** `siteId` restreint la liste aux appareils d'un immeuble. */
@@ -40,6 +48,7 @@ export class UnitsService {
   /** L'identifiant est un UUID généré par l'application (ADR-001). */
   async create(tenantId: Id, input: CreateUnitRequest): Promise<Unit> {
     await this.#assertSiteExists(tenantId, input.siteId);
+    assertAlreadyHappened(input.lastVisitBeforeTakeoverOn);
 
     const unit: Unit = {
       id: randomUUID(),
@@ -49,6 +58,7 @@ export class UnitsService {
       reference: input.reference,
       commissionedOn: input.commissionedOn,
       lastStatutoryInspectionOn: input.lastStatutoryInspectionOn,
+      lastVisitBeforeTakeoverOn: input.lastVisitBeforeTakeoverOn,
     };
     await this.units.save(unit);
     return unit;
@@ -60,6 +70,7 @@ export class UnitsService {
     if (changes.siteId !== undefined) {
       await this.#assertSiteExists(tenantId, changes.siteId);
     }
+    assertAlreadyHappened(changes.lastVisitBeforeTakeoverOn ?? null);
 
     const updated: Unit = {
       ...current,
@@ -70,8 +81,15 @@ export class UnitsService {
       ...(changes.lastStatutoryInspectionOn === undefined
         ? {}
         : { lastStatutoryInspectionOn: changes.lastStatutoryInspectionOn }),
+      ...(changes.lastVisitBeforeTakeoverOn === undefined
+        ? {}
+        : { lastVisitBeforeTakeoverOn: changes.lastVisitBeforeTakeoverOn }),
     };
     await this.units.save(updated);
+    if (updated.lastVisitBeforeTakeoverOn !== current.lastVisitBeforeTakeoverOn) {
+      // L'échéance vient de bouger : les visites à venir suivent (spec 014, R4.2).
+      await this.visits.realignQuietly(tenantId, id);
+    }
     return updated;
   }
 
@@ -91,5 +109,15 @@ export class UnitsService {
     if ((await this.sites.findById(tenantId, siteId)) === null) {
       throw new BadRequestException(`Site ${siteId} introuvable`);
     }
+  }
+}
+
+/** Une visite « déjà faite » ne peut pas être dans le futur (spec 014, R2.2). */
+function assertAlreadyHappened(visitedOn: IsoDate | null): void {
+  const today = isoDate(new Date().toISOString().slice(0, 10));
+  if (visitedOn !== null && isAfter(visitedOn, today)) {
+    throw new UnprocessableEntityException(
+      "La dernière visite avant reprise ne peut pas être dans le futur",
+    );
   }
 }

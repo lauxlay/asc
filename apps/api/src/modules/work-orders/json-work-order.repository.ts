@@ -84,6 +84,19 @@ export class JsonWorkOrderRepository implements WorkOrderRepository {
     );
   }
 
+  async saveMany(workOrders: readonly WorkOrder[]): Promise<void> {
+    const [first] = workOrders;
+    if (first === undefined) {
+      return;
+    }
+    const byId = new Map(workOrders.map((workOrder) => [workOrder.id, workOrder]));
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      workOrderSchema,
+      (existing) => existing.map((workOrder) => byId.get(workOrder.id) ?? workOrder),
+    );
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     let deleted = false;
     await this.#store.update(

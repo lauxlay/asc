@@ -154,7 +154,8 @@ export function CompliancePage(): React.JSX.Element {
                   <th className="py-2.5 pr-4 font-medium">Type</th>
                   <th className="py-2.5 pr-4 font-medium">Immeuble</th>
                   <th className="py-2.5 pr-4 font-medium">Contrat</th>
-                  <th className="py-2.5 pr-4 font-medium">Visite</th>
+                  <th className="py-2.5 pr-4 font-medium">Dernière visite</th>
+                  <th className="py-2.5 pr-4 font-medium">Prochaine visite</th>
                   <th className="py-2.5 pr-4 font-medium">Quinquennal</th>
                   <th className="py-2.5 font-medium">Statut</th>
                 </tr>
@@ -187,6 +188,9 @@ export function CompliancePage(): React.JSX.Element {
                           {row.contractReference}
                         </Link>
                       )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-[var(--color-muted-foreground)]">
+                      {row.lastVisitOn === null ? "Inconnue" : formatDate(row.lastVisitOn)}
                     </td>
                     <td className="py-2.5 pr-4">
                       {row.visit === null ? "—" : formatDate(row.visit.dueOn)}

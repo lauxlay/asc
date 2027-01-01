@@ -7,6 +7,7 @@ import type {
 } from "@asc/contracts";
 import {
   type Contract,
+  completedVisitsOf,
   computeDeadlines,
   conflictingUnitIds,
   duplicatedUnitIds,
@@ -24,9 +25,15 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { CONTRACT_REPOSITORY, SITE_REPOSITORY, UNIT_REPOSITORY } from "../../common/tokens.js";
+import {
+  CONTRACT_REPOSITORY,
+  SITE_REPOSITORY,
+  UNIT_REPOSITORY,
+  WORK_ORDER_REPOSITORY,
+} from "../../common/tokens.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
+import type { WorkOrderRepository } from "../work-orders/work-order.repository.js";
 import type { ContractRepository } from "./contract.repository.js";
 import { VisitGenerationService } from "./visit-generation.service.js";
 
@@ -43,6 +50,7 @@ export class ContractsService {
     @Inject(CONTRACT_REPOSITORY) private readonly contracts: ContractRepository,
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
+    @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
     @Inject(VisitGenerationService) private readonly visits: VisitGenerationService,
   ) {}
 
@@ -123,17 +131,17 @@ export class ContractsService {
    * Calculées à la demande, jamais stockées. Le « aujourd'hui » est fourni ici,
    * à la frontière : le domaine ne lit pas d'horloge (spec 001, R6).
    *
-   * Aucune visite n'est encore persistée (collection absente avant L1.6) : le
-   * compteur part donc de `contract.startsOn`, ce qui est exactement la règle
-   * R1.3 de la spec 001.
+   * Mêmes visites que le tableau de conformité (spec 014, R3.4) : les deux
+   * écrans ne peuvent pas donner deux dates.
    */
   async deadlinesOf(tenantId: Id, id: Id): Promise<ComplianceDeadlineListResponse> {
     const contract = await this.getById(tenantId, id);
     const evaluatedOn = today();
 
-    const [allUnits, allSites] = await Promise.all([
+    const [allUnits, allSites, workOrders] = await Promise.all([
       this.units.findAll(tenantId),
       this.sites.findAll(tenantId),
+      this.workOrders.findAll(tenantId),
     ]);
     const siteById = new Map(allSites.map((site) => [site.id, site]));
 
@@ -142,7 +150,8 @@ export class ContractsService {
       if (unit === undefined) {
         return [];
       }
-      return computeDeadlines(unit, contract, [], evaluatedOn).map((deadline) => ({
+      const visits = completedVisitsOf(unit, workOrders);
+      return computeDeadlines(unit, contract, visits, evaluatedOn).map((deadline) => ({
         unitId: deadline.unitId,
         unitReference: unit.reference,
         siteName: siteById.get(unit.siteId)?.name ?? "Immeuble inconnu",

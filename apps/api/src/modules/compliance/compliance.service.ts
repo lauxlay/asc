@@ -2,19 +2,28 @@ import type { ComplianceQuery, ComplianceResponse, ComplianceRow } from "@asc/co
 import {
   activeContractFor,
   type ComplianceDeadline,
+  completedVisitsOf,
   computeDeadlines,
   type DeadlineKind,
   type Id,
   type IsoDate,
   isoDate,
+  lastCompletedVisitOn,
   maintenanceRulesOf,
+  type WorkOrder,
   worstDeadlineStatus,
 } from "@asc/domain";
 import { Inject, Injectable } from "@nestjs/common";
-import { CONTRACT_REPOSITORY, SITE_REPOSITORY, UNIT_REPOSITORY } from "../../common/tokens.js";
+import {
+  CONTRACT_REPOSITORY,
+  SITE_REPOSITORY,
+  UNIT_REPOSITORY,
+  WORK_ORDER_REPOSITORY,
+} from "../../common/tokens.js";
 import type { ContractRepository } from "../contracts/contract.repository.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
+import type { WorkOrderRepository } from "../work-orders/work-order.repository.js";
 
 /**
  * Tableau de conformité du parc (spec 006).
@@ -33,25 +42,36 @@ export class ComplianceService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
     @Inject(CONTRACT_REPOSITORY) private readonly contracts: ContractRepository,
+    @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
   ) {}
 
   async overview(tenantId: Id, query: ComplianceQuery): Promise<ComplianceResponse> {
     const evaluatedOn = today();
-    const [allUnits, sites, contracts] = await Promise.all([
+    const [allUnits, sites, contracts, workOrders] = await Promise.all([
       this.units.findAll(tenantId),
       this.sites.findAll(tenantId),
       this.contracts.findAll(tenantId),
+      this.workOrders.findAll(tenantId),
     ]);
     const units = allUnits.filter(
       (unit) => query.equipmentType === undefined || unit.equipmentType === query.equipmentType,
     );
     const siteById = new Map(sites.map((site) => [site.id, site]));
+    // Regroupés d'avance : un parc de 1 500 appareils porte 13 500 OT par an.
+    const workOrdersByUnit = new Map<Id, WorkOrder[]>();
+    for (const workOrder of workOrders) {
+      const ofUnit = workOrdersByUnit.get(workOrder.unitId);
+      if (ofUnit === undefined) {
+        workOrdersByUnit.set(workOrder.unitId, [workOrder]);
+      } else {
+        ofUnit.push(workOrder);
+      }
+    }
 
     const rows = units.map((unit): ComplianceRow => {
       const contract = activeContractFor(unit, contracts, evaluatedOn);
-      // Aucune visite n'est encore enregistrée (collection absente avant L1.6) :
-      // le compteur part de la prise d'effet du contrat (spec 001, R1.3).
-      const deadlines = computeDeadlines(unit, contract, [], evaluatedOn);
+      const visits = completedVisitsOf(unit, workOrdersByUnit.get(unit.id) ?? []);
+      const deadlines = computeDeadlines(unit, contract, visits, evaluatedOn);
       const site = siteById.get(unit.siteId);
       const rules = maintenanceRulesOf(unit.equipmentType);
 
@@ -64,6 +84,7 @@ export class ComplianceService {
         contractId: contract?.id ?? null,
         contractReference: contract?.reference ?? null,
         status: worstDeadlineStatus(deadlines) ?? "unknown",
+        lastVisitOn: lastCompletedVisitOn(visits, evaluatedOn),
         visit: cellOf(deadlines, rules.visitKind),
         inspection: cellOf(deadlines, "inspection_5y"),
         inspectionRequired: rules.inspection !== null,

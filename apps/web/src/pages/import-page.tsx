@@ -30,6 +30,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   equipmentType: "Type d'appareil",
   commissionedOn: "Mise en service",
   lastStatutoryInspectionOn: "Dernier contrôle technique",
+  lastVisitBeforeTakeoverOn: "Dernière visite",
 };
 
 const REQUIRED_LABEL: Readonly<Record<ImportField, boolean>> = {
@@ -41,6 +42,7 @@ const REQUIRED_LABEL: Readonly<Record<ImportField, boolean>> = {
   equipmentType: false,
   commissionedOn: false,
   lastStatutoryInspectionOn: false,
+  lastVisitBeforeTakeoverOn: false,
 };
 
 export function ImportPage(): React.JSX.Element {
@@ -249,7 +251,8 @@ export function ImportPage(): React.JSX.Element {
                         <th className="py-2.5 pr-4 font-medium">Adresse</th>
                         <th className="py-2.5 pr-4 font-medium">Appareil</th>
                         <th className="py-2.5 pr-4 font-medium">Type</th>
-                        <th className="py-2.5 font-medium">Mise en service</th>
+                        <th className="py-2.5 pr-4 font-medium">Mise en service</th>
+                        <th className="py-2.5 font-medium">Dernière visite</th>
                       </tr>
                     </thead>
                     <tbody data-testid="import-preview">
@@ -263,8 +266,13 @@ export function ImportPage(): React.JSX.Element {
                           <td className="py-2.5 pr-4">
                             <EquipmentLabel type={row.equipmentType} />
                           </td>
-                          <td className="py-2.5">
+                          <td className="py-2.5 pr-4">
                             {row.commissionedOn === null ? "—" : formatDate(row.commissionedOn)}
+                          </td>
+                          <td className="py-2.5">
+                            {row.lastVisitBeforeTakeoverOn === null
+                              ? "—"
+                              : formatDate(row.lastVisitBeforeTakeoverOn)}
                           </td>
                         </tr>
                       ))}

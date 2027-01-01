@@ -3,15 +3,19 @@ import type { GenerateVisitsResponse } from "@asc/contracts";
 import {
   type Contract,
   catchUpVisits,
+  completedVisitsOf,
   DomainError,
   type EquipmentType,
   type ExistingVisit,
   type Id,
   type IsoDate,
+  isDatedVisit,
   isoDate,
+  lastCompletedVisitOn,
   missingVisits,
   scheduleVisits,
-  visitKey,
+  type Unit,
+  type WorkOrder,
 } from "@asc/domain";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { UNIT_REPOSITORY, WORK_ORDER_REPOSITORY } from "../../common/tokens.js";
@@ -41,30 +45,40 @@ export class VisitGenerationService {
     const generatedOn = today();
     // Un appareil retiré du parc mais resté dans le contrat est ignoré, sans
     // faire échouer le reste (R7.3).
-    const typeById = new Map(
-      (await this.units.findAll(contract.tenantId)).map((unit) => [unit.id, unit.equipmentType]),
+    const unitById = new Map(
+      (await this.units.findAll(contract.tenantId)).map((unit) => [unit.id, unit]),
     );
-    const covered = contract.unitIds.filter((unitId) => typeById.has(unitId));
-
-    const coveredContract = { ...contract, unitIds: covered };
-    const equipmentTypeOf = (unitId: Id): EquipmentType => {
-      const equipmentType = typeById.get(unitId);
-      if (equipmentType === undefined) {
-        // Inatteignable : `covered` ne garde que les appareils connus.
+    const coveredContract = {
+      ...contract,
+      unitIds: contract.unitIds.filter((unitId) => unitById.has(unitId)),
+    };
+    const unitOf = (unitId: Id): Unit => {
+      const unit = unitById.get(unitId);
+      if (unit === undefined) {
+        // Inatteignable : le contrat ne garde que les appareils connus.
         throw new DomainError(`Appareil ${unitId} inconnu`);
       }
-      return equipmentType;
+      return unit;
     };
-    const planned = scheduleVisits(coveredContract, generatedOn, equipmentTypeOf);
-    const existing = await this.#existingVisits(contract.tenantId);
-    const missing = missingVisits(
-      planned,
-      new Set(existing.map((visit) => visitKey(visit.unitId, visit.dueOn))),
+    const equipmentTypeOf = (unitId: Id): EquipmentType => unitOf(unitId).equipmentType;
+
+    const workOrders = await this.workOrders.findAll(contract.tenantId);
+    // La série repart de la dernière visite faite (spec 014, R4.1).
+    const lastVisitByUnit = new Map(
+      coveredContract.unitIds.map((unitId) => [
+        unitId,
+        lastCompletedVisitOn(completedVisitsOf(unitOf(unitId), workOrders), generatedOn),
+      ]),
     );
+    const lastVisitOf = (unitId: Id) => lastVisitByUnit.get(unitId) ?? null;
+
+    const planned = scheduleVisits(coveredContract, generatedOn, equipmentTypeOf, lastVisitOf);
+    const existing = existingVisitsOf(workOrders);
+    const missing = missingVisits(planned, existing, equipmentTypeOf);
     // Un contrat repris en cours de route : la visite déjà exigible passe devant
     // la grille (R8).
     const toCreate = [
-      ...catchUpVisits(coveredContract, generatedOn, equipmentTypeOf, existing),
+      ...catchUpVisits(coveredContract, generatedOn, equipmentTypeOf, existing, lastVisitOf),
       ...missing,
     ];
 
@@ -92,6 +106,7 @@ export class VisitGenerationService {
       assignee: null,
       scheduledOn: null,
       dueOn: visit.dueOn,
+      completedOn: null,
     }));
 
     await this.workOrders.createMany(drafts);
@@ -119,19 +134,22 @@ export class VisitGenerationService {
       );
     }
   }
+}
 
-  /**
-   * Visites déjà en base, **tous statuts confondus** (R3.2).
-   *
-   * Une visite annulée compte comme couverte : l'annulation est une décision,
-   * pas un accident, et la regénérer la défferait.
-   */
-  async #existingVisits(tenantId: Id): Promise<ExistingVisit[]> {
-    const workOrders = await this.workOrders.findAll(tenantId);
-    return workOrders.flatMap(({ type, unitId, dueOn, status }) =>
-      type === "visit" && dueOn !== null ? [{ unitId, dueOn, done: status === "done" }] : [],
-    );
-  }
+/**
+ * Visites déjà en base, **tous statuts confondus** (R3.2).
+ *
+ * Une visite annulée compte comme couverte : l'annulation est une décision, pas
+ * un accident, et la regénérer la défferait. Seule une visite faite et datée n'y
+ * figure pas : elle est le point de départ de la série (spec 014, R4.1).
+ */
+function existingVisitsOf(workOrders: readonly WorkOrder[]): ExistingVisit[] {
+  return workOrders.flatMap((workOrder) => {
+    const { type, unitId, dueOn, status } = workOrder;
+    return type === "visit" && dueOn !== null && !isDatedVisit(workOrder)
+      ? [{ unitId, dueOn, done: status === "done" }]
+      : [];
+  });
 }
 
 /** Jour calendaire UTC courant — la seule lecture d'horloge du parcours. */

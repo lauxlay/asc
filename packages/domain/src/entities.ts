@@ -120,6 +120,12 @@ export interface Unit {
   readonly commissionedOn: IsoDate | null;
   /** Dernier contrôle technique quinquennal réalisé. */
   readonly lastStatutoryInspectionOn: IsoDate | null;
+  /**
+   * Dernière visite d'entretien faite **avant** l'arrivée dans le logiciel
+   * (spec 014, R2). Sans elle, un parc repris paraîtrait en retard. `null` =
+   * inconnue.
+   */
+  readonly lastVisitBeforeTakeoverOn: IsoDate | null;
 }
 
 /**
@@ -248,6 +254,14 @@ export interface WorkOrder {
    * `null` sur une panne : rien ne la rendait obligatoire à une date donnée.
    */
   readonly dueOn: IsoDate | null;
+  /**
+   * Jour où la visite a **réellement** eu lieu (spec 014, R1). C'est lui qui
+   * remet la conformité à jour.
+   *
+   * Toujours `null` hors d'une visite clôturée : un dépannage ne compte jamais
+   * comme une visite d'entretien.
+   */
+  readonly completedOn: IsoDate | null;
 }
 
 /** Visite périodique. `completedOn` à `null` = planifiée, pas encore réalisée. */

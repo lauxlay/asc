@@ -46,6 +46,13 @@ export interface WorkOrderRepository {
   /** Remplace un OT existant, référence comprise. Ne renumérote jamais. */
   save(workOrder: WorkOrder): Promise<void>;
 
+  /**
+   * Remplace plusieurs OT existants du même tenant **en une seule écriture**
+   * (spec 014, R4). Une liste vide ne touche à rien ; un OT inconnu est ignoré :
+   * il a été supprimé entre-temps, le réécrire le ressusciterait.
+   */
+  saveMany(workOrders: readonly WorkOrder[]): Promise<void>;
+
   /** `true` si un OT a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

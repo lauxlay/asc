@@ -20,6 +20,7 @@ export const unitResponseSchema = z.object({
   reference: z.string(),
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
+  lastVisitBeforeTakeoverOn: isoDateSchema.nullable(),
 }) satisfies z.ZodType<Unit>;
 
 export const createUnitRequestSchema = z.object({
@@ -29,6 +30,7 @@ export const createUnitRequestSchema = z.object({
   reference: z.string().trim().min(1),
   commissionedOn: isoDateSchema.nullable().default(null),
   lastStatutoryInspectionOn: isoDateSchema.nullable().default(null),
+  lastVisitBeforeTakeoverOn: isoDateSchema.nullable().default(null),
 });
 
 /** `PATCH` : seuls les champs fournis sont modifiés. */
@@ -39,6 +41,7 @@ export const updateUnitRequestSchema = z
     reference: z.string().trim().min(1),
     commissionedOn: isoDateSchema.nullable(),
     lastStatutoryInspectionOn: isoDateSchema.nullable(),
+    lastVisitBeforeTakeoverOn: isoDateSchema.nullable(),
   })
   .partial();
 

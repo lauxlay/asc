@@ -17,6 +17,7 @@ const NOTHING_MAPPED: ColumnMapping = {
   equipmentType: null,
   commissionedOn: null,
   lastStatutoryInspectionOn: null,
+  lastVisitBeforeTakeoverOn: null,
 };
 
 describe("suggestColumnMapping", () => {
@@ -39,7 +40,15 @@ describe("suggestColumnMapping", () => {
       equipmentType: null,
       commissionedOn: 5,
       lastStatutoryInspectionOn: null,
+      lastVisitBeforeTakeoverOn: null,
     });
+  });
+
+  it("distingue la dernière visite du dernier contrôle (spec 014)", () => {
+    const mapping = suggestColumnMapping(["Dernier contrôle", "Date dernière visite"]);
+
+    expect(mapping.lastStatutoryInspectionOn).toBe(0);
+    expect(mapping.lastVisitBeforeTakeoverOn).toBe(1);
   });
 
   it("ignore la casse, les accents et les espaces superflus", () => {

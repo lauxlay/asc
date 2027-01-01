@@ -142,6 +142,7 @@ export async function seed(dataDir: string): Promise<void> {
         reference: "Ascenseur A",
         commissionedOn: isoDate("2015-06-01"),
         lastStatutoryInspectionOn: isoDate("2021-06-15"),
+        lastVisitBeforeTakeoverOn: null,
       },
       {
         id: randomUUID(),
@@ -151,6 +152,7 @@ export async function seed(dataDir: string): Promise<void> {
         reference: "Ascenseur unique",
         commissionedOn: isoDate("2022-11-20"),
         lastStatutoryInspectionOn: null,
+        lastVisitBeforeTakeoverOn: null,
       },
       {
         id: randomUUID(),
@@ -160,6 +162,7 @@ export async function seed(dataDir: string): Promise<void> {
         reference: "Portail parking",
         commissionedOn: isoDate("2018-03-12"),
         lastStatutoryInspectionOn: null,
+        lastVisitBeforeTakeoverOn: null,
       },
     ];
     for (const unit of demoUnits) {

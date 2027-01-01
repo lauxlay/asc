@@ -15,6 +15,7 @@ function makeGate(overrides: Partial<Unit> = {}): Unit {
     reference: "Portail parking",
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
+    lastVisitBeforeTakeoverOn: null,
     ...overrides,
   };
 }

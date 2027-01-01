@@ -1,4 +1,4 @@
-import { type IsoDate, isIsoDate, isoDate } from "../date/iso-date.js";
+import { type IsoDate, isAfter, isIsoDate, isoDate } from "../date/iso-date.js";
 import type { EquipmentType, Id, Site, Unit } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
 import {
@@ -35,6 +35,7 @@ export interface PlannedUnit {
   readonly equipmentType: EquipmentType;
   readonly commissionedOn: IsoDate | null;
   readonly lastStatutoryInspectionOn: IsoDate | null;
+  readonly lastVisitBeforeTakeoverOn: IsoDate | null;
   /** Ligne du fichier d'où vient l'appareil, pour remonter à l'erreur. */
   readonly lineNumber: number;
 }
@@ -65,6 +66,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   equipmentType: "type d'appareil",
   commissionedOn: "mise en service",
   lastStatutoryInspectionOn: "dernier contrôle technique",
+  lastVisitBeforeTakeoverOn: "dernière visite",
 };
 
 const FRENCH_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
@@ -128,12 +130,16 @@ function cellOf(row: CsvRow, column: number | null): string {
  * `existingSites` et `existingUnits` doivent déjà être restreints au tenant de
  * l'appelant : le domaine ne connaît pas les tenants, il fait confiance à ce
  * qu'on lui donne (R7 est une responsabilité de l'appelant).
+ *
+ * `importedOn` est le jour de l'import : une visite « déjà faite » ne peut pas
+ * être datée après lui (spec 014, R2.2).
  */
 export function buildImportPlan(
   table: CsvTable,
   mapping: ColumnMapping,
   existingSites: readonly Site[],
   existingUnits: readonly Unit[],
+  importedOn: IsoDate,
 ): ImportPlan {
   const issues: ImportIssue[] = [];
 
@@ -222,6 +228,25 @@ export function buildImportPlan(
       rowIsValid = false;
     }
 
+    const lastVisitCell = cellOf(row, mapping.lastVisitBeforeTakeoverOn);
+    const lastVisitBeforeTakeoverOn = readDate(lastVisitCell);
+    if (lastVisitBeforeTakeoverOn === undefined) {
+      issues.push({
+        lineNumber: row.lineNumber,
+        message: `Date de dernière visite invalide : « ${lastVisitCell} »`,
+      });
+      rowIsValid = false;
+    } else if (
+      lastVisitBeforeTakeoverOn !== null &&
+      isAfter(lastVisitBeforeTakeoverOn, importedOn)
+    ) {
+      issues.push({
+        lineNumber: row.lineNumber,
+        message: `La dernière visite ne peut pas être dans le futur : « ${lastVisitCell} »`,
+      });
+      rowIsValid = false;
+    }
+
     const equipmentType = readEquipmentType(cellOf(row, mapping.equipmentType));
     if (equipmentType === undefined) {
       issues.push({
@@ -271,6 +296,7 @@ export function buildImportPlan(
       equipmentType,
       commissionedOn: commissionedOn ?? null,
       lastStatutoryInspectionOn: lastStatutoryInspectionOn ?? null,
+      lastVisitBeforeTakeoverOn: lastVisitBeforeTakeoverOn ?? null,
       lineNumber: row.lineNumber,
     });
   }

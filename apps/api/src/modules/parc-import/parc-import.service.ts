@@ -11,6 +11,7 @@ import {
   DomainError,
   type Id,
   type ImportPlan,
+  isoDate,
   parseCsv,
   type Site,
   suggestColumnMapping,
@@ -77,6 +78,7 @@ export class ParcImportService {
           equipmentType: unit.equipmentType,
           commissionedOn: unit.commissionedOn,
           lastStatutoryInspectionOn: unit.lastStatutoryInspectionOn,
+          lastVisitBeforeTakeoverOn: unit.lastVisitBeforeTakeoverOn,
           siteIsNew: site.existingId === null,
         };
       }),
@@ -136,6 +138,7 @@ export class ParcImportService {
         reference: planned.reference,
         commissionedOn: planned.commissionedOn,
         lastStatutoryInspectionOn: planned.lastStatutoryInspectionOn,
+        lastVisitBeforeTakeoverOn: planned.lastVisitBeforeTakeoverOn,
       };
       await this.units.save(unit);
     }
@@ -160,7 +163,8 @@ export class ParcImportService {
       this.sites.findAll(tenantId),
       this.units.findAll(tenantId),
     ]);
-    const plan = buildImportPlan(table, mapping, sites, units);
+    const importedOn = isoDate(new Date().toISOString().slice(0, 10));
+    const plan = buildImportPlan(table, mapping, sites, units, importedOn);
 
     return {
       plan,

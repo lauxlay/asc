@@ -40,6 +40,8 @@ export const columnMappingSchema = z.object({
   equipmentType: columnIndex.default(null),
   commissionedOn: columnIndex,
   lastStatutoryInspectionOn: columnIndex,
+  /** Ajouté par la spec 014 : facultatif, comme le type d'appareil. */
+  lastVisitBeforeTakeoverOn: columnIndex.default(null),
 }) satisfies z.ZodType<ColumnMapping>;
 
 export const importIssueSchema = z.object({
@@ -59,6 +61,7 @@ export const importPreviewRowSchema = z.object({
   equipmentType: equipmentTypeSchema,
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
+  lastVisitBeforeTakeoverOn: isoDateSchema.nullable(),
   /** `false` = l'appareil rejoint un immeuble déjà au parc. */
   siteIsNew: z.boolean(),
 });

@@ -73,7 +73,7 @@ function coversUnit(contract: Contract, unit: Unit, referenceOn: IsoDate): boole
  * R1.4/R1.5/R1.6 — dernière visite réellement réalisée à la date de référence.
  * Les visites planifiées et celles datées dans le futur ne comptent pas.
  */
-function lastCompletedVisitOn(
+export function lastCompletedVisitOn(
   visits: readonly MaintenanceVisit[],
   referenceOn: IsoDate,
 ): IsoDate | null {

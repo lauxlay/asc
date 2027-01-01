@@ -57,6 +57,7 @@ Deux temps, séparés par une confirmation — **jamais d'import à l'aveugle** 
    | `reference` | appareil, ascenseur, repere, repère, numero appareil, n° appareil, reference, référence |
    | `commissionedOn` | mise en service, date de mise en service, miseenservice |
    | `lastStatutoryInspectionOn` | quinquennal, controle technique, contrôle technique, dernier controle |
+   | `lastVisitBeforeTakeoverOn` | derniere visite, date derniere visite, dernier entretien, dernier passage (spec 014, jamais future) |
 
 3. La suggestion est **modifiable** : l'utilisateur peut réaffecter n'importe quelle colonne, ou n'en affecter aucune.
 4. Une même colonne du fichier ne peut alimenter **qu'une seule** destination.

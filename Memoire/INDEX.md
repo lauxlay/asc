@@ -4,6 +4,7 @@ Lire les préférences, puis seulement la note du sujet traité. Voir aussi, à 
 
 ## Préférences de travail
 
+- [preference-compte-github](preference-compte-github.md) — Compte GitHub du projet : lauxlay, pour pousser, ouvrir et fusionner les PR
 - [preference-methode](preference-methode.md) — Même méthode que rental-simulator, vérifications avant de fusionner, maquette d'abord
 
 ## Références

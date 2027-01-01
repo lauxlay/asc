@@ -12,12 +12,12 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 
 ## État actuel
 
-**Sur `main`** (dernier commit : 16/08/2026)
+**Sur `main`** (au 01/01/2027)
 - Phase 0 faite, sauf une mise en ligne vérifiée : rien n'indique dans le dépôt qu'un staging tourne.
 - Phase 1 faite : lots L1.1 à L1.9 (parc, clients, import CSV, contrats, conformité, OT, planning, visites générées, recherche).
 - Phases 2 à 4 (mobile, devis et factures, portail syndic) : pas commencées.
 
-**En relecture**, PR de la branche `feat/l1-10-equipements-portails` vers `main`
+**Ajouté le 01/01/2027** (lots L1.10 à L1.12)
 - Type d'équipement ascenseur ou portail ([spec 011](docs/specs/011-types-equipement-portails.md)).
 - Page de présentation sur `/presentation/` ([spec 012](docs/specs/012-page-presentation.md)).
 - Direction visuelle « Signalétique » et planning refait ([spec 013](docs/specs/013-direction-signaletique.md)).
@@ -31,7 +31,6 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 ## Objectifs en cours
 
 **Avant la présentation**
-- [ ] Relire et fusionner la branche en cours.
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**

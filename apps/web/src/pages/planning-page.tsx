@@ -1,5 +1,14 @@
 import type { PlanningCard as PlanningCardData, PlanningResponse } from "@asc/contracts";
-import { addDays, isIsoDate, isoDate, startOfWeek } from "@asc/domain";
+import {
+  addDays,
+  dayOfWeek,
+  type IsoDate,
+  isAfter,
+  isBacklogDueSoon,
+  isIsoDate,
+  isoDate,
+  startOfWeek,
+} from "@asc/domain";
 import {
   type CollisionDetection,
   closestCenter,
@@ -15,12 +24,14 @@ import {
 } from "@dnd-kit/core";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { assignWorkOrder, getPlanning } from "@/lib/api-client";
+import { WorkOrderCardContent } from "@/components/work-order-card";
+import { assignWorkOrder, getCompliance, getPlanning } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
+import { formatDay, formatLongDate, formatWeekday } from "@/lib/dates";
 import { planningKeyboardCoordinates } from "@/lib/planning-keyboard";
-import { WORK_ORDER_PRIORITY_CLASS, WORK_ORDER_TYPE_LABELS } from "@/lib/work-order-labels";
 
 /**
  * Planning de la semaine (spec 008).
@@ -72,30 +83,14 @@ function assignmentOf(droppableId: string): Assignment | null {
   return { assignee: userId, scheduledOn: day };
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-
-const WEEK_FORMAT = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatDay(day: string): string {
-  return DAY_FORMAT.format(new Date(`${day}T00:00:00Z`));
+/** Jour calendaire UTC courant, le même que celui du serveur. */
+function currentDay(): IsoDate {
+  return isoDate(new Date().toISOString().slice(0, 10));
 }
 
 /** Lundi de la semaine demandée, ou de la semaine en cours. */
-function resolveWeek(requested: string | undefined): string {
-  const day =
-    requested !== undefined && isIsoDate(requested)
-      ? isoDate(requested)
-      : isoDate(new Date().toISOString().slice(0, 10));
+function resolveWeek(requested: string | undefined): IsoDate {
+  const day = requested !== undefined && isIsoDate(requested) ? isoDate(requested) : currentDay();
   return startOfWeek(day);
 }
 
@@ -106,6 +101,7 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
+  const today = currentDay();
   const monday = resolveWeek(week);
   const queryKey = ["planning", monday] as const;
 
@@ -115,6 +111,15 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
     enabled: token !== "",
     placeholderData: keepPreviousData,
   });
+
+  // Même clé que l'écran Conformité : le chiffre annoncé ici est le sien.
+  const compliance = useQuery({
+    queryKey: ["compliance", "all", "all"],
+    queryFn: () => getCompliance(token, { status: undefined, equipmentType: undefined }),
+    staleTime: 0,
+    enabled: token !== "",
+  });
+  const overdue = compliance.data?.summary.overdue ?? 0;
 
   const assign = useMutation({
     mutationFn: ({ id, assignment }: { id: string; assignment: Assignment }) =>
@@ -168,28 +173,65 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
   }
 
   const days = data?.days ?? [];
+  const rows = data?.rows ?? [];
+
+  // Sur un petit écran la grille défile : elle s'ouvre sur aujourd'hui, pas sur
+  // lundi.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const loaded = data !== undefined;
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const current = grid?.querySelector<HTMLElement>('th[aria-current="date"]');
+    if (loaded && grid && current && grid.scrollWidth > grid.clientWidth) {
+      // La colonne des techniciens reste collée à gauche.
+      const names = current.parentElement?.firstElementChild;
+      grid.scrollLeft = current.offsetLeft - (names?.clientWidth ?? 0);
+    }
+  }, [loaded]);
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Planning</h1>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            Semaine du {WEEK_FORMAT.format(new Date(`${monday}T00:00:00Z`))}
-          </p>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <h1>
+            <span className="sr-only">Planning, </span>
+            {`Semaine du ${formatLongDate(monday, today)}`}
+          </h1>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Semaine précédente"
+              onClick={() => goToWeek(addDays(monday, -7))}
+            >
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Semaine suivante"
+              onClick={() => goToWeek(addDays(monday, 7))}
+            >
+              <ChevronRight aria-hidden="true" className="size-5" />
+            </Button>
+            {monday !== startOfWeek(today) && (
+              <Button variant="ghost" onClick={() => goToWeek(startOfWeek(today))}>
+                Cette semaine
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => goToWeek(addDays(isoDate(monday), -7))}>
-            Semaine précédente
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => goToWeek(startOfWeek(isoDate(new Date().toISOString().slice(0, 10))))}
-          >
-            Cette semaine
-          </Button>
-          <Button variant="outline" onClick={() => goToWeek(addDays(isoDate(monday), 7))}>
-            Semaine suivante
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          {overdue > 0 && (
+            <Link
+              to="/conformite"
+              className="py-2.5 font-semibold text-[var(--color-destructive)] underline underline-offset-4"
+            >
+              {overdue === 1 ? "1 appareil en retard" : `${overdue} appareils en retard`}
+            </Link>
+          )}
+          <Button asChild>
+            <Link to="/ot/nouveau">Saisir une panne</Link>
           </Button>
         </div>
       </header>
@@ -227,33 +269,58 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
           }}
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <Backlog cards={data?.backlog ?? []} />
+            <Backlog
+              cards={data?.backlog ?? []}
+              today={today}
+              // Préparer mars depuis janvier : les visites proches sont celles
+              // de la semaine affichée, pas celles du jour.
+              referenceOn={isAfter(monday, today) ? monday : today}
+            />
 
-            <div className="min-w-0 flex-1 overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
+            <div ref={gridRef} className="relative w-full min-w-0 flex-1 overflow-x-auto">
+              <table className="w-full min-w-[68rem] table-fixed border-separate border-spacing-0 text-sm">
+                <colgroup>
+                  <col className="w-32" />
+                  {days.map((day) => (
+                    <col key={day} className={isQuietWeekend(day, rows) ? "w-14" : undefined} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr>
-                    <th className="w-40 border-b border-[var(--color-border)] p-2 text-left font-medium">
+                    <th className="sticky left-0 z-[1] bg-[var(--color-background)] p-2 pl-0 text-left align-bottom font-normal text-[var(--color-muted-foreground)]">
                       Technicien
                     </th>
                     {days.map((day) => (
                       <th
                         key={day}
-                        className="border-b border-[var(--color-border)] p-2 text-left font-medium"
+                        aria-label={formatDay(day)}
+                        aria-current={day === today ? "date" : undefined}
+                        className={`px-3 py-2 text-left font-normal ${
+                          day === today
+                            ? "rounded-t-md bg-[var(--color-ink)] text-white shadow-[inset_0_4px_0_var(--color-brand)]"
+                            : "text-[var(--color-muted-foreground)]"
+                        }`}
                       >
-                        {formatDay(day)}
+                        <span className="block leading-tight">
+                          {day === today ? "aujourd’hui" : formatWeekday(day)}
+                        </span>
+                        <span className="block font-display text-3xl leading-none font-extrabold">
+                          {Number(day.slice(8))}
+                        </span>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {(data?.rows ?? []).map((row) => (
+                  {rows.map((row) => (
                     <tr key={row.user.id} className="align-top">
                       <th
                         scope="row"
-                        className="border-b border-[var(--color-border)] p-2 text-left font-normal"
+                        className="sticky left-0 z-[1] border-t-2 border-[var(--color-ink)] bg-[var(--color-background)] py-3 pr-3 text-left font-normal"
                       >
-                        <span className="block font-medium">{row.user.name}</span>
+                        <span className="block font-display text-xl leading-tight font-bold">
+                          {row.user.name}
+                        </span>
                         {!row.user.active && (
                           <span className="text-xs text-[var(--color-muted-foreground)]">
                             Compte désactivé
@@ -266,6 +333,8 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
                           id={cellId(row.user.id, day)}
                           label={`${row.user.name}, ${formatDay(day)}`}
                           cards={row.cards.filter((card) => card.workOrder.scheduledOn === day)}
+                          day={day}
+                          today={today}
                         />
                       ))}
                     </tr>
@@ -273,7 +342,7 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
                 </tbody>
               </table>
 
-              {(data?.rows ?? []).length === 0 && (
+              {rows.length === 0 && (
                 <p className="p-4 text-sm text-[var(--color-muted-foreground)]">
                   Aucun utilisateur actif.{" "}
                   <Link to="/utilisateurs" className="underline">
@@ -290,28 +359,63 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
   );
 }
 
-/** Réserve de travail : les OT ouverts que personne ne porte encore (R6). */
-function Backlog({ cards }: { cards: readonly PlanningCardData[] }): React.JSX.Element {
+/**
+ * Réserve de travail : les OT ouverts que personne ne porte encore (R6).
+ *
+ * Un contrat pose un an de visites d'un coup. Les plus lointaines sont repliées
+ * (spec 013, R3) : elles restent à un clic, sans noyer ce qui presse.
+ */
+function Backlog({
+  cards,
+  today,
+  referenceOn,
+}: {
+  cards: readonly PlanningCardData[];
+  today: IsoDate;
+  referenceOn: IsoDate;
+}): React.JSX.Element {
   const { setNodeRef, isOver } = useDroppable({ id: BACKLOG_ID });
+  const [expanded, setExpanded] = useState(false);
+
+  const soon = cards.filter((card) => isBacklogDueSoon(card.workOrder.dueOn, referenceOn));
+  const later = cards.length - soon.length;
+  const visible = expanded ? cards : soon;
 
   return (
-    <div className="lg:w-64 lg:shrink-0">
-      <h2 className="mb-2 text-sm font-medium">À planifier ({cards.length})</h2>
+    <div className="w-full lg:w-64 lg:shrink-0">
+      <h2 className="mb-2">À placer</h2>
       <div
         ref={setNodeRef}
         data-testid="planning-backlog"
-        className={`min-h-24 space-y-2 rounded-md border border-dashed p-2 ${
-          isOver ? "border-[var(--color-foreground)]" : "border-[var(--color-border)]"
+        className={`min-h-24 border-t-2 border-[var(--color-ink)] py-1 ${
+          isOver ? "bg-[var(--color-accent)]" : ""
         }`}
       >
-        {cards.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            Rien en attente. Les OT créés arrivent ici.
+        {visible.length === 0 && (
+          <p className="py-3 text-sm text-[var(--color-muted-foreground)]">
+            {later > 0
+              ? "Rien à placer dans les six semaines."
+              : "Rien en attente. Les OT créés arrivent ici."}
           </p>
-        ) : (
-          cards.map((card) => <WorkOrderCard key={card.workOrder.id} card={card} />)
         )}
+        <div className="-mx-2">
+          {visible.map((card) => (
+            <WorkOrderCard key={card.workOrder.id} card={card} today={today} />
+          ))}
+        </div>
       </div>
+      {later > 0 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="min-h-11 w-full border-t border-[var(--color-border)] py-2.5 text-left text-sm underline underline-offset-4"
+        >
+          {expanded
+            ? "Masquer les visites lointaines"
+            : `${later} ${later === 1 ? "visite" : "visites"} dans plus de six semaines`}
+        </button>
+      )}
     </div>
   );
 }
@@ -321,10 +425,14 @@ function PlanningCell({
   id,
   label,
   cards,
+  day,
+  today,
 }: {
   id: string;
   label: string;
   cards: readonly PlanningCardData[];
+  day: IsoDate;
+  today: IsoDate;
 }): React.JSX.Element {
   const { setNodeRef, isOver } = useDroppable({ id });
 
@@ -333,19 +441,40 @@ function PlanningCell({
       ref={setNodeRef}
       data-testid={id}
       aria-label={label}
-      className={`min-w-28 space-y-2 border-b border-l border-[var(--color-border)] p-2 ${
-        isOver ? "bg-[var(--color-muted)]" : ""
-      }`}
+      className={`border-t-2 border-[var(--color-ink)] p-1 ${cellBackground(day, today, isOver)}`}
     >
       {cards.map((card) => (
-        <WorkOrderCard key={card.workOrder.id} card={card} />
+        <WorkOrderCard key={card.workOrder.id} card={card} today={today} />
       ))}
     </td>
   );
 }
 
+const isWeekend = (day: IsoDate) => dayOfWeek(day) >= 6;
+
+/** Un week-end sans OT ne prend que la place de sa date. */
+const isQuietWeekend = (day: IsoDate, rows: PlanningResponse["rows"]) =>
+  isWeekend(day) &&
+  rows.every((row) => row.cards.every((card) => card.workOrder.scheduledOn !== day));
+
+function cellBackground(day: IsoDate, today: IsoDate, isOver: boolean): string {
+  if (isOver) {
+    return "bg-[var(--color-accent)]";
+  }
+  if (day === today) {
+    return "bg-[var(--color-tint)]";
+  }
+  return isWeekend(day) ? "bg-[var(--color-muted)]" : "";
+}
+
 /** Carte déplaçable — souris et clavier (R7.1). */
-function WorkOrderCard({ card }: { card: PlanningCardData }): React.JSX.Element {
+function WorkOrderCard({
+  card,
+  today,
+}: {
+  card: PlanningCardData;
+  today: IsoDate;
+}): React.JSX.Element {
   const { workOrder } = card;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: workOrder.id,
@@ -363,22 +492,11 @@ function WorkOrderCard({ card }: { card: PlanningCardData }): React.JSX.Element 
           ? undefined
           : { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
       }
-      className={`cursor-grab rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-left text-xs ${
-        isDragging ? "opacity-60" : ""
+      className={`cursor-grab rounded-md p-2 text-left text-sm hover:bg-[var(--color-accent)] ${
+        isDragging ? "relative z-10 bg-[var(--color-background)] shadow-lg" : ""
       }`}
     >
-      <span className="block font-medium">{workOrder.reference}</span>
-      <span className={`block ${WORK_ORDER_PRIORITY_CLASS[workOrder.priority]}`}>
-        {WORK_ORDER_TYPE_LABELS[workOrder.type]} · {card.siteName}
-      </span>
-      <span className="block text-[var(--color-muted-foreground)]">{card.unitReference}</span>
-      {/* Échéance réglementaire des visites générées (spec 009, R6.1) : c'est
-          elle qui dit au dispatcher dans quel ordre vider le backlog. */}
-      {workOrder.dueOn !== null && (
-        <span className="block text-[var(--color-muted-foreground)]">
-          à faire avant le {formatDay(workOrder.dueOn)}
-        </span>
-      )}
+      <WorkOrderCardContent card={card} today={today} />
     </div>
   );
 }

@@ -30,6 +30,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # --- Build -------------------------------------------------------------------
 FROM deps AS build
 COPY . .
+# Adresse affichée sur la page de présentation ; vide = bouton vers la connexion.
+ARG CONTACT_EMAIL=""
+ENV CONTACT_EMAIL=$CONTACT_EMAIL
 RUN pnpm turbo run build --filter=@asc/api --filter=@asc/web
 
 

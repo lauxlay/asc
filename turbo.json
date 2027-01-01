@@ -21,7 +21,15 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["src/**", "tsconfig*.json"],
+      "inputs": [
+        "src/**",
+        "public/**",
+        "presentation/**",
+        "index.html",
+        "vite.config.ts",
+        "tsconfig*.json"
+      ],
+      "env": ["CONTACT_EMAIL"],
       "outputs": ["dist/**"]
     },
     "e2e": {

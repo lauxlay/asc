@@ -14,6 +14,7 @@ export const CONTRACT_TYPE_LABELS: Readonly<Record<ContractType, string>> = {
 
 export const DEADLINE_KIND_LABELS: Readonly<Record<string, string>> = {
   visit_6w: "Visite périodique",
+  visit_6m: "Visite semestrielle",
   inspection_5y: "Contrôle quinquennal",
 };
 

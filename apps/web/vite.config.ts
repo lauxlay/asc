@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 /**
@@ -19,8 +19,37 @@ const apiProxy = {
   "/api": { target: apiTarget, changeOrigin: true },
 };
 
+/**
+ * Bouton de contact de la page de présentation.
+ *
+ * L'adresse vient de `CONTACT_EMAIL` au build : elle n'est pas dans le dépôt, et
+ * sans elle la page mène à la connexion plutôt qu'à un lien mort.
+ */
+function presentationContact(): Plugin {
+  const email = process.env.CONTACT_EMAIL ?? "";
+  const link =
+    email === ""
+      ? '<a class="button" href="/login">Ouvrir l\'application</a>'
+      : `<a class="button" href="mailto:${encodeURI(email)}?subject=Démonstration">Demander une démonstration</a>`;
+  return {
+    name: "asc-presentation-contact",
+    transformIndexHtml: (html) => html.replaceAll("<!--contact-->", link),
+  };
+}
+
 export default defineConfig({
+  // Deux documents : le back-office (`/`) et la présentation publique
+  // (`/presentation/`), statique et sans rien charger de l'application.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        presentation: fileURLToPath(new URL("./presentation/index.html", import.meta.url)),
+      },
+    },
+  },
   plugins: [
+    presentationContact(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -32,13 +61,13 @@ export default defineConfig({
       manifest: {
         name: "Ascenseur — back-office",
         short_name: "Ascenseur",
-        description: "Gestion, maintenance et interventions sur parc d'ascenseurs",
+        description: "Gestion, maintenance et interventions sur parc d'ascenseurs et de portails",
         lang: "fr",
         start_url: "/",
         scope: "/",
         display: "standalone",
         background_color: "#ffffff",
-        theme_color: "#0f172a",
+        theme_color: "#1a1c20",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -53,7 +82,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        navigateFallbackDenylist: [/^\/api\//],
+        // La présentation publique n'appartient pas à l'application installée :
+        // ni précachée, ni remplacée par le back-office.
+        // Des polices, seul l'alphabet latin sert hors ligne.
+        globIgnores: [
+          "presentation/**",
+          "assets/presentation-*",
+          "assets/sofia-sans-*{cyrillic,greek,vietnamese,latin-ext}*",
+        ],
+        navigateFallbackDenylist: [/^\/api\//, /^\/presentation(\/|$)/],
         runtimeCaching: [
           {
             // Lecture des données : réseau d'abord, cache en secours. Le

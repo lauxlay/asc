@@ -74,7 +74,7 @@ export function UsersPage(): React.JSX.Element {
   return (
     <section className="space-y-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Utilisateurs</h1>
+        <h1>Utilisateurs</h1>
         <p className="text-sm text-[var(--color-muted-foreground)]">
           Les techniciens actifs forment les lignes du planning.
         </p>

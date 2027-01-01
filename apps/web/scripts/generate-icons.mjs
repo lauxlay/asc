@@ -13,8 +13,8 @@ import { deflateSync } from "node:zlib";
  *   node scripts/generate-icons.mjs
  */
 
-const BACKGROUND = [15, 23, 42, 255]; // #0f172a
-const FOREGROUND = [248, 250, 252, 255]; // #f8fafc
+const BACKGROUND = [26, 28, 32, 255]; // #1a1c20
+const FOREGROUND = [255, 149, 5, 255]; // #ff9505
 
 function crc32(buffer) {
   let crc = 0xffffffff;

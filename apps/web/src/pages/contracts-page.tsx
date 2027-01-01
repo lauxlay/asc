@@ -11,6 +11,7 @@ import { createContract, listContracts } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
 import { CONTRACT_TYPE_LABELS } from "@/lib/contract-labels";
 import { SELECT_CLASS_NAME } from "@/lib/customer-type";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Contrats d'entretien (spec 005).
@@ -65,7 +66,7 @@ export function ContractsPage(): React.JSX.Element {
     <section className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Contrats</h1>
+          <h1>Contrats</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Contrats d'entretien et appareils couverts.
           </p>
@@ -85,7 +86,7 @@ export function ContractsPage(): React.JSX.Element {
       {creating && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Nouveau contrat</CardTitle>
+            <CardTitle className="text-xl">Nouveau contrat</CardTitle>
             <CardDescription>
               Durée minimale d'un an (loi SAE 2003). Sans terme, le contrat court par tacite
               reconduction.
@@ -160,13 +161,13 @@ export function ContractsPage(): React.JSX.Element {
                 >
                   <Card className="h-full transition-colors hover:bg-[var(--color-accent)]">
                     <CardHeader>
-                      <CardTitle className="text-base">{contract.reference}</CardTitle>
+                      <CardTitle className="text-xl">{contract.reference}</CardTitle>
                       <CardDescription>
                         {CONTRACT_TYPE_LABELS[contract.type]} · {contract.unitIds.length}{" "}
-                        appareil(s) · depuis le {contract.startsOn}
+                        appareil(s) · depuis le {formatDate(contract.startsOn)}
                         {contract.endsOn === null
                           ? " (tacite reconduction)"
-                          : ` au ${contract.endsOn}`}
+                          : ` au ${formatDate(contract.endsOn)}`}
                       </CardDescription>
                     </CardHeader>
                   </Card>

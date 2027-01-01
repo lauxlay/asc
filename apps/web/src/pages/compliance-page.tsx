@@ -1,11 +1,15 @@
 import type { ComplianceQuery, ComplianceRow } from "@asc/contracts";
+import { EQUIPMENT_TYPES, type EquipmentType } from "@asc/domain";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { EquipmentLabel } from "@/components/equipment-label";
 import { Button } from "@/components/ui/button";
 import { getCompliance } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
 import { DEADLINE_KIND_LABELS } from "@/lib/contract-labels";
+import { formatDate } from "@/lib/dates";
+import { EQUIPMENT_TYPE_PLURAL_LABELS } from "@/lib/equipment-labels";
 
 /**
  * Tableau de conformité du parc (spec 006).
@@ -37,10 +41,14 @@ export function CompliancePage(): React.JSX.Element {
   const session = useSession();
   const token = session?.accessToken ?? "";
   const [filter, setFilter] = useState<Filter>(undefined);
+  const [equipmentType, setEquipmentType] = useState<EquipmentType | undefined>(undefined);
 
   const { data, isPending, error } = useQuery({
-    queryKey: ["compliance", filter ?? "all"],
-    queryFn: () => getCompliance(token, filter),
+    queryKey: ["compliance", filter ?? "all", equipmentType ?? "all"],
+    queryFn: () => getCompliance(token, { status: filter, equipmentType }),
+    // Le planning lit la même donnée : sans cela, l'écran rouvrirait sur sa copie
+    // et tairait un appareil qu'on vient de créer.
+    staleTime: 0,
     enabled: token !== "",
     placeholderData: keepPreviousData,
   });
@@ -64,11 +72,11 @@ export function CompliancePage(): React.JSX.Element {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Conformité</h1>
+        <h1>Conformité</h1>
         <p className="text-sm text-[var(--color-muted-foreground)]">
           {data === undefined
             ? "Échéances réglementaires du parc."
-            : `${data.summary.total} appareil(s) · calculé au ${data.evaluatedOn}, jamais stocké.`}
+            : `${data.summary.total} appareils, situation au ${formatDate(data.evaluatedOn)}.`}
         </p>
       </div>
 
@@ -78,11 +86,29 @@ export function CompliancePage(): React.JSX.Element {
         </p>
       )}
 
+      {/* Le type choisit le périmètre, le statut filtre dedans : deux rangées
+          distinctes, parce que les compteurs ne suivent que la première. */}
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">Type d'appareil</legend>
+        {[undefined, ...EQUIPMENT_TYPES].map((type) => (
+          <Button
+            key={type ?? "all"}
+            type="button"
+            variant={equipmentType === type ? "selected" : "outline"}
+            size="sm"
+            aria-pressed={equipmentType === type}
+            onClick={() => setEquipmentType(type)}
+          >
+            {type === undefined ? "Tous les appareils" : EQUIPMENT_TYPE_PLURAL_LABELS[type]}
+          </Button>
+        ))}
+      </fieldset>
+
       {counters.length > 0 && (
         <div data-testid="compliance-counters" className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant={filter === undefined ? "default" : "outline"}
+            variant={filter === undefined ? "selected" : "outline"}
             size="sm"
             onClick={() => setFilter(undefined)}
           >
@@ -92,7 +118,7 @@ export function CompliancePage(): React.JSX.Element {
             <Button
               key={counter.key}
               type="button"
-              variant={filter === counter.key ? "default" : "outline"}
+              variant={filter === counter.key ? "selected" : "outline"}
               size="sm"
               className={
                 counter.accent && counter.value > 0 && filter !== counter.key
@@ -120,23 +146,27 @@ export function CompliancePage(): React.JSX.Element {
               : "Aucun appareil dans cette catégorie."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-[var(--color-muted-foreground)]">
                 <tr>
-                  <th className="py-1 pr-4 font-medium">Appareil</th>
-                  <th className="py-1 pr-4 font-medium">Immeuble</th>
-                  <th className="py-1 pr-4 font-medium">Contrat</th>
-                  <th className="py-1 pr-4 font-medium">Visite</th>
-                  <th className="py-1 pr-4 font-medium">Quinquennal</th>
-                  <th className="py-1 font-medium">Statut</th>
+                  <th className="py-2.5 pr-4 font-medium">Appareil</th>
+                  <th className="py-2.5 pr-4 font-medium">Type</th>
+                  <th className="py-2.5 pr-4 font-medium">Immeuble</th>
+                  <th className="py-2.5 pr-4 font-medium">Contrat</th>
+                  <th className="py-2.5 pr-4 font-medium">Visite</th>
+                  <th className="py-2.5 pr-4 font-medium">Quinquennal</th>
+                  <th className="py-2.5 font-medium">Statut</th>
                 </tr>
               </thead>
               <tbody data-testid="compliance-rows">
                 {data.items.map((row) => (
                   <tr key={row.unitId} className="border-t border-[var(--color-border)]">
-                    <td className="py-1 pr-4">{row.unitReference}</td>
-                    <td className="py-1 pr-4">
+                    <td className="py-2.5 pr-4">{row.unitReference}</td>
+                    <td className="py-2.5 pr-4 text-[var(--color-muted-foreground)]">
+                      <EquipmentLabel type={row.equipmentType} />
+                    </td>
+                    <td className="py-2.5 pr-4">
                       <Link
                         to="/sites/$siteId"
                         params={{ siteId: row.siteId }}
@@ -145,7 +175,7 @@ export function CompliancePage(): React.JSX.Element {
                         {row.siteName}
                       </Link>
                     </td>
-                    <td className="py-1 pr-4">
+                    <td className="py-2.5 pr-4">
                       {row.contractId === null ? (
                         <span className="text-[var(--color-destructive)]">Aucun</span>
                       ) : (
@@ -158,16 +188,24 @@ export function CompliancePage(): React.JSX.Element {
                         </Link>
                       )}
                     </td>
-                    <td className="py-1 pr-4">
-                      {row.visit === null ? "—" : row.visit.dueOn}
+                    <td className="py-2.5 pr-4">
+                      {row.visit === null ? "—" : formatDate(row.visit.dueOn)}
                       {row.visit !== null && (
                         <span className="sr-only"> {DEADLINE_KIND_LABELS[row.visit.kind]}</span>
                       )}
                     </td>
-                    <td className="py-1 pr-4">
-                      {row.inspection === null ? "—" : row.inspection.dueOn}
+                    <td className="py-2.5 pr-4">
+                      {row.inspectionRequired ? (
+                        row.inspection === null ? (
+                          "—"
+                        ) : (
+                          formatDate(row.inspection.dueOn)
+                        )
+                      ) : (
+                        <span className="text-[var(--color-muted-foreground)]">Sans objet</span>
+                      )}
                     </td>
-                    <td className={`py-1 ${ROW_STATUS_CLASS[row.status]}`}>
+                    <td className={`py-2.5 ${ROW_STATUS_CLASS[row.status]}`}>
                       {ROW_STATUS_LABELS[row.status]}
                     </td>
                   </tr>

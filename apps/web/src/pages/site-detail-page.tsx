@@ -1,13 +1,18 @@
 import { createUnitRequestSchema } from "@asc/contracts";
+import { EQUIPMENT_TYPES, type EquipmentType, maintenanceRulesOf } from "@asc/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { EquipmentLabel } from "@/components/equipment-label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createUnit, getSite, listCustomers, listUnits } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
+import { SELECT_CLASS_NAME } from "@/lib/customer-type";
+import { formatDate } from "@/lib/dates";
+import { EQUIPMENT_EXAMPLES, EQUIPMENT_TYPE_LABELS } from "@/lib/equipment-labels";
 
 /**
  * Fiche d'un immeuble et de ses appareils (spec 002).
@@ -23,6 +28,7 @@ export function SiteDetailPage(): React.JSX.Element {
   const queryClient = useQueryClient();
 
   const [adding, setAdding] = useState(false);
+  const [newType, setNewType] = useState<EquipmentType>("elevator");
   const [formError, setFormError] = useState<string | null>(null);
 
   const site = useQuery({
@@ -57,6 +63,7 @@ export function SiteDetailPage(): React.JSX.Element {
         token,
         createUnitRequestSchema.parse({
           siteId,
+          equipmentType: form.get("equipmentType"),
           reference: form.get("reference"),
           commissionedOn: commissionedOn === "" ? null : commissionedOn,
         }),
@@ -96,9 +103,7 @@ export function SiteDetailPage(): React.JSX.Element {
         <Link to="/parc" className="text-sm text-[var(--color-muted-foreground)] hover:underline">
           ← Parc
         </Link>
-        <h1 data-testid="site-name" className="text-2xl font-semibold tracking-tight">
-          {site.data?.name ?? "Chargement…"}
-        </h1>
+        <h1 data-testid="site-name">{site.data?.name ?? "Chargement…"}</h1>
         {site.data !== undefined && (
           <p data-testid="site-address" className="text-sm text-[var(--color-muted-foreground)]">
             {site.data.addressLine} — {site.data.postalCode} {site.data.city}
@@ -125,12 +130,13 @@ export function SiteDetailPage(): React.JSX.Element {
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">Appareils</h2>
+        <h2>Appareils</h2>
         <Button
           type="button"
           variant={adding ? "outline" : "default"}
           onClick={() => {
             setFormError(null);
+            setNewType("elevator");
             setAdding((open) => !open);
           }}
         >
@@ -141,17 +147,37 @@ export function SiteDetailPage(): React.JSX.Element {
       {adding && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Nouvel appareil</CardTitle>
+            <CardTitle className="text-xl">Nouvel appareil</CardTitle>
             <CardDescription>Le repère distingue les appareils d'un immeuble.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="equipmentType">Type</Label>
+                <select
+                  id="equipmentType"
+                  name="equipmentType"
+                  className={SELECT_CLASS_NAME}
+                  value={newType}
+                  onChange={(event) =>
+                    setNewType(
+                      EQUIPMENT_TYPES.find((type) => type === event.target.value) ?? "elevator",
+                    )
+                  }
+                >
+                  {EQUIPMENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {EQUIPMENT_TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="reference">Repère</Label>
                 <Input
                   id="reference"
                   name="reference"
-                  placeholder="Ascenseur A"
+                  placeholder={EQUIPMENT_EXAMPLES[newType].reference}
                   required
                   autoFocus
                 />
@@ -196,12 +222,24 @@ export function SiteDetailPage(): React.JSX.Element {
               <li key={unit.id}>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-base">{unit.reference}</CardTitle>
-                    <CardDescription>Appareil {unit.id.slice(0, 8)}</CardDescription>
+                    <CardTitle className="text-xl">{unit.reference}</CardTitle>
+                    <CardDescription>
+                      <EquipmentLabel type={unit.equipmentType} />
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="text-sm text-[var(--color-muted-foreground)]">
-                    <p>Mise en service : {unit.commissionedOn ?? "inconnue"}</p>
-                    <p>Dernier quinquennal : {unit.lastStatutoryInspectionOn ?? "inconnu"}</p>
+                    <p>
+                      Mise en service :{" "}
+                      {unit.commissionedOn === null ? "inconnue" : formatDate(unit.commissionedOn)}
+                    </p>
+                    {maintenanceRulesOf(unit.equipmentType).inspection !== null && (
+                      <p>
+                        Dernier quinquennal :{" "}
+                        {unit.lastStatutoryInspectionOn === null
+                          ? "inconnu"
+                          : formatDate(unit.lastStatutoryInspectionOn)}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </li>

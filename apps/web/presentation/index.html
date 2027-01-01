@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a1c20" />
+    <title>Logiciel de maintenance d'ascenseurs et de portails</title>
+    <meta
+      name="description"
+      content="Parc, contrats, visites obligatoires et pannes au même endroit, pour les PME qui entretiennent des ascenseurs et des portails."
+    />
+    <meta property="og:title" content="Vos ascenseurs et vos portails, entretenus à temps" />
+    <meta
+      property="og:description"
+      content="Le logiciel des PME de maintenance : parc, contrats, visites obligatoires et pannes au même endroit."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="./presentation.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+
+    <header class="hero">
+      <nav class="bar" aria-label="Navigation">
+        <a class="brand" href="/presentation/">Ascenseur</a>
+        <a class="bar-link" href="#rythmes">Visites</a>
+        <a class="bar-link" href="#pannes">Pannes</a>
+        <a class="bar-link" href="#etat">Où en est le produit</a>
+        <a class="button small" href="/login">Se connecter</a>
+      </nav>
+
+      <div class="hero-grid">
+        <div class="hero-text">
+          <h1>Vos ascenseurs et vos portails, entretenus à temps.</h1>
+          <p>
+            Le logiciel des PME de maintenance. Le parc, les contrats, les visites obligatoires et
+            les pannes, au même endroit.
+          </p>
+          <p class="actions">
+            <!--contact-->
+            <a class="button ghost" href="#rythmes">Comment ça marche</a>
+          </p>
+        </div>
+
+        <svg
+          class="building"
+          viewBox="0 0 720 640"
+          role="img"
+          aria-label="Coupe d'un immeuble : un ascenseur circule entre quatre étages, un portail coulissant ferme l'entrée du parking."
+        >
+          <defs>
+            <linearGradient id="shaft" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#101114" />
+              <stop offset="1" stop-color="#2b2e34" />
+            </linearGradient>
+            <linearGradient id="steel" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="1" stop-color="#d3d6da" />
+            </linearGradient>
+            <clipPath id="well"><rect x="230" y="62" width="92" height="506" /></clipPath>
+            <clipPath id="driveway"><rect x="446" y="430" width="274" height="140" /></clipPath>
+          </defs>
+
+          <!-- Arbres et immeubles lointains -->
+          <path fill="#30343b" d="M0 568V330h70v-60h92v298zM470 568V300h84v-46h96v70h70v244z" />
+          <rect x="605" y="420" width="10" height="148" fill="#101114" />
+          <circle cx="610" cy="398" r="58" fill="#4a4f58" />
+
+          <!-- Immeuble en coupe -->
+          <rect x="96" y="92" width="336" height="478" fill="#f9f9f9" />
+          <rect x="96" y="92" width="18" height="478" fill="#ffffff" />
+          <rect x="414" y="92" width="18" height="478" fill="#c6c9ce" />
+          <g fill="#e6e8ea">
+            <rect x="114" y="110" width="116" height="98" />
+            <rect x="114" y="222" width="116" height="98" />
+            <rect x="114" y="334" width="116" height="98" />
+            <rect x="114" y="446" width="116" height="110" />
+            <rect x="322" y="110" width="92" height="98" />
+            <rect x="322" y="222" width="92" height="98" />
+            <rect x="322" y="334" width="92" height="98" />
+            <rect x="322" y="446" width="92" height="110" />
+          </g>
+          <!-- Fenêtres, lampes, mobilier -->
+          <g fill="#a9aeb7">
+            <rect x="130" y="128" width="40" height="46" />
+            <rect x="130" y="352" width="40" height="46" />
+            <rect x="364" y="240" width="36" height="46" />
+            <rect x="364" y="128" width="36" height="46" />
+          </g>
+          <g fill="#ffffff">
+            <path d="M130 128h18l-18 30zM130 352h18l-18 30zM364 240h16l-16 28zM364 128h16l-16 28z" />
+          </g>
+          <g fill="#1a1c20">
+            <path d="M128 296h56a8 8 0 0 1 8 8v16h-72v-16a8 8 0 0 1 8-8z" />
+            <rect x="122" y="280" width="12" height="40" rx="5" />
+            <rect x="342" y="398" width="58" height="5" />
+            <rect x="348" y="403" width="5" height="29" />
+            <rect x="389" y="403" width="5" height="29" />
+            <rect x="196" y="236" width="3" height="84" />
+            <path d="M186 236h23l-5-16h-13z" />
+            <rect x="134" y="486" width="52" height="70" />
+          </g>
+          <g fill="#f9f9f9">
+            <rect x="140" y="492" width="12" height="16" />
+            <rect x="156" y="492" width="12" height="16" />
+            <rect x="172" y="492" width="8" height="16" />
+            <rect x="140" y="514" width="12" height="16" />
+            <rect x="156" y="514" width="12" height="16" />
+            <rect x="172" y="514" width="8" height="16" />
+          </g>
+          <path fill="#4a4f58" d="M372 556c-22-14-24-40-6-58 4 14 8 18 12 26 2-16 8-26 20-34 6 24 2 48-14 66z" />
+          <rect x="362" y="540" width="32" height="16" rx="3" fill="#1a1c20" />
+
+          <!-- Dalles -->
+          <g fill="#ffffff">
+            <rect x="96" y="208" width="336" height="14" />
+            <rect x="96" y="320" width="336" height="14" />
+            <rect x="96" y="432" width="336" height="14" />
+          </g>
+
+          <!-- Gaine, machinerie, câbles -->
+          <rect x="230" y="60" width="92" height="510" fill="url(#shaft)" />
+          <path fill="#ffffff" d="M218 48h116v14H218z" />
+          <circle cx="276" cy="84" r="15" fill="#d3d6da" />
+          <circle cx="276" cy="84" r="6" fill="#1a1c20" />
+          <rect x="238" y="62" width="3" height="508" fill="#6b717b" />
+          <rect x="311" y="62" width="3" height="508" fill="#6b717b" />
+          <g clip-path="url(#well)">
+          <g class="counterweight">
+            <rect x="296" y="-400" width="2" height="520" fill="#a9aeb7" />
+            <rect x="290" y="118" width="14" height="52" fill="#a9aeb7" />
+          </g>
+
+          <!-- Cabine -->
+          <g class="cabin">
+            <rect x="265" y="-400" width="2" height="516" fill="#d3d6da" />
+            <rect x="244" y="116" width="44" height="92" fill="url(#steel)" />
+            <rect x="248" y="126" width="36" height="76" fill="#ffecd1" />
+            <rect x="248" y="126" width="36" height="5" fill="#ff9505" />
+            <circle cx="266" cy="152" r="7" fill="#1a1c20" />
+            <path fill="#1a1c20" d="M256 202v-28a10 10 0 0 1 20 0v28z" />
+          </g>
+          </g>
+
+          <!-- Toit et garde-corps -->
+          <path fill="#ffffff" d="M84 80h134v14H84zM334 80h110v14H334z" />
+
+          <!-- Sol -->
+          <rect x="-1600" y="568" width="3200" height="72" fill="#101114" />
+          <rect x="432" y="568" width="288" height="8" fill="#6b717b" />
+
+          <!-- Portail coulissant -->
+          <g clip-path="url(#driveway)">
+            <path fill="#101114" opacity=".55" d="M462 568l40-24h150l40 24z" />
+            <!-- Voiture qui attend -->
+            <g transform="translate(508 500)">
+              <path fill="#d3d6da" d="M8 44c0-10 8-15 20-17L44 8c3-4 7-6 12-6h34c6 0 10 2 13 7l11 18c12 2 20 7 20 17v14H8z" />
+              <path fill="#1a1c20" d="M50 12h20v15H38zM76 12h18l9 15H76z" />
+              <circle cx="36" cy="58" r="11" fill="#101114" />
+              <circle cx="106" cy="58" r="11" fill="#101114" />
+            </g>
+            <g class="gate">
+              <path
+                fill="none"
+                stroke="#ffffff"
+                stroke-width="7"
+                d="M470 472h196v84H470zM498 472v84M526 472v84M554 472v84M582 472v84M610 472v84M638 472v84"
+              />
+            </g>
+          </g>
+          <rect x="446" y="448" width="22" height="120" fill="#ffffff" />
+          <rect x="462" y="448" width="6" height="120" fill="#c6c9ce" />
+          <rect x="666" y="448" width="22" height="120" fill="#ffffff" />
+          <rect x="682" y="448" width="6" height="120" fill="#c6c9ce" />
+          <path class="beacon" fill="#ff9505" d="M449 448v-12a8 8 0 0 1 16 0v12z" />
+        </svg>
+      </div>
+    </header>
+
+    <main id="contenu">
+      <section id="rythmes" class="band">
+        <h2>Un ascenseur, dix visites par an. Un portail, deux.</h2>
+        <p class="lead">
+          Chaque équipement a ses obligations. Vous signez le contrat, le logiciel pose les visites
+          de l'année avec assez de marge pour rattraper un imprévu.
+        </p>
+
+        <div class="year" id="year">
+          <div class="months" aria-hidden="true">
+            <span>Signature</span><span>3 mois</span><span>6 mois</span><span>9 mois</span><span>12 mois</span>
+          </div>
+          <div class="lane">
+            <h3>Ascenseur</h3>
+            <div class="track" aria-hidden="true">
+              <i style="left: 9.6%"></i><i style="left: 19.2%"></i><i style="left: 28.8%"></i
+              ><i style="left: 38.4%"></i><i style="left: 47.9%"></i><i style="left: 57.5%"></i
+              ><i style="left: 67.1%"></i><i style="left: 76.7%"></i><i style="left: 86.3%"></i
+              ><i style="left: 95.9%"></i>
+            </div>
+            <p>
+              La loi demande au moins une visite toutes les 6&nbsp;semaines. Nous planifions toutes
+              les 5&nbsp;semaines. Le contrôle technique quinquennal est suivi à part et signalé
+              6&nbsp;mois avant.
+            </p>
+          </div>
+          <div class="lane">
+            <h3>Portail</h3>
+            <div class="track" aria-hidden="true">
+              <i style="left: 44.1%"></i><i style="left: 88.2%"></i>
+            </div>
+            <p>
+              Dans l'habitation, un portail automatique reçoit deux visites par an. Nous les
+              planifions toutes les 23&nbsp;semaines. Une échéance est signalée un mois avant la
+              limite.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band tinted">
+        <h2>La semaine entière sur un écran</h2>
+        <p class="lead">
+          Les visites à faire attendent à gauche. Vous les glissez sur un technicien et un jour, à la
+          souris ou au clavier.
+        </p>
+        <figure class="shot">
+          <img
+            src="./planning.webp"
+            width="1440"
+            height="900"
+            loading="lazy"
+            alt="Planning de la semaine : à gauche les interventions à planifier, à droite une ligne par technicien et une colonne par jour."
+          />
+          <figcaption>L'application, avec des données d'exemple.</figcaption>
+        </figure>
+      </section>
+
+      <section id="pannes" class="band">
+        <h2>Le gardien appelle. Trois gestes suffisent.</h2>
+        <ol class="steps">
+          <li>
+            <h3>Cherchez l'adresse</h3>
+            <p>
+              « C'est le 12 rue des Lilas. » Vous tapez ce que vous entendez, sans référence
+              d'appareil à retrouver.
+            </p>
+          </li>
+          <li>
+            <h3>Voyez si c'est déjà signalé</h3>
+            <p>
+              Cinq voisins appellent pour la même panne ? Vous rattachez l'appel au lieu d'ouvrir un
+              cinquième dossier.
+            </p>
+          </li>
+          <li>
+            <h3>Décrivez et envoyez</h3>
+            <p>
+              Une ligne et une criticité. Le contact sur place est déjà rempli, et une personne
+              bloquée en cabine passe devant tout le reste.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="etat" class="band tinted">
+        <h2>Où en est le produit</h2>
+        <div class="state">
+          <div>
+            <h3>Disponible</h3>
+            <ul>
+              <li>Immeubles, ascenseurs et portails, avec import d'un fichier CSV</li>
+              <li>Clients, contacts sur place et contrats d'entretien</li>
+              <li>Visites de l'année posées dès la signature du contrat</li>
+              <li>Tableau des échéances : en retard, bientôt dues, à jour</li>
+              <li>Pannes, réparations et planning de la semaine</li>
+              <li>Recherche de tout le parc au clavier</li>
+            </ul>
+          </div>
+          <div class="next">
+            <h3>En préparation</h3>
+            <ul>
+              <li>Application du technicien, utilisable sans réseau en gaine ou en sous-sol</li>
+              <li>Rapport de visite et carnet d'entretien numérique</li>
+              <li>Devis et factures</li>
+              <li>Espace du syndic, avec la preuve de chaque passage</li>
+              <li>D'autres équipements après les portails</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="end">
+      <h2>Montrez-nous votre parc, nous l'importons.</h2>
+      <p>
+        Nous cherchons des entreprises de maintenance pour construire la suite avec elles. Un
+        fichier CSV suffit pour commencer.
+      </p>
+      <p class="actions">
+        <!--contact-->
+      </p>
+      <p class="legal">
+        Ascenseur, logiciel de maintenance d'ascenseurs et de portails. Cette page ne dépose aucun
+        cookie.
+      </p>
+    </footer>
+  </body>
+</html>

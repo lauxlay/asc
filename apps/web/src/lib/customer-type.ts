@@ -16,4 +16,4 @@ export const CUSTOMER_TYPE_LABELS: Readonly<Record<CustomerType, string>> = {
 
 /** Classes du `<select>` natif, alignées sur le champ shadcn/ui `Input`. */
 export const SELECT_CLASS_NAME =
-  "flex h-9 w-full rounded-md border border-[var(--color-input)] bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-11 w-full rounded-md border border-[var(--color-input)] bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50";

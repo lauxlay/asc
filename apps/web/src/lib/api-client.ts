@@ -434,11 +434,15 @@ export function search(token: string, query: string): Promise<SearchResponse> {
 }
 
 /** Conformité du parc, calculée à chaque appel (spec 006, R7). */
-export function getCompliance(
-  token: string,
-  status: ComplianceQuery["status"],
-): Promise<ComplianceResponse> {
-  const search = status === undefined ? "" : `?status=${encodeURIComponent(status)}`;
+export function getCompliance(token: string, query: ComplianceQuery): Promise<ComplianceResponse> {
+  const params = new URLSearchParams();
+  if (query.status !== undefined) {
+    params.set("status", query.status);
+  }
+  if (query.equipmentType !== undefined) {
+    params.set("equipmentType", query.equipmentType);
+  }
+  const search = params.size === 0 ? "" : `?${params}`;
   return request(`/compliance${search}`, complianceResponseSchema, { token });
 }
 

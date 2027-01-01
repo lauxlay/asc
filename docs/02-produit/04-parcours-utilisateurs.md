@@ -31,6 +31,7 @@
 2. Association contrats + dates de dernières visites → le moteur recalcule toutes les échéances.
 3. Invitation des techniciens (app mobile) et des clients (portail).
 4. Objectif : premier planning généré en < 1 journée.
+5. Double fonctionnement, comparaison des échéances, puis bascule : `11-reprise-de-l-existant.md`.
 
 ## UC5 — Contrôle technique quinquennal
 

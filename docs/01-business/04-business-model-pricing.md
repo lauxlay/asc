@@ -53,7 +53,7 @@ Progilift vend à l'ancienne : licence sur devis + contrat de maintenance annuel
 
 1. **Prix publics affichés** sur le site (rare dans le métier → différenciateur de confiance).
 2. **Abonnement mensuel sans engagement** (annuel = –2 mois) vs licence + engagement.
-3. **Essai 30 jours + migration Progilift offerte** → coût de switch ≈ 0.
+3. **Essai 30 jours + migration Progilift offerte** → coût de switch ≈ 0. Ne pas la promettre avant d'avoir repris un vrai export (A8).
 4. **Licence technicien terrain allégée** (~50 % du prix back-office) — corrige le pain point Praxedo.
 5. **Option pricing à l'appareil** (~1–1,50 €/appareil/mois, planchers par plan) : aligné sur notre north star metric et sur la valeur perçue (« 1 €/ascenseur/mois pour être conforme »), prévisible pour le client. À tester en A/B sur les design partners vs prix par technicien.
 6. **Tarif fondateur à vie** pour les 10 premiers clients (verrouille les références).

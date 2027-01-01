@@ -21,6 +21,7 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | **A5** | Quand passer au remplaçant d'astreinte ? | Lot L2.9 | Avant L2.9 |
 | **A6** | SQLite ou PostgreSQL ? | Lot L3.13 | Avant L3.13 |
 | **A7** | Quelle plateforme de facture électronique ? | Lot L3.2 | **Début 2027** |
+| **A8** | Quel premier client, et quel export réel ? | Lot L3.6 | **Dès maintenant** |
 | ~~B1~~ | ~~Le gardien : contact du client ou de l'immeuble ?~~ | Spec 003 | ✅ **Tranchée** — voir ci-dessous |
 | B2 | La liste des types de client est-elle complète ? | Spec 003 | Reprise de données si ça change |
 | B3 | Un immeuble peut-il avoir plusieurs clients ? | Spec 003 | Reprise de données si ça change |
@@ -109,6 +110,10 @@ L'ADR-001 prévoit SQLite puis PostgreSQL. **Recommandation** : aller directemen
 ### A7 — Quelle plateforme de facture électronique ?
 
 Nos clients doivent émettre au 1er septembre 2027. Trois choix : produire le fichier et laisser le client le transmettre, brancher une plateforme agréée, ou ne pas facturer dans l'outil la première année. Le deuxième demande un contrat avec un partenaire : c'est le délai à surveiller.
+
+### A8 — Quel premier client, et quel export réel ?
+
+Aucune documentation publique ne décrit les exports de Progilift. Sans vrai fichier, le lot L3.6 serait inventé. À demander à une entreprise intéressée : un export anonymisé, ou la simple liste des colonnes ; la version du logiciel, installée ou en ligne ; la durée acceptable de double fonctionnement. Le fichier ne doit **jamais** entrer dans le dépôt, qui est public.
 
 ---
 
@@ -224,9 +229,9 @@ Le code postal n'est **pas** contraint à cinq chiffres. Une reprise de parc exi
 
 ### C3 — Réimport : erreur ou mise à jour ?
 
-Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu au lot L3.6 (migration Progilift enrichie).
+Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu au lot L1.18.
 
-Corollaire non tranché : les immeubles créés par import ne sont rattachés à **aucun client**, parce que le CSV ne porte pas le type de client, obligatoire à la création. Faire correspondre un nom de syndic par approximation relève aussi de L3.6.
+Corollaire non tranché : les immeubles créés par import ne sont rattachés à **aucun client**, parce que le CSV ne porte pas le type de client, obligatoire à la création. Faire correspondre un nom de syndic par approximation relève de L1.17.
 
 ### C4 — Suppressions : refus ou cascade ?
 

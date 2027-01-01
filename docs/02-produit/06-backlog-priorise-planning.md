@@ -9,6 +9,8 @@
 | Sujet | Avant | Maintenant | Pourquoi |
 |---|---|---|---|
 | Visite faite → conformité à jour | Phase 2 | **P0**, L1.13 | Le tableau ment sans cela |
+| Reprise des clients et contrats | P1, fin de phase 3 | **P0**, L1.17, L1.18 | Aucun client ne démarre sans |
+| Historique, bascule, export complet | P1 ou absent | **P0 du premier client**, L2.11, L2.12, L3.6 | Voir `11-reprise-de-l-existant.md` |
 | Téléalarme 2G/3G | Absent | **P0**, L1.14 | Obligation depuis avril 2026 |
 | Droits par rôle | Absent | **P0**, L1.15 | Coût qui augmente à chaque lot |
 | Étapes et causes de panne | P1, à instruire | **P0**, L1.16, L2.8 | Attendu par les clients des grands groupes |

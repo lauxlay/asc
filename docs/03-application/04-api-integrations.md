@@ -28,6 +28,7 @@ Réponse directe au pain point « écosystème fermé » de Progilift/Praxedo.
 ## Import / migration
 
 - Import CSV/Excel générique (mapping assisté) : parc, clients, contrats, historique.
+- Méthode, périmètre et bascule : `../02-produit/11-reprise-de-l-existant.md`.
 - **Assistant migration Progilift** : parser les exports Progilift — outil commercial critique, à maintenir comme un produit.
 
 ## Notifications sortantes

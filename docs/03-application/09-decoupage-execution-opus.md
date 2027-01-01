@@ -75,14 +75,15 @@ Affinés le 01/01/2027 d'après les concurrents (`../01-business/02-analyse-conc
 
 | Étape | Lots, dans l'ordre | Ce qu'on peut montrer à la fin |
 |---|---|---|
-| **1. Finir le bureau** | L1.13 → L1.14 → L1.16 → L1.15 | Une visite clôturée remet l'appareil à jour ; la liste des téléalarmes à remplacer |
-| **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 | Une journée de technicien sans réseau, rapport et carnet compris |
-| **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.6 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
+| **1. Finir le bureau** | L1.13 → L1.17 → L1.18 → L1.14 → L1.16 → L1.15 | Un parc réel repris avec ses clients, contrats et échéances justes ; la liste des téléalarmes à remplacer |
+| **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
+| **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.14 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
 | **4. Le client** | L4.1 → L4.2 → L4.3 → L4.4 → L4.5 → L4.7 → L4.6 → L4.8 | Le portail du syndic |
 | **5. Grandir** | L5.x selon la demande | |
 
-Trois changements d'ordre à retenir :
+Quatre changements d'ordre à retenir :
 
+- **La reprise de l'existant commence dès l'étape 1 et se termine avant la facturation.** Elle était prévue à la fin de la phase 3, alors qu'aucun client ne peut démarrer sans elle. Méthode : `../02-produit/11-reprise-de-l-existant.md`.
 - **L2.5 (envoi différé) passe avant la checklist.** Construire la saisie puis lui ajouter le hors-ligne obligerait à la réécrire.
 - **L3.13 (base de données) passe avant la facturation et le portail** : numéros de facture sans trou, puis utilisateurs extérieurs.
 - **L3.2 (factures) est lié à une date.** Nos clients doivent émettre des factures électroniques au **1er septembre 2027**. Si le lot n'est pas prêt, ils gardent leur outil de facturation : ne pas promettre l'inverse.
@@ -96,12 +97,27 @@ Trois changements d'ordre à retenir :
 - **E2E** : clôturer une visite en retard, voir l'appareil repasser à jour ; importer un parc avec ses dernières visites, n'y voir aucun faux retard.
 - **Touche** : L1.3, L1.5, L1.6, L1.8. Repris de L2.4 et L2.6, qui n'auront plus qu'à l'alimenter depuis le mobile.
 
+### L1.17 — Reprendre clients, contacts et contrats *(nouveau)*
+
+- **Pourquoi** : l'import actuel s'arrête aux immeubles et appareils. Sans contrat, aucune échéance de visite n'existe.
+- **Règles** : un fichier unique ou plusieurs, reliés par la **référence d'origine** de l'ancien outil, conservée sur chaque fiche et trouvable par la recherche. Un nom de syndic proche d'un client existant est proposé, jamais fusionné sans accord. Le contrat garde son numéro et sa vraie date de début. Les visites ne sont générées qu'à partir de la reprise. Fichiers Excel et CSV, y compris les accents des anciens exports Windows.
+- **À couper en deux** : clients et contacts, puis contrats.
+- **E2E** : importer un parc complet en trois fichiers, rapprocher deux noms de syndic, voir des échéances justes et aucun faux retard.
+- **Touche** : L1.2, L1.3, L1.4, L1.8, L1.9, L1.13.
+
+### L1.18 — Réimporter, comparer, annuler *(nouveau)*
+
+- **Pourquoi** : pendant quelques semaines, l'ancien outil continue de changer. Aujourd'hui, réimporter un appareil existant est une erreur (C3).
+- **Règles** : la référence d'origine reconnaît une fiche déjà reprise. La simulation montre ajouts, changements et fiches disparues du fichier. Une valeur modifiée chez nous n'est jamais écrasée sans choix explicite ; rien n'est supprimé automatiquement. Chaque import est daté, signé et **annulable** tant que ses fiches n'ont pas servi.
+- **E2E** : importer, modifier une fiche à la main, réimporter un fichier mis à jour, trancher le conflit ; annuler un import inutilisé et retrouver le parc d'avant.
+- **Touche** : L1.3, L1.17.
+
 ### L1.14 — Téléalarme : qui est encore en 2G, 3G ou RTC ? *(nouveau)*
 
 - **Pourquoi** : obligation en vigueur depuis le 1er avril 2026, qu'aucun concurrent ne mentionne sur les pages lues. Argument de vente immédiat.
-- **Règles** : ascenseurs seulement. L'appareil porte le réseau de son alarme (RTC, 2G, 3G, 4G ou internet, inconnu), le matériel, et si des travaux sont nécessaires. Chaque lettre recommandée est enregistrée avec sa date et son numéro. Une relance est due six mois après la dernière, jusqu'aux travaux. « Inconnu » est affiché comme tel, jamais comme conforme.
+- **Règles** : ascenseurs seulement. L'appareil porte le réseau de son alarme (RTC, 2G, 3G, 4G ou internet, inconnu), le matériel, et si des travaux sont nécessaires. Chaque lettre recommandée est enregistrée avec sa date et son numéro. Une relance est due six mois après la dernière, jusqu'aux travaux. Les lettres déjà envoyées avec l'ancien outil se reprennent avec leur date. « Inconnu » est affiché comme tel, jamais comme conforme.
 - **E2E** : filtrer les appareils à alerter, enregistrer une lettre, voir la relance datée ; passer l'appareil en 4G, voir l'alerte disparaître.
-- **Touche** : L1.1, L1.3, L1.5. Le produit prépare le texte de la lettre, il ne l'envoie pas.
+- **Touche** : L1.1, L1.5, L1.17. Le produit prépare le texte de la lettre, il ne l'envoie pas.
 
 ### L1.16 — Chronologie d'une panne *(nouveau)*
 
@@ -182,12 +198,33 @@ Trois changements d'ordre à retenir :
 - **E2E** : saisir une personne bloquée un dimanche, voir la personne d'astreinte proposée, puis le remplaçant.
 - **Touche** : L1.6, L1.7, L2.8. **Décision** : délai avant de passer au remplaçant (A5). Demande un service de SMS payant.
 
+### L2.11 — Reprendre l'historique et les anciens carnets *(nouveau)*
+
+- **Pourquoi** : un technicien a besoin des pannes passées, et un syndic de la continuité de son carnet.
+- **Règles** : visites et pannes passées importées, et PDF rattachés en lot par référence d'appareil. Chaque ligne affiche « reprise », sa source et sa date d'import. Jamais présentée comme signée chez nous, jamais complétée par supposition. Une ligne reprise ne se modifie pas : on la corrige par une nouvelle ligne.
+- **E2E** : importer deux ans de pannes et un carnet PDF, les lire sur la fiche, exporter un carnet qui distingue le repris du relevé.
+- **Touche** : L1.13, L1.17, L1.18, L2.2, L2.6, L2.7.
+
+### L2.12 — Export complet *(nouveau)*
+
+- **Pourquoi** : obligation européenne envers nos clients, et argument face à un prospect qui craint d'être enfermé.
+- **Règles** : un administrateur exporte tout, seul et sans frais : parc, clients, contrats, OT, carnet, photos et documents, en CSV et fichiers, avec une notice des colonnes. Chaque nouveau type de donnée s'ajoute à l'export dans son propre lot. L'export est tracé.
+- **E2E** : exporter, réimporter dans un espace vide, retrouver les mêmes nombres et les mêmes échéances.
+- **Touche** : L1.15, L1.17, L2.7, L2.11.
+
+### L3.6 — Progilift et jour de bascule *(avancé, élargi)*
+
+- **Pourquoi** : c'est le moment où un client quitte vraiment son outil. Il doit être prêt avant le premier client réel.
+- **Règles** : correspondances de colonnes enregistrées par outil d'origine, Progilift d'abord. Écran de bascule : ce qui reste à faire, comparaison des nombres et de **chaque échéance**, liste des écarts à expliquer. Travaux et pannes en cours repris un par un. Date de bascule enregistrée, bloquée s'il reste une échéance légale différente sans explication.
+- **E2E** : reprendre un parc fictif au format Progilift, corriger un écart d'échéance, basculer.
+- **Touche** : L1.17, L1.18, L1.16, L2.11, L2.12. **Bloqué** : il faut un vrai export, anonymisé (A8).
+
 ## Phase 3 — Vendre et facturer
 
 ### L3.13 — Passage en base de données *(nouveau)*
 
 - **Pourquoi** : prévu par l'ADR-001, absent des lots.
-- **Règles** : mêmes interfaces, mêmes tests de contrat, script de reprise rejouable et vérifié par comptage. Sauvegarde et **restauration testée**. Choisir entre SQLite et PostgreSQL dans un nouvel ADR (A6).
+- **Règles** : mêmes interfaces, mêmes tests de contrat, script de passage rejouable, vérifié par comptage **et par comparaison de toutes les échéances avant et après**. Cela concerne les données de nos propres clients : retour arrière possible jusqu'à la validation. Sauvegarde et **restauration testée**. Choisir entre SQLite et PostgreSQL dans un nouvel ADR (A6).
 - **E2E** : toute la suite existante, sans modification.
 - **Touche** : tout le stockage.
 
@@ -235,11 +272,11 @@ Trois changements d'ordre à retenir :
 - **E2E** : facturer un trimestre de trois contrats, dont un commencé en cours de période.
 - **Touche** : L3.2, L3.7, L3.8.
 
-### L3.6 — Reprise depuis Progilift
+### L3.14 — Reprendre les prix et l'encours *(nouveau)*
 
-- **Règles** : clients, contrats, appareils, dernières visites et historique. Simulation d'abord, rapport des écarts, aucune donnée existante écrasée en silence.
-- **E2E** : importer un export type, comparer les échéances obtenues à celles attendues.
-- **Touche** : L1.3, L1.13, L3.7. **Bloqué** : il faut un vrai export, fourni par un futur client.
+- **Règles** : prix en vigueur, date et indices de la dernière révision, prochaine période à facturer. Les anciennes factures ne sont **pas** recréées : elles restent dans l'ancien outil. Nos numéros suivent une série distincte. Contrôle avant la première facturation : ni période oubliée, ni période facturée deux fois.
+- **E2E** : reprendre un contrat déjà facturé jusqu'en mars, générer la facture d'avril au bon prix.
+- **Touche** : L1.18, L3.3, L3.6, L3.7.
 
 ### L3.12 — Documents, entrée et sortie de contrat *(nouveau)*
 

@@ -34,12 +34,13 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Phase 2, en commençant par L2.1 : sans mobile, aucune visite ne peut être clôturée avec preuve.
-- [ ] A2 : droits par rôle, avant tout utilisateur externe.
+- [ ] Finir le bureau : L1.13 (visite faite → conformité à jour), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2).
+- [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
+- [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 
 ## Points importants à retenir
 
-- **Clôturer une visite ne remet pas la conformité à jour.** Le tableau calcule depuis la prise d'effet du contrat, car l'historique des visites n'est pas encore relié (prévu en L2.4 et L2.6). En démonstration, un ascenseur sous contrat depuis plus de 6 semaines reste rouge quoi qu'on fasse.
+- **Clôturer une visite ne remet pas la conformité à jour.** Le tableau calcule depuis la prise d'effet du contrat, car l'historique des visites n'est pas encore relié (prévu en L1.13). En démonstration, un ascenseur sous contrat depuis plus de 6 semaines reste rouge quoi qu'on fasse.
 - **Un parc repris apparaît en retard.** Le produit ignore la date de la dernière visite faite avant la reprise : il compte depuis le début du contrat.
 - Les rôles sont déclaratifs : tout utilisateur connecté peut tout faire (A2).
 - Le réglementaire est à faire valider par un juriste avant toute vente, ascenseurs compris.

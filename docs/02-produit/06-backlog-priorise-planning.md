@@ -1,6 +1,22 @@
 # Backlog priorisé & planning de développement
 
 > Statut : draft — remplace la priorisation implicite de `02-features-mvp.md` et `03-roadmap.md` (qui restent la vue « quoi », ce doc est la vue « quand »).
+>
+> **Mis à jour le 01/01/2027.** L'ordre et le détail des lots sont dans `../03-application/09-decoupage-execution-opus.md`, qui fait foi.
+
+## Changements de priorité du 01/01/2027
+
+| Sujet | Avant | Maintenant | Pourquoi |
+|---|---|---|---|
+| Visite faite → conformité à jour | Phase 2 | **P0**, L1.13 | Le tableau ment sans cela |
+| Téléalarme 2G/3G | Absent | **P0**, L1.14 | Obligation depuis avril 2026 |
+| Droits par rôle | Absent | **P0**, L1.15 | Coût qui augmente à chaque lot |
+| Étapes et causes de panne | P1, à instruire | **P0**, L1.16, L2.8 | Attendu par les clients des grands groupes |
+| Astreinte | P3 | **P1**, L2.9 | Service dû 24 h/24, Progilift l'a |
+| Prix et révision des contrats | Absent | **P1**, L3.7 | Clause obligatoire |
+| Rapport annuel | P2, export AG | **P1**, L3.10 | Document obligatoire |
+| Contrôle quinquennal suivi | Absent | **P1**, L3.9 | Parcours UC5 sans lot |
+| Base de données | Absent | **P1**, L3.13 | Prévu par l'ADR-001 |
 
 ## Priorités (du plus au moins important)
 
@@ -34,7 +50,7 @@
 
 ### P3 — Scale : efficacité et écosystème
 
-18. Optimisation de tournées, gestion des astreintes (routage P0 personne bloquée).
+18. Optimisation de tournées.
 19. API publique + webhooks.
 20. Connecteurs compta (Pennylane, Sage) + paiement SEPA (GoCardless/Stripe).
 21. QR code cabine : signalement usager.
@@ -43,13 +59,15 @@
 
 ### Parking (décision datée, pas de dev)
 
-- Facturation électronique (Factur-X / PDP) : instruire au démarrage de la Phase 3, prêt avant le 01/09/2027 — `08-facturation-electronique.md`.
+- Facturation électronique : n'est plus au parking. Décision à prendre début 2027 (registre A7), lot L3.2.
 
 ### P4 — Backlog long terme
 
 24. Ingestion télésurveillance/IoT tiers. 25. Supervision syndic multi-prestataires. 26. Extension portes automatiques/escalators. 27. i18n / export BE-CH. 28. Marketplace pièces.
 
 ## Planning de développement
+
+> Durées d'origine, **non révisées** depuis l'ajout des lots du 01/01/2027.
 
 > Hypothèse : 1 dev à plein temps (ajuster si équipe). Stockage sans BDD (ADR-001).
 

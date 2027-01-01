@@ -14,6 +14,8 @@ SaaS B2B par abonnement, facturé à la société de maintenance. Le portail cli
 | Pro | 5–20 techniciens | 99 €/mois + 35 €/tech | + planning optimisé, devis/facturation, portail client |
 | Business | 20+ | Sur devis | + API, multi-agences, SSO, SLA |
 
+**Prix publics relevés le 01/01/2027**, par utilisateur et par mois : Huoltu 30 ou 50 €, Praxedo 35 à 129 € avec cinq utilisateurs minimum et portail en supplément, Mainteny 19 $ avec engagement d'un an. Exemple pour cinq techniciens et un planificateur chez Huoltu Premium : 300 €. Notre plan Pro à cinq techniciens ferait 274 €.
+
 **Correction du pain point Praxedo** : licence « technicien terrain » allégée (mobile seul) moins chère que la licence back-office. Admin accessible sur tablette sans licence dédiée.
 
 ## Leviers de revenus additionnels

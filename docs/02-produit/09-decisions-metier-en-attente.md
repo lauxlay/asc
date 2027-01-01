@@ -15,7 +15,12 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | # | Sujet | Origine | Urgence |
 |---|---|---|---|
 | **A1** | Durée du préavis de résiliation | Spec 001 → 005 | **Une feature attend** |
-| **A2** | Qui a le droit de faire quoi ? (rôles) | Spec 008 | **Aucun lot ne la porte** |
+| **A2** | Qui a le droit de faire quoi ? (rôles) | Spec 008 | Portée par L1.15, avant L2.1 |
+| **A3** | Quelles causes de panne proposer ? | Lot L1.16 | Avant L1.16 |
+| **A4** | Que contiennent les checklists ? | Lot L2.3 | Avant L2.3 |
+| **A5** | Quand passer au remplaçant d'astreinte ? | Lot L2.9 | Avant L2.9 |
+| **A6** | SQLite ou PostgreSQL ? | Lot L3.13 | Avant L3.13 |
+| **A7** | Quelle plateforme de facture électronique ? | Lot L3.2 | **Début 2027** |
 | ~~B1~~ | ~~Le gardien : contact du client ou de l'immeuble ?~~ | Spec 003 | ✅ **Tranchée** — voir ci-dessous |
 | B2 | La liste des types de client est-elle complète ? | Spec 003 | Reprise de données si ça change |
 | B3 | Un immeuble peut-il avoir plusieurs clients ? | Spec 003 | Reprise de données si ça change |
@@ -55,6 +60,8 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 
 **Ce que ça débloque** : un troisième type d'échéance dans le tableau de conformité (L1.5), et les notifications de L3.5.
 
+**Élément nouveau (01/01/2027)** : l'article R. 134-7 laisse le contrat fixer la reconduction et la résiliation. Il n'impose trois mois de préavis que si des travaux importants sont confiés à une autre entreprise. **Recommandation** : une durée saisie sur chaque contrat, sans valeur par défaut (L3.7). À valider.
+
 ### A2 — Qui a le droit de faire quoi ?
 
 **Origine** : le lot L1.7 ajoute la gestion des utilisateurs et a dû constater que **le rôle est purement déclaratif** depuis L0.4. Tout utilisateur authentifié peut tout faire : un `accountant` peut supprimer un immeuble, un `technician` peut résilier un contrat, et — depuis ce lot — créer un compte `admin`.
@@ -71,6 +78,37 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 **Ce qui atténue le risque aujourd'hui** : Phase 0 mono-tenant, une poignée d'utilisateurs internes d'une même PME qui se connaissent. Le risque devient réel avec le portail client (Phase 4), où des utilisateurs **externes** entrent dans le système.
 
 **Ce que ça débloque** : rien qui attende — d'où le classement. Mais c'est la seule entrée A dont le coût **augmente à chaque lot livré**.
+
+**Proposition à valider (01/01/2027)**, pour L1.15 :
+
+| | Administrateur | Planificateur | Technicien | Comptable |
+|---|---|---|---|---|
+| Comptes utilisateurs | Oui | Non | Non | Non |
+| Parc, clients, import | Oui | Oui | Lecture | Lecture |
+| Supprimer un immeuble ou un client | Oui | Non | Non | Non |
+| Contrats | Oui | Lecture | Lecture, sans les prix | Oui |
+| Planning et OT | Oui | Oui | Ses OT | Lecture |
+| Devis et factures | Oui | Devis | Non | Oui |
+
+### A3 — Quelles causes de panne proposer ?
+
+Une liste courte par équipement, lisible par le client. Point de départ : portes, commande, traction, alarme, mauvais usage ou vandalisme, électricité de l'immeuble, cause inconnue ; pour un portail : cellules, moteur, guidage, télécommande, choc de véhicule. À corriger avec un technicien : changer la liste plus tard fausse les statistiques.
+
+### A4 — Que contiennent les checklists ?
+
+Les rythmes légaux sont connus (`05-conformite-reglementaire.md`). Le détail des points pour un ascenseur vient de l'annexe de l'arrêté du 18 novembre 2004, **non lue à ce jour**. À récupérer sur Légifrance, puis à relire avec un technicien.
+
+### A5 — Quand passer au remplaçant d'astreinte ?
+
+Combien de minutes sans réponse pour une personne bloquée ? Et qui est prévenu si personne ne répond ?
+
+### A6 — SQLite ou PostgreSQL ?
+
+L'ADR-001 prévoit SQLite puis PostgreSQL. **Recommandation** : aller directement à PostgreSQL si le portail client suit de près, pour ne migrer qu'une fois. Coût : un service de plus à héberger et à sauvegarder.
+
+### A7 — Quelle plateforme de facture électronique ?
+
+Nos clients doivent émettre au 1er septembre 2027. Trois choix : produire le fichier et laisser le client le transmettre, brancher une plateforme agréée, ou ne pas facturer dans l'outil la première année. Le deuxième demande un contrat avec un partenaire : c'est le délai à surveiller.
 
 ---
 
@@ -167,6 +205,8 @@ Le lot L1.6 s'en sert immédiatement : le contact de l'immeuble pré-remplit le 
 **Ce qui est en place** : un contrat est « minimal » ou « étendu », y compris pour un portail, avec une durée minimale d'un an. Ces deux règles viennent des textes sur les **ascenseurs**.
 
 **La question** : que signent réellement les entreprises pour un portail, et la durée d'un an s'y applique-t-elle ? Un contrat mixte ascenseur et portail existe-t-il, ou faut-il deux contrats ?
+
+**Élément nouveau (01/01/2027)** : l'arrêté de 1990 inclut dans l'entretien les pièces de sécurité et les petites pièces usées. Un contrat « minimal » de portail couvre donc plus que son équivalent ascenseur. L'INC signale que des entreprises vendent pourtant des contrats sans ces pièces.
 
 ---
 

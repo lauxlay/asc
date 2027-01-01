@@ -17,7 +17,9 @@ Cartographie des douleurs constatées chez Progilift / Praxedo / terrain, et la 
 | PP9 | Historique appareil éparpillé (pannes, pièces, plans) | Terrain | Fiche appareil unique : QR code en cabine → historique complet |
 | PP10 | Astreintes / demandes de dépannage par téléphone 24/7 | Terrain | Demande d'intervention en ligne (portail + QR code cabine), routage astreinte |
 
-## Opportunités différenciantes (aucun concurrent ne le fait)
+## Opportunités différenciantes
+
+> Vérifié le 01/01/2027 : Huoltu annonce un QR code par appareil, Praxedo et Huoltu un carnet numérique. Les points 1 et 3 ne sont plus uniques. Voir `../01-business/02-analyse-concurrentielle.md`.
 
 1. **QR code en cabine** : usager scanne → signalement panne géolocalisé → ticket créé, syndic notifié.
 2. **Score de conformité par appareil** : visites faites / dues, quinquennal à jour, carnet complet — exportable pour l'AG.

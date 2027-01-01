@@ -1,5 +1,5 @@
 import { type IsoDate, isIsoDate, isoDate } from "../date/iso-date.js";
-import type { Id, Site, Unit } from "../entities.js";
+import type { EquipmentType, Id, Site, Unit } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
 import {
   type ColumnMapping,
@@ -32,6 +32,7 @@ export interface PlannedSite {
 export interface PlannedUnit {
   readonly siteKey: string;
   readonly reference: string;
+  readonly equipmentType: EquipmentType;
   readonly commissionedOn: IsoDate | null;
   readonly lastStatutoryInspectionOn: IsoDate | null;
   /** Ligne du fichier d'où vient l'appareil, pour remonter à l'erreur. */
@@ -61,6 +62,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   postalCode: "code postal",
   city: "ville",
   reference: "repère de l'appareil",
+  equipmentType: "type d'appareil",
   commissionedOn: "mise en service",
   lastStatutoryInspectionOn: "dernier contrôle technique",
 };
@@ -95,6 +97,24 @@ function readDate(raw: string): IsoDate | null | undefined {
   const french = FRENCH_DATE.exec(raw);
   const candidate = french === null ? raw : `${french[3]}-${french[2]}-${french[1]}`;
   return isIsoDate(candidate) ? isoDate(candidate) : undefined;
+}
+
+/** Désignations reconnues, déjà normalisées (spec 011, R5.2). */
+const EQUIPMENT_NAMES: ReadonlyMap<string, EquipmentType> = new Map([
+  ["ascenseur", "elevator"],
+  ["portail", "gate"],
+  ["portail automatique", "gate"],
+  ["porte de garage", "gate"],
+  ["porte automatique de garage", "gate"],
+  ["porte de garage automatique", "gate"],
+]);
+
+/**
+ * Lit un type d'appareil. Vide = ascenseur ; `undefined` = désignation
+ * inconnue, qui doit bloquer la ligne plutôt que produire de fausses échéances.
+ */
+function readEquipmentType(raw: string): EquipmentType | undefined {
+  return raw === "" ? "elevator" : EQUIPMENT_NAMES.get(normalizeSearchText(raw));
 }
 
 function cellOf(row: CsvRow, column: number | null): string {
@@ -202,7 +222,19 @@ export function buildImportPlan(
       rowIsValid = false;
     }
 
-    if (!rowIsValid) {
+    const equipmentType = readEquipmentType(cellOf(row, mapping.equipmentType));
+    if (equipmentType === undefined) {
+      issues.push({
+        lineNumber: row.lineNumber,
+        message: `Type d'appareil inconnu : « ${cellOf(
+          row,
+          mapping.equipmentType,
+        )} » (attendu : ascenseur ou portail)`,
+      });
+      rowIsValid = false;
+    }
+
+    if (!rowIsValid || equipmentType === undefined) {
       continue;
     }
 
@@ -236,6 +268,7 @@ export function buildImportPlan(
     units.push({
       siteKey: key,
       reference,
+      equipmentType,
       commissionedOn: commissionedOn ?? null,
       lastStatutoryInspectionOn: lastStatutoryInspectionOn ?? null,
       lineNumber: row.lineNumber,

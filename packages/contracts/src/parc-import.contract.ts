@@ -1,6 +1,7 @@
 import type { ColumnMapping } from "@asc/domain";
 import { z } from "zod";
 import { isoDateSchema } from "./iso-date.schema.js";
+import { equipmentTypeSchema } from "./unit.contract.js";
 
 /**
  * Contrats de l'import de parc (spec 004).
@@ -35,6 +36,8 @@ export const columnMappingSchema = z.object({
   postalCode: columnIndex,
   city: columnIndex,
   reference: columnIndex,
+  /** Ajouté par la spec 011 : facultatif, pour les clients déjà ouverts. */
+  equipmentType: columnIndex.default(null),
   commissionedOn: columnIndex,
   lastStatutoryInspectionOn: columnIndex,
 }) satisfies z.ZodType<ColumnMapping>;
@@ -53,6 +56,7 @@ export const importPreviewRowSchema = z.object({
   postalCode: z.string(),
   city: z.string(),
   reference: z.string(),
+  equipmentType: equipmentTypeSchema,
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
   /** `false` = l'appareil rejoint un immeuble déjà au parc. */

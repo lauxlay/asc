@@ -39,15 +39,19 @@ async function createSiteWithUnit(page: Page, siteName: string, street: string):
   await expect(page.getByTestId("units-list").getByText("Ascenseur A")).toBeVisible();
 }
 
-/** Crée un contrat prenant effet aujourd'hui et ouvre sa fiche. */
-async function createContract(page: Page, reference: string): Promise<void> {
+/** Crée un contrat, prenant effet aujourd'hui par défaut, et ouvre sa fiche. */
+async function createContract(
+  page: Page,
+  reference: string,
+  startsOn = new Date().toISOString().slice(0, 10),
+): Promise<void> {
   await page.getByRole("link", { name: "Contrats", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Contrats" })).toBeVisible();
 
   await page.getByRole("button", { name: "Nouveau contrat" }).click();
   await page.getByLabel("Numéro de contrat").fill(reference);
   await page.getByLabel("Type de contrat").selectOption("minimal");
-  await page.getByLabel("Prise d'effet").fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel("Prise d'effet").fill(startsOn);
   await page.getByRole("button", { name: "Créer le contrat" }).click();
 
   await page.getByText(reference, { exact: true }).click();
@@ -88,13 +92,17 @@ test("les visites générées attendent au backlog, échéance en tête", async 
 
   // Les cartes de cet immeuble, dans l'ordre où le dispatcher les voit.
   const cards = backlog.locator('[data-testid="planning-card"]', { hasText: siteName });
+  // Seule la visite des six semaines est montrée d'abord (spec 013, R3)…
+  await expect(cards).toHaveCount(1);
+  // …et l'année entière reste à un clic.
+  await page.getByRole("button", { name: /dans plus de six semaines/ }).click();
   await expect(cards).toHaveCount(VISITS_PER_YEAR);
   await expect(cards.first()).toContainText("Visite");
-  await expect(cards.first()).toContainText("à faire avant le");
+  await expect(cards.first()).toContainText("avant le");
 
   // Trié par échéance croissante : la plus proche d'abord (R6.2).
   const deadlines = await cards.evaluateAll((nodes) =>
-    nodes.map((node) => node.textContent?.match(/à faire avant le (.+)$/)?.[1] ?? ""),
+    nodes.map((node) => node.textContent?.match(/avant le (.+)$/)?.[1] ?? ""),
   );
   expect(deadlines.filter((deadline) => deadline !== "")).toHaveLength(VISITS_PER_YEAR);
 });
@@ -112,7 +120,8 @@ test("une visite générée se planifie comme un OT ordinaire", async ({ page })
     .getByTestId("planning-backlog")
     .locator('[data-testid="planning-card"]', { hasText: siteName })
     .first();
-  const reference = await card.locator("span").first().innerText();
+  const reference = (await card.getAttribute("data-reference")) ?? "";
+  expect(reference).toMatch(/^OT-/);
 
   // Même geste qu'au lot L1.7 : prendre, entrer dans la grille, déposer.
   const live = page.locator('[id^="DndLiveRegion"]');
@@ -144,4 +153,24 @@ test("regénérer ne crée aucun doublon", async ({ page }) => {
   // clic idempotent ne dirait rien à l'utilisateur (R3.4).
   await expect(page.getByTestId("generation-result")).toHaveText("Tout était déjà planifié.");
   await expect(page.getByText(`${VISITS_PER_YEAR} visites au planning`)).toBeVisible();
+});
+
+test("un contrat repris en cours de route propose la visite déjà due", async ({ page }) => {
+  const siteName = unique("Résidence Landes ");
+  const startsOn = new Date(Date.now() - 50 * 86_400_000).toISOString().slice(0, 10);
+
+  await signInToApp(page);
+  await createSiteWithUnit(page, siteName, unique("avenue des Landes "));
+  await createContract(page, unique("CT-"), startsOn);
+  await linkUnit(page, siteName);
+
+  // La conformité dit « en retard » depuis huit jours : le planning doit offrir
+  // de quoi y remédier, pas seulement la visite suivante (spec 009, R8).
+  await page.getByRole("link", { name: "Planning" }).click();
+  const first = page
+    .getByTestId("planning-backlog")
+    .locator('[data-testid="planning-card"]', { hasText: siteName })
+    .first();
+  await expect(first).toContainText("Visite en retard");
+  await expect(page.getByRole("link", { name: /appareils? en retard/ })).toBeVisible();
 });

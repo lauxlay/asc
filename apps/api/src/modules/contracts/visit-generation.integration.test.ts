@@ -167,6 +167,41 @@ describe("génération des visites périodiques", () => {
     });
   });
 
+  describe("contrat repris en cours de route", () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+    it.each([38, 400])(
+      "propose la visite à la date qu'affiche la conformité (%i jours)",
+      async (age) => {
+        await createContract({ startsOn: daysAgo(age) });
+
+        const compliance = await api.inject({
+          method: "GET",
+          url: "/api/compliance",
+          headers: bearer(token),
+        });
+        const row = compliance
+          .json<{ items: { unitId: string; visit: { dueOn: string } | null }[] }>()
+          .items.find((item) => item.unitId === unitId);
+        const first = (await visits()).map((visit) => visit.dueOn).sort()[0];
+
+        expect(first).toBe(daysAgo(age - 42));
+        expect(first).toBe(row?.visit?.dueOn);
+      },
+    );
+
+    it("ne duplique pas le rattrapage en regénérant", async () => {
+      const contractId = await createContract({ startsOn: daysAgo(38) });
+      const before = (await visits()).length;
+
+      const response = await generate(contractId);
+
+      expect(response.json<VisitCounters>().created).toBe(0);
+      expect(await visits()).toHaveLength(before);
+    });
+  });
+
   describe("POST /contracts/:id/visits", () => {
     it("rend des compteurs qui couvrent tout le calendrier", async () => {
       const contractId = await createContract();

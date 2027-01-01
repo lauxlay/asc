@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isoDate } from "../date/iso-date.js";
-import type { Contract } from "../entities.js";
+import { computeDeadlines } from "../compliance/deadlines.js";
+import { type IsoDate, isoDate } from "../date/iso-date.js";
+import type { Contract, Unit } from "../entities.js";
+import { VISIT_SCHEDULE_INTERVAL_DAYS } from "../equipment/maintenance-rules.js";
 import {
+  catchUpVisits,
+  type ExistingVisit,
   missingVisits,
   type ScheduledVisit,
-  scheduleVisits,
+  scheduleVisits as scheduleVisitsByType,
   VISIT_SCHEDULE_HORIZON_MONTHS,
-  VISIT_SCHEDULE_INTERVAL_DAYS,
   visitKey,
 } from "./visit-schedule.js";
 
@@ -23,6 +26,11 @@ function makeContract(overrides: Partial<Contract> = {}): Contract {
     endsOn: null,
     ...overrides,
   };
+}
+
+/** Parc d'ascenseurs seuls : le cas de la spec 009. Les portails sont plus bas. */
+function scheduleVisits(contract: Contract, generatedOn: IsoDate): ScheduledVisit[] {
+  return scheduleVisitsByType(contract, generatedOn, () => "elevator");
 }
 
 const TODAY = isoDate("2026-01-01");
@@ -161,6 +169,29 @@ describe("scheduleVisits", () => {
   });
 });
 
+/** Spec 011, R3 — chaque type à sa cadence. */
+describe("scheduleVisits avec des portails", () => {
+  const typeOf = (unitId: string) => (unitId === "portail" ? "gate" : "elevator");
+
+  it("pose deux visites par an sur un portail", () => {
+    const visits = scheduleVisitsByType(makeContract({ unitIds: ["portail"] }), TODAY, typeOf);
+
+    expect(daysOf(visits)).toStrictEqual(["2026-06-11", "2026-11-19"]);
+  });
+
+  it("mêle les deux cadences dans un même contrat, en ordre chronologique", () => {
+    const visits = scheduleVisitsByType(
+      makeContract({ unitIds: ["portail", "ascenseur"] }),
+      TODAY,
+      typeOf,
+    );
+
+    expect(visits.filter((visit) => visit.unitId === "portail")).toHaveLength(2);
+    expect(visits.filter((visit) => visit.unitId === "ascenseur")).toHaveLength(10);
+    expect([...daysOf(visits)].sort()).toStrictEqual(daysOf(visits));
+  });
+});
+
 describe("missingVisits", () => {
   const planned: readonly ScheduledVisit[] = [
     { unitId: "unit-1", dueOn: isoDate("2026-02-05") },
@@ -212,5 +243,97 @@ describe("visitKey", () => {
     expect(visitKey("unit-1", isoDate("2026-02-05"))).not.toBe(
       visitKey("unit-1", isoDate("2026-03-12")),
     );
+  });
+});
+
+describe("catchUpVisits", () => {
+  const unitId = "unit-1";
+  const catchUp = (
+    generatedOn: string,
+    {
+      contract = makeContract(),
+      existing = [],
+      type = "elevator",
+    }: {
+      contract?: Contract;
+      existing?: readonly ExistingVisit[];
+      type?: "elevator" | "gate";
+    } = {},
+  ) => daysOf(catchUpVisits(contract, isoDate(generatedOn), () => type, existing));
+
+  it("ne rattrape rien quand le contrat est saisi le jour de sa prise d'effet", () => {
+    expect(catchUp("2026-01-01")).toStrictEqual([]);
+  });
+
+  it("ne rattrape rien tant que le premier créneau est encore à venir", () => {
+    expect(catchUp("2026-02-05")).toStrictEqual([]);
+  });
+
+  it("pose la visite à la limite légale quand le premier créneau vient de passer", () => {
+    // Créneau des 35 jours dépassé d'un jour, limite des 42 jours encore à tenir :
+    // sans rattrapage, la prochaine visite proposée serait le 12 mars.
+    expect(catchUp("2026-02-06")).toStrictEqual(["2026-02-12"]);
+  });
+
+  it("donne la même date que la conformité, même dépassée", () => {
+    const contract = makeContract();
+    const reference = isoDate("2026-07-01");
+    const unit: Unit = {
+      id: unitId,
+      tenantId: "tenant-a",
+      siteId: "site-1",
+      reference: "Ascenseur A",
+      equipmentType: "elevator",
+      commissionedOn: null,
+      lastStatutoryInspectionOn: null,
+    };
+    const deadline = computeDeadlines(unit, contract, [], reference).find(
+      ({ kind }) => kind === "visit_6w",
+    );
+
+    expect(deadline?.status).toBe("overdue");
+    expect(catchUp("2026-07-01", { contract })).toStrictEqual([deadline?.dueOn]);
+  });
+
+  it("suit la limite de six mois des portails", () => {
+    expect(catchUp("2026-06-12", { type: "gate" })).toStrictEqual(["2026-07-01"]);
+  });
+
+  it("ne se répète pas une fois posé", () => {
+    const existing = [{ unitId, dueOn: isoDate("2026-02-12"), done: false }];
+
+    expect(catchUp("2026-02-20", { existing })).toStrictEqual([]);
+  });
+
+  it("n'invente pas de retard sur un contrat déjà suivi", () => {
+    const existing = [{ unitId, dueOn: isoDate("2026-02-05"), done: false }];
+
+    expect(catchUp("2026-03-20", { existing })).toStrictEqual([]);
+  });
+
+  it("tient compte d'une visite faite en avance sur son créneau", () => {
+    const existing = [{ unitId, dueOn: isoDate("2026-03-12"), done: true }];
+
+    expect(catchUp("2026-02-20", { existing })).toStrictEqual([]);
+  });
+
+  it("ignore les visites d'un contrat précédent et celles d'un autre appareil", () => {
+    const existing = [
+      { unitId, dueOn: isoDate("2025-12-20"), done: true },
+      { unitId: "unit-2", dueOn: isoDate("2026-02-05"), done: true },
+    ];
+
+    expect(catchUp("2026-02-20", { existing })).toStrictEqual(["2026-02-12"]);
+  });
+
+  it("se tait hors de la période du contrat", () => {
+    expect(catchUp("2025-12-01")).toStrictEqual([]);
+    expect(
+      catchUp("2026-06-01", { contract: makeContract({ endsOn: isoDate("2026-05-31") }) }),
+    ).toStrictEqual([]);
+    // Contrat fini avant la limite légale : rien n'est dû.
+    expect(
+      catchUp("2026-02-06", { contract: makeContract({ endsOn: isoDate("2026-02-10") }) }),
+    ).toStrictEqual([]);
   });
 });

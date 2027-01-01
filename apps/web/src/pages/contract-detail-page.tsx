@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
+import { EquipmentLabel } from "@/components/equipment-label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ import {
   DEADLINE_STATUS_LABELS,
 } from "@/lib/contract-labels";
 import { SELECT_CLASS_NAME } from "@/lib/customer-type";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Fiche contrat : ses appareils et les échéances qu'il génère (spec 005).
@@ -136,15 +138,14 @@ export function ContractDetailPage(): React.JSX.Element {
         >
           ← Contrats
         </Link>
-        <h1 data-testid="contract-reference" className="text-2xl font-semibold tracking-tight">
-          {contract.data?.reference ?? "Chargement…"}
-        </h1>
+        <h1 data-testid="contract-reference">{contract.data?.reference ?? "Chargement…"}</h1>
         {contract.data !== undefined && (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Contrat {CONTRACT_TYPE_LABELS[contract.data.type]} · depuis le {contract.data.startsOn}
+            Contrat {CONTRACT_TYPE_LABELS[contract.data.type]} · depuis le{" "}
+            {formatDate(contract.data.startsOn)}
             {contract.data.endsOn === null
               ? " · tacite reconduction"
-              : ` · jusqu'au ${contract.data.endsOn}`}
+              : ` · jusqu'au ${formatDate(contract.data.endsOn)}`}
           </p>
         )}
       </div>
@@ -156,7 +157,7 @@ export function ContractDetailPage(): React.JSX.Element {
       )}
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Appareils couverts</h2>
+        <h2>Appareils couverts</h2>
 
         {linkableUnits.length > 0 && (
           <form
@@ -202,8 +203,9 @@ export function ContractDetailPage(): React.JSX.Element {
               <li key={unit.id}>
                 <Card className="h-full">
                   <CardHeader>
-                    <CardTitle className="text-base">{unit.reference}</CardTitle>
+                    <CardTitle className="text-xl">{unit.reference}</CardTitle>
                     <CardDescription>
+                      <EquipmentLabel type={unit.equipmentType} /> ·{" "}
                       {siteNameById.get(unit.siteId) ?? "Immeuble inconnu"}
                     </CardDescription>
                   </CardHeader>
@@ -226,11 +228,13 @@ export function ContractDetailPage(): React.JSX.Element {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Visites périodiques</h2>
+        <h2>Visites périodiques</h2>
         <p className="text-sm text-[var(--color-muted-foreground)]">
           {plannedVisits.length} visite{plannedVisits.length > 1 ? "s" : ""} au planning
-          {nextVisit === undefined ? "." : `, la prochaine due le ${nextVisit.dueOn}.`} Les visites
-          générées attendent au backlog du planning.
+          {nextVisit === undefined || nextVisit.dueOn === null
+            ? "."
+            : `, la prochaine due le ${formatDate(nextVisit.dueOn)}.`}{" "}
+          Les visites générées attendent au backlog du planning.
         </p>
         <div className="flex items-center gap-3">
           <Button
@@ -251,10 +255,10 @@ export function ContractDetailPage(): React.JSX.Element {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Échéances générées</h2>
+        <h2>Échéances générées</h2>
         {deadlines.data !== undefined && (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Calculées au {deadlines.data.evaluatedOn}, jamais stockées.
+            Situation au {formatDate(deadlines.data.evaluatedOn)}.
           </p>
         )}
 
@@ -267,15 +271,15 @@ export function ContractDetailPage(): React.JSX.Element {
               Aucune échéance : liez des appareils au contrat.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-[var(--color-muted-foreground)]">
                   <tr>
-                    <th className="py-1 pr-4 font-medium">Appareil</th>
-                    <th className="py-1 pr-4 font-medium">Immeuble</th>
-                    <th className="py-1 pr-4 font-medium">Échéance</th>
-                    <th className="py-1 pr-4 font-medium">Due le</th>
-                    <th className="py-1 font-medium">Statut</th>
+                    <th className="py-2.5 pr-4 font-medium">Appareil</th>
+                    <th className="py-2.5 pr-4 font-medium">Immeuble</th>
+                    <th className="py-2.5 pr-4 font-medium">Échéance</th>
+                    <th className="py-2.5 pr-4 font-medium">Due le</th>
+                    <th className="py-2.5 font-medium">Statut</th>
                   </tr>
                 </thead>
                 <tbody data-testid="deadlines-list">
@@ -284,11 +288,11 @@ export function ContractDetailPage(): React.JSX.Element {
                       key={`${deadline.unitId}-${deadline.kind}`}
                       className="border-t border-[var(--color-border)]"
                     >
-                      <td className="py-1 pr-4">{deadline.unitReference}</td>
-                      <td className="py-1 pr-4">{deadline.siteName}</td>
-                      <td className="py-1 pr-4">{DEADLINE_KIND_LABELS[deadline.kind]}</td>
-                      <td className="py-1 pr-4">{deadline.dueOn}</td>
-                      <td className={`py-1 ${DEADLINE_STATUS_CLASS[deadline.status] ?? ""}`}>
+                      <td className="py-2.5 pr-4">{deadline.unitReference}</td>
+                      <td className="py-2.5 pr-4">{deadline.siteName}</td>
+                      <td className="py-2.5 pr-4">{DEADLINE_KIND_LABELS[deadline.kind]}</td>
+                      <td className="py-2.5 pr-4">{formatDate(deadline.dueOn)}</td>
+                      <td className={`py-2.5 ${DEADLINE_STATUS_CLASS[deadline.status] ?? ""}`}>
                         {DEADLINE_STATUS_LABELS[deadline.status]}
                       </td>
                     </tr>

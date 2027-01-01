@@ -61,6 +61,7 @@ export class PlanningService {
       return {
         workOrder,
         unitReference: unit?.reference ?? "Appareil inconnu",
+        equipmentType: unit?.equipmentType ?? null,
         siteId: unit?.siteId ?? "",
         siteName: site?.name ?? "Immeuble inconnu",
       };

@@ -1,8 +1,8 @@
-# asc — SaaS de gestion d'ascenseurs
+# asc — SaaS de maintenance d'ascenseurs et de portails
 
-Monorepo du SaaS de gestion / maintenance / intervention d'ascenseurs pour PME ascensoristes, syndics-copros et particuliers.
+Monorepo du SaaS de gestion / maintenance / intervention d'ascenseurs et de portails pour PME de maintenance, syndics-copros et particuliers.
 
-Contexte produit, architecture et décisions : [`docs/`](docs/README.md). Conventions de travail : [`CLAUDE.md`](CLAUDE.md).
+Contexte produit, architecture et décisions : [`docs/`](docs/README.md). Conventions de travail : [`AGENTS.md`](AGENTS.md) · état du projet : [`CONTEXT.md`](CONTEXT.md).
 
 ## Prérequis
 
@@ -27,6 +27,16 @@ pnpm check
 | `pnpm typecheck` / `pnpm test` / `pnpm build` | une étape à la fois |
 | `pnpm e2e` | suite Playwright complète (navigateurs requis) |
 | `pnpm dev` | serveurs de dev (au fur et à mesure des lots) |
+
+## Présenter le produit
+
+```bash
+docker compose up --build                             # back-office sur /, présentation sur /presentation/
+docker compose exec app node apps/api/dist/seed.js    # comptes de démonstration
+pnpm --filter @asc/api demo                           # parc de présentation, par l'API (port 3000)
+```
+
+`CONTACT_EMAIL` dans `.env` ajoute le bouton de contact à la page de présentation.
 
 ## Structure
 

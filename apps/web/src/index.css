@@ -1,29 +1,48 @@
+@import "@fontsource-variable/sofia-sans/wght.css";
+@import "@fontsource-variable/sofia-sans-condensed/wght.css";
 @import "tailwindcss";
 
 /*
- * Thème neutre unique (docs/03-application/09-decoupage-execution-opus.md) :
- * les jetons par défaut de shadcn/ui, zéro personnalisation tant qu'un défaut
- * fait le travail. L'énergie va dans les parcours, pas dans les pixels.
+ * Direction « Signalétique » (spec 013) : panneaux d'immeuble, anthracite et
+ * orange. Trois rôles, jamais échangés :
+ *   orange (`brand`)        l'action principale et le repère « vous êtes ici » ;
+ *   anthracite (`ink`)      la structure et l'état choisi ;
+ *   rouge (`destructive`)   le réglementaire en retard et la personne bloquée.
+ * L'orange ne sert jamais de couleur de texte sur blanc : contraste insuffisant.
  */
 @theme {
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.21 0.03 264);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.21 0.03 264);
-  --color-primary: oklch(0.21 0.03 264);
-  --color-primary-foreground: oklch(0.98 0 0);
-  --color-secondary: oklch(0.97 0 0);
-  --color-secondary-foreground: oklch(0.21 0.03 264);
-  --color-muted: oklch(0.97 0 0);
-  --color-muted-foreground: oklch(0.55 0.02 264);
-  --color-accent: oklch(0.97 0 0);
-  --color-accent-foreground: oklch(0.21 0.03 264);
-  --color-destructive: oklch(0.58 0.22 27);
-  --color-destructive-foreground: oklch(0.98 0 0);
-  --color-border: oklch(0.92 0 0);
-  --color-input: oklch(0.92 0 0);
-  --color-ring: oklch(0.21 0.03 264);
-  --radius: 0.5rem;
+  --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sofia Sans Condensed Variable", "Arial Narrow", ui-sans-serif, sans-serif;
+  --color-ink: #1a1c20;
+  --color-brand: #ff9505;
+  --color-brand-foreground: #1a1c20;
+  --color-tint: #fff4e3;
+  --color-background: #ffffff;
+  --color-foreground: #1a1c20;
+  --color-card: #ffffff;
+  --color-card-foreground: #1a1c20;
+  --color-primary: #1a1c20;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f4f4f5;
+  --color-secondary-foreground: #1a1c20;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #55585f;
+  --color-accent: #ffecd1;
+  --color-accent-foreground: #1a1c20;
+  --color-destructive: #b3201a;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #d3d6da;
+  --color-input: #a9aeb7;
+  --color-ring: #1a1c20;
+  --radius: 0.25rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.375rem;
+  /* Un écran tenu huit heures par jour : un point de plus que le défaut. */
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.45;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.35;
 }
 
 @layer base {
@@ -34,7 +53,35 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  thead tr {
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  tbody tr:first-child {
+    border-top: 0;
   }
 }

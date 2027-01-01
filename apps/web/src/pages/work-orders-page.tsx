@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { listSites, listUnits, listWorkOrders } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
+import { formatDate } from "@/lib/dates";
 import {
   timeAgo,
   WORK_ORDER_PRIORITY_CLASS,
@@ -63,7 +64,7 @@ export function WorkOrdersPage(): React.JSX.Element {
     <section className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">OT</h1>
+          <h1>OT</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Ordres de travail, du plus récent au plus ancien.
           </p>
@@ -78,7 +79,7 @@ export function WorkOrdersPage(): React.JSX.Element {
           <Button
             key={entry.key}
             type="button"
-            variant={filter === entry.key ? "default" : "outline"}
+            variant={filter === entry.key ? "selected" : "outline"}
             size="sm"
             onClick={() => setFilter(entry.key)}
           >
@@ -104,17 +105,17 @@ export function WorkOrdersPage(): React.JSX.Element {
             Aucun OT dans cette catégorie.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-[var(--color-muted-foreground)]">
                 <tr>
-                  <th className="py-1 pr-4 font-medium">N°</th>
-                  <th className="py-1 pr-4 font-medium">Appareil</th>
-                  <th className="py-1 pr-4 font-medium">Objet</th>
-                  <th className="py-1 pr-4 font-medium">Criticité</th>
-                  <th className="py-1 pr-4 font-medium">Statut</th>
-                  <th className="py-1 pr-4 font-medium">Échéance</th>
-                  <th className="py-1 font-medium">Signalé</th>
+                  <th className="py-2.5 pr-4 font-medium">N°</th>
+                  <th className="py-2.5 pr-4 font-medium">Appareil</th>
+                  <th className="py-2.5 pr-4 font-medium">Objet</th>
+                  <th className="py-2.5 pr-4 font-medium">Criticité</th>
+                  <th className="py-2.5 pr-4 font-medium">Statut</th>
+                  <th className="py-2.5 pr-4 font-medium">Échéance</th>
+                  <th className="py-2.5 font-medium">Signalé</th>
                 </tr>
               </thead>
               <tbody data-testid="work-orders-rows">
@@ -123,7 +124,7 @@ export function WorkOrdersPage(): React.JSX.Element {
                   const site = unit === undefined ? undefined : siteById.get(unit.siteId);
                   return (
                     <tr key={workOrder.id} className="border-t border-[var(--color-border)]">
-                      <td className="py-1 pr-4">
+                      <td className="py-2.5 pr-4">
                         <Link
                           to="/ot/$workOrderId"
                           params={{ workOrderId: workOrder.id }}
@@ -132,10 +133,10 @@ export function WorkOrdersPage(): React.JSX.Element {
                           {workOrder.reference}
                         </Link>
                       </td>
-                      <td className="py-1 pr-4">
+                      <td className="py-2.5 pr-4">
                         {site?.name ?? "Immeuble inconnu"} — {unit?.reference ?? "?"}
                       </td>
-                      <td className="py-1 pr-4">
+                      <td className="py-2.5 pr-4">
                         {WORK_ORDER_TYPE_LABELS[workOrder.type]} · {workOrder.summary}
                         {workOrder.reportCount > 1 && (
                           <span className="font-medium">
@@ -144,15 +145,17 @@ export function WorkOrdersPage(): React.JSX.Element {
                           </span>
                         )}
                       </td>
-                      <td className={`py-1 pr-4 ${WORK_ORDER_PRIORITY_CLASS[workOrder.priority]}`}>
+                      <td
+                        className={`py-2.5 pr-4 ${WORK_ORDER_PRIORITY_CLASS[workOrder.priority]}`}
+                      >
                         {WORK_ORDER_PRIORITY_LABELS[workOrder.priority]}
                       </td>
-                      <td className="py-1 pr-4">{WORK_ORDER_STATUS_LABELS[workOrder.status]}</td>
+                      <td className="py-2.5 pr-4">{WORK_ORDER_STATUS_LABELS[workOrder.status]}</td>
                       {/* Seules les visites générées ont une date limite. */}
-                      <td className="py-1 pr-4 text-[var(--color-muted-foreground)]">
-                        {workOrder.dueOn ?? "—"}
+                      <td className="py-2.5 pr-4 text-[var(--color-muted-foreground)]">
+                        {workOrder.dueOn === null ? "—" : formatDate(workOrder.dueOn)}
                       </td>
-                      <td className="py-1 text-[var(--color-muted-foreground)]">
+                      <td className="py-2.5 text-[var(--color-muted-foreground)]">
                         {timeAgo(workOrder.reportedAt)}
                       </td>
                     </tr>

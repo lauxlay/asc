@@ -3,6 +3,7 @@ import { type ColumnMapping, IMPORT_FIELDS, type ImportField } from "@asc/domain
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ChangeEvent, useRef, useState } from "react";
+import { EquipmentLabel } from "@/components/equipment-label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError, analyzeImport, commitImport } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
 import { SELECT_CLASS_NAME } from "@/lib/customer-type";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Import du parc depuis un CSV (spec 004).
@@ -25,6 +27,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   postalCode: "Code postal",
   city: "Ville",
   reference: "Repère de l'appareil",
+  equipmentType: "Type d'appareil",
   commissionedOn: "Mise en service",
   lastStatutoryInspectionOn: "Dernier contrôle technique",
 };
@@ -35,6 +38,7 @@ const REQUIRED_LABEL: Readonly<Record<ImportField, boolean>> = {
   postalCode: true,
   city: true,
   reference: true,
+  equipmentType: false,
   commissionedOn: false,
   lastStatutoryInspectionOn: false,
 };
@@ -144,7 +148,7 @@ export function ImportPage(): React.JSX.Element {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Importer un parc</h1>
+        <h1>Importer un parc</h1>
         <p className="text-sm text-[var(--color-muted-foreground)]">
           Un fichier CSV, une ligne par appareil. Rien n'est importé avant votre confirmation.
         </p>
@@ -167,7 +171,7 @@ export function ImportPage(): React.JSX.Element {
       {result !== null && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Import terminé</CardTitle>
+            <CardTitle className="text-xl">Import terminé</CardTitle>
             <CardDescription data-testid="import-result">
               {result.createdUnitCount} appareil(s) importé(s) dans {result.createdSiteCount}{" "}
               nouvel(s) immeuble(s)
@@ -186,7 +190,7 @@ export function ImportPage(): React.JSX.Element {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Correspondance des colonnes</CardTitle>
+              <CardTitle className="text-xl">Correspondance des colonnes</CardTitle>
               <CardDescription>
                 Devinée d'après les en-têtes du fichier — corrigez ce qui ne va pas.
               </CardDescription>
@@ -228,7 +232,7 @@ export function ImportPage(): React.JSX.Element {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Ce qui serait importé</CardTitle>
+              <CardTitle className="text-xl">Ce qui serait importé</CardTitle>
               <CardDescription data-testid="import-summary">
                 {analysis.rowCount} ligne(s) lue(s) · {analysis.createdSiteCount} immeuble(s)
                 créé(s) · {analysis.reusedSiteCount} immeuble(s) réutilisé(s) · {analysis.unitCount}{" "}
@@ -237,25 +241,31 @@ export function ImportPage(): React.JSX.Element {
             </CardHeader>
             <CardContent className="space-y-4">
               {analysis.preview.length > 0 && (
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="text-left text-[var(--color-muted-foreground)]">
                       <tr>
-                        <th className="py-1 pr-4 font-medium">Immeuble</th>
-                        <th className="py-1 pr-4 font-medium">Adresse</th>
-                        <th className="py-1 pr-4 font-medium">Appareil</th>
-                        <th className="py-1 font-medium">Mise en service</th>
+                        <th className="py-2.5 pr-4 font-medium">Immeuble</th>
+                        <th className="py-2.5 pr-4 font-medium">Adresse</th>
+                        <th className="py-2.5 pr-4 font-medium">Appareil</th>
+                        <th className="py-2.5 pr-4 font-medium">Type</th>
+                        <th className="py-2.5 font-medium">Mise en service</th>
                       </tr>
                     </thead>
                     <tbody data-testid="import-preview">
                       {analysis.preview.map((row) => (
                         <tr key={row.lineNumber} className="border-t border-[var(--color-border)]">
-                          <td className="py-1 pr-4">{row.siteName}</td>
-                          <td className="py-1 pr-4">
+                          <td className="py-2.5 pr-4">{row.siteName}</td>
+                          <td className="py-2.5 pr-4">
                             {row.addressLine}, {row.postalCode} {row.city}
                           </td>
-                          <td className="py-1 pr-4">{row.reference}</td>
-                          <td className="py-1">{row.commissionedOn ?? "—"}</td>
+                          <td className="py-2.5 pr-4">{row.reference}</td>
+                          <td className="py-2.5 pr-4">
+                            <EquipmentLabel type={row.equipmentType} />
+                          </td>
+                          <td className="py-2.5">
+                            {row.commissionedOn === null ? "—" : formatDate(row.commissionedOn)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

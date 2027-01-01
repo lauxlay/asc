@@ -85,6 +85,21 @@ describe("CRUD /units", () => {
       expect(unit.tenantId).toBe("default");
     });
 
+    it("crée un ascenseur par défaut, un portail à la demande", async () => {
+      const typeOf = async (payload: object) =>
+        (await createUnit({ siteId, reference: "A", ...payload })).json<{ equipmentType: string }>()
+          .equipmentType;
+
+      expect(await typeOf({})).toBe("elevator");
+      expect(await typeOf({ equipmentType: "gate" })).toBe("gate");
+    });
+
+    it("refuse un type d'équipement inconnu", async () => {
+      const response = await createUnit({ siteId, reference: "A", equipmentType: "fusée" });
+
+      expect(response.statusCode).toBe(400);
+    });
+
     it("retire les espaces de bord du repère", async () => {
       const unit = (await createUnit({ siteId, reference: "  Ascenseur A  " })).json<{
         reference: string;
@@ -268,6 +283,7 @@ describe("CRUD /units", () => {
         id: created.id,
         tenantId: "default",
         siteId,
+        equipmentType: "elevator",
         reference: "Ascenseur B",
         commissionedOn: "2015-06-01",
         lastStatutoryInspectionOn: null,

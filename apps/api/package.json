@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "start": "node dist/main.js",
-    "seed": "node dist/seed.js"
+    "seed": "node dist/seed.js",
+    "demo": "node scripts/demo-data.mjs"
   },
   "dependencies": {
     "@asc/contracts": "workspace:*",

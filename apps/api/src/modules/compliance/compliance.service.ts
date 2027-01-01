@@ -7,6 +7,7 @@ import {
   type Id,
   type IsoDate,
   isoDate,
+  maintenanceRulesOf,
   worstDeadlineStatus,
 } from "@asc/domain";
 import { Inject, Injectable } from "@nestjs/common";
@@ -36,11 +37,14 @@ export class ComplianceService {
 
   async overview(tenantId: Id, query: ComplianceQuery): Promise<ComplianceResponse> {
     const evaluatedOn = today();
-    const [units, sites, contracts] = await Promise.all([
+    const [allUnits, sites, contracts] = await Promise.all([
       this.units.findAll(tenantId),
       this.sites.findAll(tenantId),
       this.contracts.findAll(tenantId),
     ]);
+    const units = allUnits.filter(
+      (unit) => query.equipmentType === undefined || unit.equipmentType === query.equipmentType,
+    );
     const siteById = new Map(sites.map((site) => [site.id, site]));
 
     const rows = units.map((unit): ComplianceRow => {
@@ -49,23 +53,26 @@ export class ComplianceService {
       // le compteur part de la prise d'effet du contrat (spec 001, R1.3).
       const deadlines = computeDeadlines(unit, contract, [], evaluatedOn);
       const site = siteById.get(unit.siteId);
+      const rules = maintenanceRulesOf(unit.equipmentType);
 
       return {
         unitId: unit.id,
         unitReference: unit.reference,
+        equipmentType: unit.equipmentType,
         siteId: unit.siteId,
         siteName: site?.name ?? "Immeuble inconnu",
         contractId: contract?.id ?? null,
         contractReference: contract?.reference ?? null,
         status: worstDeadlineStatus(deadlines) ?? "unknown",
-        visit: cellOf(deadlines, "visit_6w"),
+        visit: cellOf(deadlines, rules.visitKind),
         inspection: cellOf(deadlines, "inspection_5y"),
+        inspectionRequired: rules.inspection !== null,
       };
     });
 
     return {
       evaluatedOn,
-      // Les compteurs décrivent le parc entier : filtrer la vue ne doit pas
+      // Les compteurs décrivent tout le périmètre : filtrer par statut ne doit pas
       // changer le nombre d'appareils en retard qu'on annonce.
       summary: {
         total: rows.length,

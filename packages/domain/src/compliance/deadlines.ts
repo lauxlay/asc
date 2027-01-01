@@ -1,7 +1,6 @@
 import {
   addDays,
   addMonths,
-  addWeeks,
   addYears,
   compareIsoDate,
   type IsoDate,
@@ -9,27 +8,21 @@ import {
   isBefore,
 } from "../date/iso-date.js";
 import type { Contract, Id, MaintenanceVisit, Unit } from "../entities.js";
+import {
+  type MaintenanceRules,
+  maintenanceRulesOf,
+  type VisitDeadlineKind,
+} from "../equipment/maintenance-rules.js";
 import { DomainError } from "../errors.js";
 
 /**
  * Moteur d'échéances de conformité — spec `docs/specs/001-moteur-echeances.md`.
  *
  * Logique 100 % pure : le « aujourd'hui » est un paramètre, jamais une horloge.
+ * Les intervalles dépendent du type d'équipement (spec 011).
  */
 
-/** Visite périodique : au moins une toutes les 6 semaines (loi SAE 2003). */
-export const VISIT_INTERVAL_WEEKS = 6;
-
-/** Contrôle technique quinquennal : tous les 5 ans par un organisme agréé. */
-export const INSPECTION_INTERVAL_YEARS = 5;
-
-/** Fenêtre d'alerte des visites : une semaine, l'horizon de planification d'une tournée. */
-export const VISIT_ALERT_DAYS = 7;
-
-/** Fenêtre d'alerte du quinquennal : 6 mois (`docs/02-produit/05-conformite-reglementaire.md`). */
-export const INSPECTION_ALERT_MONTHS = 6;
-
-export type DeadlineKind = "inspection_5y" | "visit_6w";
+export type DeadlineKind = "inspection_5y" | VisitDeadlineKind;
 
 export type DeadlineStatus = "due_soon" | "ok" | "overdue";
 
@@ -111,34 +104,45 @@ function visitDeadline(
   contract: Contract | null,
   visits: readonly MaintenanceVisit[],
   referenceOn: IsoDate,
+  rules: MaintenanceRules,
 ): ComplianceDeadline | null {
   if (contract === null || !coversUnit(contract, unit, referenceOn)) {
     return null;
   }
   const startedOn = lastCompletedVisitOn(visits, referenceOn) ?? contract.startsOn;
-  const dueOn = addWeeks(startedOn, VISIT_INTERVAL_WEEKS);
+  const dueOn = rules.nextVisitDueOn(startedOn);
   return {
     tenantId: unit.tenantId,
     unitId: unit.id,
-    kind: "visit_6w",
+    kind: rules.visitKind,
     dueOn,
-    status: statusOf(dueOn, referenceOn, addDays(dueOn, -VISIT_ALERT_DAYS)),
+    status: statusOf(dueOn, referenceOn, addDays(dueOn, -rules.visitAlertDays)),
   };
 }
 
-/** R2 — échéance quinquennale : obligation du propriétaire, indépendante du contrat. */
-function inspectionDeadline(unit: Unit, referenceOn: IsoDate): ComplianceDeadline | null {
+/**
+ * R2 — échéance quinquennale : obligation du propriétaire, indépendante du
+ * contrat. Elle n'existe que pour les types soumis au contrôle (spec 011, R2).
+ */
+function inspectionDeadline(
+  unit: Unit,
+  referenceOn: IsoDate,
+  { inspection }: MaintenanceRules,
+): ComplianceDeadline | null {
+  if (inspection === null) {
+    return null;
+  }
   const startedOn = unit.lastStatutoryInspectionOn ?? unit.commissionedOn;
   if (startedOn === null) {
     return null;
   }
-  const dueOn = addYears(startedOn, INSPECTION_INTERVAL_YEARS);
+  const dueOn = addYears(startedOn, inspection.intervalYears);
   return {
     tenantId: unit.tenantId,
     unitId: unit.id,
     kind: "inspection_5y",
     dueOn,
-    status: statusOf(dueOn, referenceOn, addMonths(dueOn, -INSPECTION_ALERT_MONTHS)),
+    status: statusOf(dueOn, referenceOn, addMonths(dueOn, -inspection.alertMonths)),
   };
 }
 
@@ -160,9 +164,10 @@ export function computeDeadlines(
 ): ComplianceDeadline[] {
   assertInvariants(unit, contract, visits);
 
+  const rules = maintenanceRulesOf(unit.equipmentType);
   const deadlines = [
-    visitDeadline(unit, contract, visits, referenceOn),
-    inspectionDeadline(unit, referenceOn),
+    visitDeadline(unit, contract, visits, referenceOn, rules),
+    inspectionDeadline(unit, referenceOn, rules),
   ].filter((deadline): deadline is ComplianceDeadline => deadline !== null);
 
   return deadlines.sort((a, b) => compareIsoDate(a.dueOn, b.dueOn) || a.kind.localeCompare(b.kind));

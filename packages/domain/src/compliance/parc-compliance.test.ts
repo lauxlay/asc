@@ -13,6 +13,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     id: "unit-1",
     tenantId: TENANT,
     siteId: "site-1",
+    equipmentType: "elevator",
     reference: "Ascenseur A",
     commissionedOn: null,
     lastStatutoryInspectionOn: null,

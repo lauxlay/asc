@@ -100,9 +100,7 @@ export function WorkOrderDetailPage(): React.JSX.Element {
         <Link to="/ot" className="text-sm text-[var(--color-muted-foreground)] hover:underline">
           ← OT
         </Link>
-        <h1 data-testid="work-order-reference" className="text-2xl font-semibold tracking-tight">
-          {current?.reference ?? "Chargement…"}
-        </h1>
+        <h1 data-testid="work-order-reference">{current?.reference ?? "Chargement…"}</h1>
         {current !== undefined && (
           <p className="text-sm text-[var(--color-muted-foreground)]">
             {WORK_ORDER_TYPE_LABELS[current.type]} ·{" "}
@@ -124,7 +122,7 @@ export function WorkOrderDetailPage(): React.JSX.Element {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{current.summary}</CardTitle>
+              <CardTitle className="text-xl">{current.summary}</CardTitle>
               <CardDescription>
                 {site?.name ?? "Immeuble inconnu"} — {unit?.reference ?? "appareil inconnu"}
               </CardDescription>
@@ -147,7 +145,7 @@ export function WorkOrderDetailPage(): React.JSX.Element {
           {current.entrapment !== null && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Personne bloquée</CardTitle>
+                <CardTitle className="text-xl">Personne bloquée</CardTitle>
                 <CardDescription>Questions à poser pendant l'appel.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -170,9 +168,7 @@ export function WorkOrderDetailPage(): React.JSX.Element {
           )}
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold">
-              Statut : {WORK_ORDER_STATUS_LABELS[current.status]}
-            </h2>
+            <h2>Statut : {WORK_ORDER_STATUS_LABELS[current.status]}</h2>
             {transitions.length === 0 ? (
               <p
                 data-testid="terminal-status"
@@ -201,7 +197,7 @@ export function WorkOrderDetailPage(): React.JSX.Element {
           {chain.data !== undefined &&
             (chain.data.followUpChain.length > 0 || chain.data.followedUpBy.length > 0) && (
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold">Chaîne</h2>
+                <h2>Chaîne</h2>
                 <ul data-testid="work-order-chain" className="space-y-1 text-sm">
                   {chain.data.followUpChain.map((parent) => (
                     <li key={parent.id}>

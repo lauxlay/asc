@@ -1,4 +1,4 @@
-import type { Unit } from "@asc/domain";
+import { EQUIPMENT_TYPES, type Unit } from "@asc/domain";
 import { z } from "zod";
 import { isoDateSchema } from "./iso-date.schema.js";
 
@@ -10,10 +10,13 @@ import { isoDateSchema } from "./iso-date.schema.js";
  * du client.
  */
 
+export const equipmentTypeSchema = z.enum(EQUIPMENT_TYPES);
+
 export const unitResponseSchema = z.object({
   id: z.string(),
   tenantId: z.string(),
   siteId: z.string(),
+  equipmentType: equipmentTypeSchema,
   reference: z.string(),
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
@@ -21,6 +24,8 @@ export const unitResponseSchema = z.object({
 
 export const createUnitRequestSchema = z.object({
   siteId: z.string().trim().min(1),
+  /** Ascenseur par défaut : le cas le plus fréquent du parc (spec 011). */
+  equipmentType: equipmentTypeSchema.default("elevator"),
   reference: z.string().trim().min(1),
   commissionedOn: isoDateSchema.nullable().default(null),
   lastStatutoryInspectionOn: isoDateSchema.nullable().default(null),
@@ -30,6 +35,7 @@ export const createUnitRequestSchema = z.object({
 export const updateUnitRequestSchema = z
   .object({
     siteId: z.string().trim().min(1),
+    equipmentType: equipmentTypeSchema,
     reference: z.string().trim().min(1),
     commissionedOn: isoDateSchema.nullable(),
     lastStatutoryInspectionOn: isoDateSchema.nullable(),

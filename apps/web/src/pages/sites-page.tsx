@@ -63,7 +63,7 @@ export function SitesPage(): React.JSX.Element {
     <section className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Parc</h1>
+          <h1>Parc</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Les immeubles suivis par votre société.
           </p>
@@ -83,7 +83,7 @@ export function SitesPage(): React.JSX.Element {
       {creating && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Nouveau site</CardTitle>
+            <CardTitle className="text-xl">Nouveau site</CardTitle>
             <CardDescription>L'adresse sert à retrouver l'immeuble.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -150,7 +150,7 @@ export function SitesPage(): React.JSX.Element {
                 <Link to="/sites/$siteId" params={{ siteId: site.id }} className="block">
                   <Card className="h-full transition-colors hover:bg-[var(--color-accent)]">
                     <CardHeader>
-                      <CardTitle className="text-base">{site.name}</CardTitle>
+                      <CardTitle className="text-xl">{site.name}</CardTitle>
                       <CardDescription>
                         {site.addressLine} — {site.postalCode} {site.city}
                       </CardDescription>

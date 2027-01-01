@@ -21,6 +21,14 @@ Le réglementaire est le cœur du produit : chaque règle ci-dessous doit être 
 - Format papier **ou** électronique, **au choix du propriétaire** (la copro peut imposer son choix — cf. position de l'ARC). Conséquence produit : notre carnet numérique doit être exportable/imprimable et rester la propriété du client, pas de l'ascensoriste — argument commercial fort face aux carnets « verrouillés » des prestataires.
 - Le conseil syndical a un droit de regard : prévoir un accès lecture.
 
+## Portails et portes de garage automatiques
+
+Règles propres, à ne pas confondre avec celles des ascenseurs (spec 011) :
+
+- **Habitation** : contrat d'entretien écrit et **deux visites par an** (arrêté du 12 novembre 1990). Pas de contrôle quinquennal.
+- **Lieux de travail** : entretien et vérification **périodiques et après toute défaillance**, consignés avec la date et l'intervenant (arrêté du 21 décembre 1993, article 9). La périodicité est fixée par le dossier de maintenance, pas par l'arrêté.
+- À relire dans les textes officiels avant commercialisation : ces points viennent de sources secondaires.
+
 ## Autres exigences à instruire
 
 - Étude de sécurité tous les 5 ans (à confirmer selon type d'appareil).
@@ -33,9 +41,10 @@ Le réglementaire est le cœur du produit : chaque règle ci-dessous doit être 
 | Règle | Feature |
 |---|---|
 | Visite ≤ 6 semaines | Génération auto + alerte retard + indicateur rouge parc |
+| Portail : 2 visites par an | Échéance à 6 mois, signalée 30 jours avant, sans quinquennal |
 | Quinquennal 5 ans | Échéance longue durée + alerte à 6 mois |
 | Carnet obligatoire | Append-only, horodaté, export PDF, accès client |
 | Contrat 1 an min | Gestion des dates, tacite reconduction, préavis résiliation |
 | Choix papier/électronique | Export PDF du carnet toujours disponible |
 
-Sources : [Travaux.com — réglementation ascenseur](https://www.travaux.com/ascenseurs/guide-des-prix/reglementation-ascenseur), [ARC — carnet d'entretien électronique](https://arc-copro.fr/documentation/refusez-le-carnet-dentretien-electronique-de-votre-ascensoriste), [IRC — maintenance des ascenseurs](https://www.informationsrapidesdelacopropriete.fr/dossiers/4300-635-la-maintenance-des-ascenseurs)
+Sources : [Prévention BTP — arrêté du 21/12/1993, article 9](https://content.preventionbtp.fr/pdf/droit_de_la_prevention/article-9-de-l-arrete-du-21-decembre-1993-relatif-aux-portes-et-portails-automatiques-et-semi-automatiques-sur-les-lieux-de-travail.pdf), [FFB — maintenance des portails motorisés](https://www.ffbatiment.fr/techniques-batiment/enveloppe-du-batiment/fermetures-stores-portails/dossier-bam/maintenance-des-portails-motorises-une-exigence-reglementaire), [Travaux.com — réglementation ascenseur](https://www.travaux.com/ascenseurs/guide-des-prix/reglementation-ascenseur), [ARC — carnet d'entretien électronique](https://arc-copro.fr/documentation/refusez-le-carnet-dentretien-electronique-de-votre-ascensoriste), [IRC — maintenance des ascenseurs](https://www.informationsrapidesdelacopropriete.fr/dossiers/4300-635-la-maintenance-des-ascenseurs)

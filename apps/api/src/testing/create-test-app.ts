@@ -1,3 +1,4 @@
+import type { EquipmentType } from "@asc/domain";
 import "reflect-metadata";
 
 import { JwtService } from "@nestjs/jwt";
@@ -164,12 +165,13 @@ export async function createUnit(
   token: string,
   siteId: string,
   reference: string,
+  equipmentType: EquipmentType = "elevator",
 ): Promise<string> {
   const response = await testApp.inject({
     method: "POST",
     url: "/api/units",
     headers: bearer(token),
-    payload: { siteId, reference },
+    payload: { siteId, reference, equipmentType },
   });
   return response.json<{ id: string }>().id;
 }

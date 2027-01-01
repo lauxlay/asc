@@ -20,7 +20,7 @@ test("le dispatcher se connecte et arrive sur son planning", async ({ page }) =>
 
   await signIn(page);
 
-  await expect(page).toHaveURL("http://127.0.0.1:4173/");
+  await expect(page).toHaveURL("/");
   await expect(page.getByRole("heading", { name: "Planning" })).toBeVisible();
   await expect(page.getByTestId("session-email")).toHaveText(DEMO_EMAIL);
 

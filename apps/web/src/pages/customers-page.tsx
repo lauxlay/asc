@@ -60,7 +60,7 @@ export function CustomersPage(): React.JSX.Element {
     <section className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Clients</h1>
+          <h1>Clients</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Les donneurs d'ordre de votre société.
           </p>
@@ -80,7 +80,7 @@ export function CustomersPage(): React.JSX.Element {
       {creating && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Nouveau client</CardTitle>
+            <CardTitle className="text-xl">Nouveau client</CardTitle>
             <CardDescription>Un syndic, une copropriété ou un particulier.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -141,7 +141,7 @@ export function CustomersPage(): React.JSX.Element {
                 >
                   <Card className="h-full transition-colors hover:bg-[var(--color-accent)]">
                     <CardHeader>
-                      <CardTitle className="text-base">{customer.name}</CardTitle>
+                      <CardTitle className="text-xl">{customer.name}</CardTitle>
                       <CardDescription>{CUSTOMER_TYPE_LABELS[customer.type]}</CardDescription>
                     </CardHeader>
                   </Card>

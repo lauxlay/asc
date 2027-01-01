@@ -1,8 +1,9 @@
 import { createWorkOrderRequestSchema, type WorkOrderResponse } from "@asc/contracts";
-import { WORK_ORDER_PRIORITIES } from "@asc/domain";
+import { allowedPrioritiesFor, type EquipmentType } from "@asc/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { EquipmentLabel } from "@/components/equipment-label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/api-client";
 import { useSession } from "@/lib/auth";
 import { SELECT_CLASS_NAME } from "@/lib/customer-type";
+import { EQUIPMENT_EXAMPLES } from "@/lib/equipment-labels";
 import {
   timeAgo,
   WORK_ORDER_PRIORITY_CLASS,
@@ -45,6 +47,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
   const [selected, setSelected] = useState<{
     unitId: string;
     siteId: string;
+    equipmentType: EquipmentType;
     label: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,9 +126,9 @@ export function WorkOrderNewPage(): React.JSX.Element {
   const duplicates = openWorkOrders.data?.items ?? [];
 
   return (
-    <section className="space-y-6">
+    <section className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Nouvel OT</h1>
+        <h1>Nouvel OT</h1>
         <p className="text-sm text-[var(--color-muted-foreground)]">
           Cherchez l'immeuble tel que l'appelant le nomme — adresse ou nom, jamais une référence.
         </p>
@@ -163,7 +166,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
                   <li key={site.id}>
                     <Card>
                       <CardHeader>
-                        <CardTitle className="text-base">{site.name}</CardTitle>
+                        <CardTitle className="text-xl">{site.name}</CardTitle>
                         <CardDescription>
                           {site.addressLine} — {site.postalCode} {site.city}
                         </CardDescription>
@@ -184,6 +187,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
                                 setSelected({
                                   unitId: unit.id,
                                   siteId: site.id,
+                                  equipmentType: unit.equipmentType,
                                   label: `${site.name} — ${unit.reference}`,
                                 })
                               }
@@ -206,6 +210,9 @@ export function WorkOrderNewPage(): React.JSX.Element {
             <span data-testid="selected-unit" className="font-medium">
               {selected.label}
             </span>
+            <span className="text-sm text-[var(--color-muted-foreground)]">
+              <EquipmentLabel type={selected.equipmentType} />
+            </span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)}>
               Changer d'appareil
             </Button>
@@ -216,7 +223,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
           {duplicates.length > 0 && (
             <Card className="border-[var(--color-destructive)]">
               <CardHeader>
-                <CardTitle className="text-base">
+                <CardTitle className="text-xl">
                   Déjà signalé — {duplicates.length} OT ouvert(s) sur cet appareil
                 </CardTitle>
                 <CardDescription>
@@ -259,7 +266,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">
+              <CardTitle className="text-xl">
                 {duplicates.length > 0 ? "Ou créer un OT distinct" : "Nouvel OT"}
               </CardTitle>
               <CardDescription>
@@ -280,7 +287,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
                     className={SELECT_CLASS_NAME}
                     defaultValue="normal"
                   >
-                    {WORK_ORDER_PRIORITIES.map((priority) => (
+                    {allowedPrioritiesFor(selected.equipmentType).map((priority) => (
                       <option key={priority} value={priority}>
                         {WORK_ORDER_PRIORITY_LABELS[priority]}
                       </option>
@@ -292,7 +299,7 @@ export function WorkOrderNewPage(): React.JSX.Element {
                   <Input
                     id="summary"
                     name="summary"
-                    placeholder="Cabine bloquée au 3e"
+                    placeholder={EQUIPMENT_EXAMPLES[selected.equipmentType].breakdown}
                     required
                     autoFocus
                   />

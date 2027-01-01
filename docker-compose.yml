@@ -13,6 +13,8 @@ services:
     build:
       context: .
       target: runtime
+      args:
+        CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     image: asc:local
     restart: unless-stopped
     ports:

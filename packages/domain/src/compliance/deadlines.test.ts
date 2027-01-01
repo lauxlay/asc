@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { isoDate } from "../date/iso-date.js";
 import type { Contract, MaintenanceVisit, Unit } from "../entities.js";
-import { DomainError } from "../errors.js";
 import {
-  type ComplianceDeadline,
-  computeDeadlines,
-  type DeadlineKind,
   INSPECTION_ALERT_MONTHS,
   INSPECTION_INTERVAL_YEARS,
   VISIT_ALERT_DAYS,
   VISIT_INTERVAL_WEEKS,
-} from "./deadlines.js";
+} from "../equipment/maintenance-rules.js";
+import { DomainError } from "../errors.js";
+import { type ComplianceDeadline, computeDeadlines, type DeadlineKind } from "./deadlines.js";
 
 const TENANT = "tenant-1";
 const UNIT_ID = "unit-1";
@@ -20,6 +18,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     id: UNIT_ID,
     tenantId: TENANT,
     siteId: "site-1",
+    equipmentType: "elevator",
     reference: "Ascenseur A",
     commissionedOn: null,
     lastStatutoryInspectionOn: null,

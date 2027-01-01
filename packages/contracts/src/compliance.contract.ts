@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { deadlineKindSchema, deadlineStatusSchema } from "./maintenance-contract.contract.js";
+import { equipmentTypeSchema } from "./unit.contract.js";
 
 /**
  * Contrats du tableau de conformité du parc (spec 006).
@@ -31,6 +32,7 @@ export const complianceDeadlineCellSchema = z
 export const complianceRowSchema = z.object({
   unitId: z.string(),
   unitReference: z.string(),
+  equipmentType: equipmentTypeSchema,
   siteId: z.string(),
   siteName: z.string(),
   /** Référence du contrat actif, `null` si l'appareil n'en a aucun (R4). */
@@ -39,6 +41,8 @@ export const complianceRowSchema = z.object({
   status: complianceRowStatusSchema,
   visit: complianceDeadlineCellSchema,
   inspection: complianceDeadlineCellSchema,
+  /** `false` = contrôle sans objet pour ce type, à ne pas lire « date inconnue ». */
+  inspectionRequired: z.boolean(),
 });
 
 /**
@@ -61,7 +65,7 @@ export const complianceSummarySchema = z.object({
 export const complianceResponseSchema = z.object({
   /** Jour d'évaluation retenu par le serveur, fourni à la frontière (R7). */
   evaluatedOn: isoDateSchema,
-  /** Toujours calculé sur le parc entier, jamais sur la vue filtrée. */
+  /** Calculé sur tout le périmètre (parc ou type choisi), jamais sur le filtre de statut. */
   summary: complianceSummarySchema,
   items: z.array(complianceRowSchema),
 });
@@ -69,6 +73,8 @@ export const complianceResponseSchema = z.object({
 /** Filtre du tableau. `without_contract` croise les statuts (R5.3). */
 export const complianceQuerySchema = z.object({
   status: z.enum(["overdue", "due_soon", "ok", "unknown", "without_contract"]).optional(),
+  /** Restreint le périmètre, compteurs compris (spec 011, R2.3). */
+  equipmentType: equipmentTypeSchema.optional(),
 });
 
 export type ComplianceRowStatus = z.infer<typeof complianceRowStatusSchema>;

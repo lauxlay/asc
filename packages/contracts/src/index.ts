@@ -124,6 +124,7 @@ export {
 export {
   type CreateUnitRequest,
   createUnitRequestSchema,
+  equipmentTypeSchema,
   type UnitListQuery,
   type UnitListResponse,
   type UnitResponse,

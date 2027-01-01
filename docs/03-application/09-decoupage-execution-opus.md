@@ -21,7 +21,7 @@ Aucun lot n'est terminé sans avoir traversé les 5 étapes, dans l'ordre :
 - **Le test e2e simule le métier, pas la technique** : « le dispatcher saisit une panne en < 4 champs et la voit dans le planning », pas « POST /work-orders renvoie 201 ».
 - **Suite de régression cumulative** : chaque lot AJOUTE ses tests e2e à la suite ; la suite entière tourne en CI sur chaque PR. Un test e2e supprimé ou skippé = bloquant en review.
 - **Imbrications déclarées** : chaque lot liste les lots antérieurs qu'il touche (champ « Imbrications »). La review vérifie spécifiquement ces zones — c'est là que vivent les régressions.
-- **Design** : shadcn/ui + Tailwind par défaut, thème neutre unique, zéro composant custom tant qu'un défaut fait le travail. L'énergie va dans les parcours (`02-produit/07-principes-ux.md`), pas les pixels.
+- **Design** : shadcn/ui + Tailwind par défaut, thème unique « Signalétique » (`../specs/013-direction-signaletique.md`), zéro composant custom tant qu'un défaut fait le travail. L'énergie va dans les parcours (`02-produit/07-principes-ux.md`), pas les pixels.
 - **Mobile** : Playwright ne couvre pas React Native → équivalent = **Maestro** (tests de flows Expo) + le scénario « mode avion » de `05-mobile-offline.md`. Même logique cumulative.
 
 ## Prompt type pour lancer un lot avec Opus
@@ -61,6 +61,9 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.7** | Planning : vue semaine par technicien, drag & drop d'OT | Déplacer un OT, vérifier l'affectation persistée | L1.6 |
 | **L1.8** | Génération auto des visites périodiques dans le planning | Un contrat créé génère ses visites plannifiables sur 12 mois | L1.4, L1.5, L1.7 |
 | **L1.9** | Recherche globale Cmd+K (appareils, sites, clients, OT) | Trouver un appareil par nom d'immeuble au clavier uniquement | L1.1, L1.2, L1.6 |
+| **L1.10** | Types d'équipement : ascenseurs et portails, règles propres à chacun | Un portail sous contrat reçoit 2 visites par an, sans quinquennal ni « personne bloquée » | L0.2, L1.1, L1.3→L1.6, L1.8 |
+| **L1.11** | Page de présentation publique | La lire, rejoindre l'application, y accéder avec la PWA installée | L0.5, L0.6 |
+| **L1.12** | Direction visuelle « Signalétique », planning lisible | Repérer aujourd'hui, déplier les visites lointaines, utiliser le menu à 390 px | L1.5, L1.7, L1.8, L1.11 |
 
 ## Phase 2 — Terrain P0 (mobile : Maestro remplace Playwright)
 

@@ -23,6 +23,8 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | B5 | Appareils sans repère hérités : défaut ou reprise ? | Lot L1.1 | Reprise de données si ça change |
 | B6 | Faut-il un soft delete ? | Spec 003 | Reprise de données si ça change |
 | B7 | Quelle marge sur la cadence des visites ? | Spec 009 | Reprise de données si ça change |
+| B8 | Quelle cadence pour les portails ? | Spec 011 | Reprise de données si ça change |
+| B9 | Quels contrats types pour un portail ? | Spec 011 | Reprise de données si ça change |
 | C1 | Le rôle d'un contact : texte libre ou liste fermée ? | Spec 003 | À revoir avec l'usage |
 | C2 | Faut-il contraindre le code postal ? | Spec 002 | À revoir avec l'usage |
 | C3 | Réimport : erreur ou mise à jour ? | Spec 004 | À revoir avec l'usage |
@@ -149,6 +151,22 @@ Le lot L1.6 s'en sert immédiatement : le contact de l'immeuble pré-remplit le 
 **La question** : quelle marge l'ascensoriste veut-il vraiment ? Trois réponses défendables — 42 jours et on assume le risque, 35 jours et on paie la marge, ou une marge **paramétrable par tenant**, voire par contrat pour un client « premium ».
 
 **Pourquoi ça ne s'invente pas durablement** : c'est un arbitrage entre risque réglementaire et coût de main-d'œuvre, c'est-à-dire une décision de dirigeant. **À surveiller** : changer la cadence plus tard n'est pas gratuit — les visites déjà générées gardent l'ancienne, et il faudra les régénérer.
+
+### B8 — Quelle cadence pour les portails ?
+
+**Origine** : lot L1.10, spec 011.
+
+**Ce qui est en place** : échéance à 6 mois et visites générées tous les 161 jours (23 semaines), pour tous les portails.
+
+**La question** : sur un lieu de travail, l'arrêté du 21/12/1993 renvoie au dossier de maintenance, qui peut demander plus. Faut-il une cadence portée par l'appareil ou le contrat ? Et la marge de trois semaines convient-elle ? C'est la même question que B7.
+
+### B9 — Quels contrats types pour un portail ?
+
+**Origine** : lot L1.10, spec 011.
+
+**Ce qui est en place** : un contrat est « minimal » ou « étendu », y compris pour un portail, avec une durée minimale d'un an. Ces deux règles viennent des textes sur les **ascenseurs**.
+
+**La question** : que signent réellement les entreprises pour un portail, et la durée d'un an s'y applique-t-elle ? Un contrat mixte ascenseur et portail existe-t-il, ou faut-il deux contrats ?
 
 ---
 

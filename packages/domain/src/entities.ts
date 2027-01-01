@@ -97,12 +97,23 @@ export interface Site {
   readonly city: string;
 }
 
-/** Appareil (ascenseur). */
+/**
+ * Types d'équipement entretenus (spec 011).
+ *
+ * `gate` = portail ou porte de garage automatique. Ce que le type change —
+ * cadence, contrôle, criticités — vit dans `equipment/maintenance-rules.ts`.
+ */
+export const EQUIPMENT_TYPES = ["elevator", "gate"] as const;
+
+export type EquipmentType = (typeof EQUIPMENT_TYPES)[number];
+
+/** Appareil : ascenseur ou portail. */
 export interface Unit {
   readonly id: Id;
   readonly tenantId: Id;
   /** Référence vérifiée vers un `Site` du même tenant (spec 002, R1). */
   readonly siteId: Id;
+  readonly equipmentType: EquipmentType;
   /** Repère de l'appareil dans son immeuble : « Ascenseur A ». Non unique. */
   readonly reference: string;
   /** Mise en service. Point de départ du quinquennal à défaut de contrôle connu. */

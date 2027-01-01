@@ -33,6 +33,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     id: "unit-existant",
     tenantId: "tenant-a",
     siteId: "site-existant",
+    equipmentType: "elevator",
     reference: "Ascenseur A",
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
@@ -343,5 +344,36 @@ describe("siteKeyOf", () => {
     expect(siteKeyOf("12 rue des Lilas", "69003", "Lyon")).not.toBe(
       siteKeyOf("14 rue des Lilas", "69003", "Lyon"),
     );
+  });
+});
+
+/** Spec 011, R5 — type d'appareil. */
+describe("type d'appareil", () => {
+  const TYPED = "Immeuble;Adresse;CP;Ville;Repère;Type d'appareil";
+  const rowOf = (type: string) => `${TYPED}\nTilleuls;12 rue des Lilas;69003;Lyon;A;${type}`;
+
+  it.each([
+    ["", "elevator"],
+    ["Ascenseur", "elevator"],
+    ["PORTAIL", "gate"],
+    ["Porte de garage", "gate"],
+  ])("lit « %s » comme %s", (raw, expected) => {
+    const plan = planOf(rowOf(raw));
+
+    expect(plan.issues).toStrictEqual([]);
+    expect(plan.units[0]?.equipmentType).toBe(expected);
+  });
+
+  it("vaut ascenseur quand la colonne manque", () => {
+    const plan = planOf(`${HEADER}\nTilleuls;12 rue des Lilas;69003;Lyon;Ascenseur A;`);
+
+    expect(plan.units[0]?.equipmentType).toBe("elevator");
+  });
+
+  it("bloque une désignation inconnue au lieu de deviner", () => {
+    const plan = planOf(rowOf("Escalator"));
+
+    expect(plan.units).toStrictEqual([]);
+    expect(plan.issues[0]?.message).toContain("Escalator");
   });
 });

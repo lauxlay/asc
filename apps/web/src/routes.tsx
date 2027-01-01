@@ -57,64 +57,50 @@ const authenticatedRoute = createRoute({
   component: AuthenticatedLayout,
 });
 
+const NAV_ITEMS = [
+  { to: "/parc", label: "Parc" },
+  { to: "/clients", label: "Clients" },
+  { to: "/contrats", label: "Contrats" },
+  { to: "/ot", label: "OT" },
+  { to: "/conformite", label: "Conformité" },
+  { to: "/import", label: "Import" },
+  { to: "/utilisateurs", label: "Utilisateurs" },
+] as const;
+
+/** L'écran courant se lit dans la barre : après une interruption, on sait où on est. */
+const NAV = {
+  className:
+    "shrink-0 px-2.5 py-3 text-[1.0625rem] text-white hover:underline underline-offset-4 focus-visible:outline-[var(--color-brand)]",
+  activeProps: { className: "font-bold shadow-[inset_0_-4px_0_var(--color-brand)]" },
+} as const;
+
+const PLANNING_ACTIVE = { exact: true, includeSearch: false } as const;
+
 function AuthenticatedLayout(): React.JSX.Element {
   const session = useSession();
 
   return (
     <>
-      <header className="border-b border-[var(--color-border)]">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
-          <nav className="flex items-center gap-6">
-            <span className="font-semibold">Ascenseur</span>
-            <Link
-              to="/"
-              search={{ semaine: undefined }}
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
+      <header className="bg-[var(--color-ink)] text-white">
+        <div className="mx-auto flex max-w-[92rem] flex-wrap items-center gap-x-6 px-4 lg:flex-nowrap lg:px-8">
+          <span className="py-3 font-display text-2xl leading-none font-extrabold">Ascenseur</span>
+          <nav
+            aria-label="Navigation principale"
+            className="order-last flex w-full items-center overflow-x-auto lg:order-none lg:w-auto lg:flex-1"
+          >
+            {/* Accueil à part : son lien remet la semaine courante, et il ne doit
+                être actif que sur lui-même, pas sur toutes les routes. */}
+            <Link to="/" search={{ semaine: undefined }} activeOptions={PLANNING_ACTIVE} {...NAV}>
               Planning
             </Link>
-            <Link
-              to="/parc"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Parc
-            </Link>
-            <Link
-              to="/clients"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Clients
-            </Link>
-            <Link
-              to="/contrats"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Contrats
-            </Link>
-            <Link to="/ot" className="text-sm text-[var(--color-muted-foreground)] hover:underline">
-              OT
-            </Link>
-            <Link
-              to="/conformite"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Conformité
-            </Link>
-            <Link
-              to="/import"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Import
-            </Link>
-            <Link
-              to="/utilisateurs"
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
-            >
-              Utilisateurs
-            </Link>
+            {NAV_ITEMS.map((item) => (
+              <Link key={item.to} to={item.to} {...NAV}>
+                {item.label}
+              </Link>
+            ))}
           </nav>
-          <div className="flex items-center gap-3">
-            <span data-testid="session-email" className="text-sm">
+          <div className="ml-auto flex items-center gap-4">
+            <span data-testid="session-email" className="hidden text-sm text-[#d3d6da] sm:inline">
               {session?.user.email}
             </span>
             <button
@@ -123,7 +109,7 @@ function AuthenticatedLayout(): React.JSX.Element {
                 signOut();
                 void router.navigate({ to: "/login", search: { redirect: undefined } });
               }}
-              className="text-sm text-[var(--color-muted-foreground)] hover:underline"
+              className="min-h-11 text-sm whitespace-nowrap hover:underline focus-visible:outline-[var(--color-brand)]"
             >
               Se déconnecter
             </button>
@@ -132,7 +118,7 @@ function AuthenticatedLayout(): React.JSX.Element {
       </header>
       {/* Élargi au lot L1.7 : le planning porte sept colonnes de jours plus
           une colonne de techniciens, et 1024 pixels ne suffisaient plus. */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-[92rem] flex-1 px-4 py-7 lg:px-8">
         <Outlet />
       </main>
       {/* Montée sous la garde d'authentification : elle cherche dans le tenant

@@ -16,6 +16,7 @@ export const IMPORT_FIELDS = [
   "postalCode",
   "city",
   "reference",
+  "equipmentType",
   "commissionedOn",
   "lastStatutoryInspectionOn",
 ] as const;
@@ -58,6 +59,15 @@ const SYNONYMS: Readonly<Record<ImportField, readonly string[]>> = {
     "appareil",
     "ascenseur",
   ],
+  // « type » seul est exclu : les exports s'en servent pour la technologie
+  // (hydraulique, électrique), et chaque ligne deviendrait une erreur.
+  equipmentType: [
+    "type d'appareil",
+    "type appareil",
+    "type d'equipement",
+    "type equipement",
+    "equipement",
+  ],
   commissionedOn: ["date de mise en service", "mise en service", "miseenservice", "installation"],
   lastStatutoryInspectionOn: [
     "dernier controle technique",
@@ -83,6 +93,7 @@ export function suggestColumnMapping(headers: readonly string[]): ColumnMapping 
     postalCode: null,
     city: null,
     reference: null,
+    equipmentType: null,
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
   };

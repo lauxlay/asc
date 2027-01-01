@@ -126,9 +126,7 @@ export function CustomerDetailPage(): React.JSX.Element {
         >
           ← Clients
         </Link>
-        <h1 data-testid="customer-name" className="text-2xl font-semibold tracking-tight">
-          {customer.data?.name ?? "Chargement…"}
-        </h1>
+        <h1 data-testid="customer-name">{customer.data?.name ?? "Chargement…"}</h1>
         {customer.data !== undefined && (
           <p className="text-sm text-[var(--color-muted-foreground)]">
             {CUSTOMER_TYPE_LABELS[customer.data.type]}
@@ -137,7 +135,7 @@ export function CustomerDetailPage(): React.JSX.Element {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Immeubles rattachés</h2>
+        <h2>Immeubles rattachés</h2>
 
         {attachable.length > 0 && (
           <form
@@ -183,7 +181,7 @@ export function CustomerDetailPage(): React.JSX.Element {
               <li key={site.id}>
                 <Card className="h-full">
                   <CardHeader>
-                    <CardTitle className="text-base">
+                    <CardTitle className="text-xl">
                       <Link
                         to="/sites/$siteId"
                         params={{ siteId: site.id }}
@@ -216,7 +214,7 @@ export function CustomerDetailPage(): React.JSX.Element {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">Contacts</h2>
+          <h2>Contacts</h2>
           <Button
             type="button"
             variant={addingContact ? "outline" : "default"}
@@ -232,7 +230,7 @@ export function CustomerDetailPage(): React.JSX.Element {
         {addingContact && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Nouveau contact</CardTitle>
+              <CardTitle className="text-xl">Nouveau contact</CardTitle>
               <CardDescription>
                 Rattachez-le à un immeuble pour déclarer un gardien.
               </CardDescription>
@@ -300,7 +298,7 @@ export function CustomerDetailPage(): React.JSX.Element {
                 <li key={contact.id}>
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-base">{contact.name}</CardTitle>
+                      <CardTitle className="text-xl">{contact.name}</CardTitle>
                       <CardDescription>{contact.role}</CardDescription>
                     </CardHeader>
                     <CardContent className="text-sm text-[var(--color-muted-foreground)]">

@@ -299,3 +299,17 @@ test("un technicien désactivé quitte le planning et ne peut plus se connecter"
 
   await expect(page.getByRole("alert")).toHaveText("Identifiants invalides");
 });
+
+test("sur un petit écran, le menu reste accessible et la page ne déborde pas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInToApp(page);
+
+  await expect(page.getByRole("link", { name: "Planning", exact: true })).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+
+  await page.getByRole("link", { name: "Saisir une panne" }).click();
+  await expect(page.getByRole("heading", { name: "Nouvel OT" })).toBeVisible();
+});

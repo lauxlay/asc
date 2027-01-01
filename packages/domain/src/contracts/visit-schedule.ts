@@ -1,5 +1,14 @@
-import { addDays, addMonths, compareIsoDate, type IsoDate, isAfter } from "../date/iso-date.js";
-import type { Contract, Id } from "../entities.js";
+import {
+  addDays,
+  addMonths,
+  compareIsoDate,
+  type IsoDate,
+  isAfter,
+  isBefore,
+} from "../date/iso-date.js";
+import type { Contract, EquipmentType, Id } from "../entities.js";
+import { maintenanceRulesOf } from "../equipment/maintenance-rules.js";
+import { isActiveOn } from "./contract-rules.js";
 
 /**
  * Calendrier prévisionnel des visites périodiques (spec 009, R1).
@@ -9,17 +18,6 @@ import type { Contract, Id } from "../entities.js";
  * à partir des visites réalisées (`compliance/deadlines.ts`) — les deux ne
  * doivent pas être confondues.
  */
-
-/**
- * Intervalle de génération, en jours.
- *
- * Le réglementaire impose « **au moins une** visite toutes les 6 semaines »
- * (42 jours). Générer pile à 42 jours ne laisserait aucune marge : une visite
- * reportée d'un jour met l'appareil en infraction. Cinq semaines laissent une
- * semaine de rattrapage — arbitrage produit consigné en B7 du registre des
- * décisions métier.
- */
-export const VISIT_SCHEDULE_INTERVAL_DAYS = 35;
 
 /** Profondeur du calendrier : au-delà, on planifierait un contrat résiliable. */
 export const VISIT_SCHEDULE_HORIZON_MONTHS = 12;
@@ -34,11 +32,12 @@ export interface ScheduledVisit {
  * Échéances d'un appareil couvert, du plus proche au plus lointain.
  *
  * La série est **ancrée sur la prise d'effet du contrat** : la n-ième visite
- * tombe à `startsOn + n × 35 jours`. Deux générations à des dates différentes
+ * tombe à `startsOn + n × cadence`, la cadence étant celle du type
+ * d'équipement (spec 011, R3). Deux générations à des dates différentes
  * produisent donc exactement les mêmes jours, ce qui rend l'idempotence
  * possible sans marqueur en base.
  */
-function dueDatesFor(contract: Contract, generatedOn: IsoDate): IsoDate[] {
+function dueDatesFor(contract: Contract, generatedOn: IsoDate, intervalDays: number): IsoDate[] {
   const horizon = addMonths(generatedOn, VISIT_SCHEDULE_HORIZON_MONTHS);
   // La fin de contrat borne le calendrier : on ne planifie pas au-delà de
   // l'engagement (R1.4).
@@ -48,27 +47,84 @@ function dueDatesFor(contract: Contract, generatedOn: IsoDate): IsoDate[] {
       : horizon;
 
   const dates: IsoDate[] = [];
-  let due = addDays(contract.startsOn, VISIT_SCHEDULE_INTERVAL_DAYS);
+  let due = addDays(contract.startsOn, intervalDays);
   while (!isAfter(due, last)) {
     // Le passé ne se planifie pas (R1.5) : un contrat de trois ans reprend à sa
-    // prochaine échéance à venir, sans réécrire l'historique.
+    // prochain créneau. L'échéance légale manquée, elle, revient par
+    // `catchUpVisits`.
     if (!isAfter(generatedOn, due)) {
       dates.push(due);
     }
-    due = addDays(due, VISIT_SCHEDULE_INTERVAL_DAYS);
+    due = addDays(due, intervalDays);
   }
   return dates;
 }
 
 /**
- * Calendrier complet du contrat : une série par appareil couvert.
+ * Calendrier complet du contrat : une série par appareil couvert, à la cadence
+ * de son type.
  *
  * Trié par date puis par appareil, pour que deux appels rendent exactement la
- * même liste.
+ * même liste (le tri est stable : l'ordre du contrat départage).
  */
-export function scheduleVisits(contract: Contract, generatedOn: IsoDate): ScheduledVisit[] {
-  const dates = dueDatesFor(contract, generatedOn);
-  return dates.flatMap((dueOn) => contract.unitIds.map((unitId) => ({ unitId, dueOn })));
+export function scheduleVisits(
+  contract: Contract,
+  generatedOn: IsoDate,
+  equipmentTypeOf: (unitId: Id) => EquipmentType,
+): ScheduledVisit[] {
+  return contract.unitIds
+    .flatMap((unitId) => {
+      const { visitScheduleIntervalDays } = maintenanceRulesOf(equipmentTypeOf(unitId));
+      return dueDatesFor(contract, generatedOn, visitScheduleIntervalDays).map((dueOn) => ({
+        unitId,
+        dueOn,
+      }));
+    })
+    .sort((left, right) => compareIsoDate(left.dueOn, right.dueOn));
+}
+
+/** Ce que la génération a besoin de savoir d'une visite déjà en base. */
+export interface ExistingVisit extends ScheduledVisit {
+  readonly done: boolean;
+}
+
+/**
+ * Visites de **rattrapage** d'un contrat repris en cours de route (spec 009, R8).
+ *
+ * La grille saute le passé. Si le contrat a démarré avant d'être saisi, le
+ * créneau qui couvrait la première échéance légale peut être tombé, et le
+ * planning proposerait alors la visite après la date limite. On pose donc **une**
+ * visite, au jour exact qu'affiche la conformité, même s'il est déjà dépassé.
+ *
+ * Rien n'est rattrapé quand l'appareil a déjà une visite sous ce contrat avant
+ * son prochain créneau : ce n'est plus une reprise, c'est le cours normal.
+ */
+export function catchUpVisits(
+  contract: Contract,
+  generatedOn: IsoDate,
+  equipmentTypeOf: (unitId: Id) => EquipmentType,
+  existing: readonly ExistingVisit[],
+): ScheduledVisit[] {
+  if (!isActiveOn(contract, generatedOn)) {
+    return [];
+  }
+  return contract.unitIds.flatMap((unitId) => {
+    const rules = maintenanceRulesOf(equipmentTypeOf(unitId));
+    const dueOn = rules.nextVisitDueOn(contract.startsOn);
+    const [nextSlot] = dueDatesFor(contract, generatedOn, rules.visitScheduleIntervalDays);
+    const isBeforeNextSlot = (day: IsoDate) => nextSlot === undefined || isBefore(day, nextSlot);
+
+    if (!isBeforeNextSlot(dueOn) || (contract.endsOn !== null && isAfter(dueOn, contract.endsOn))) {
+      return [];
+    }
+    const alreadyFollowed = existing.some(
+      (visit) =>
+        visit.unitId === unitId &&
+        isAfter(visit.dueOn, contract.startsOn) &&
+        (visit.done || isBeforeNextSlot(visit.dueOn)),
+    );
+    return alreadyFollowed ? [] : [{ unitId, dueOn }];
+  });
 }
 
 /**

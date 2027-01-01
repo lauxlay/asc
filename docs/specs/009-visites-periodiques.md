@@ -38,7 +38,7 @@ Une panne n'a pas d'échéance réglementaire : `dueOn` y vaut `null`.
 2. La série est **ancrée sur `startsOn`** : la n-ième visite tombe à `startsOn + n × 35 jours`, quelle que soit la date à laquelle on génère. Deux générations successives produisent donc les mêmes dates.
 3. **Horizon : 12 mois** à partir du jour de génération. Au-delà, on planifierait un contrat qui peut être résilié.
 4. Aucune visite n'est produite **après `endsOn`** quand le contrat en a un.
-5. Aucune visite n'est produite **dans le passé** : le calendrier sert à préparer, pas à réécrire. Un contrat signé il y a trois ans reprend à sa prochaine échéance à venir.
+5. Aucune visite n'est produite **dans le passé** : le calendrier sert à préparer, pas à réécrire. Un contrat signé il y a trois ans reprend à son prochain créneau. Une seule exception : la visite de rattrapage (R8).
 6. Une visite est générée **par appareil couvert** : un contrat de trois appareils produit trois séries indépendantes.
 7. La cadence est un **maximum légal**, pas un engagement contractuel : la règle est « au moins une toutes les 6 semaines ». Générer exactement à 42 jours ne laisse aucune marge — les visites sont donc posées à **35 jours** (5 semaines), pour que le retard d'une semaine reste rattrapable. Voir les choix.
 
@@ -92,6 +92,18 @@ Un OT par échéance, avec :
 1. La génération ne lit et n'écrit que dans le tenant du jeton.
 2. Un contrat inconnu répond `404`.
 3. Un appareil du contrat qui n'existe plus est **ignoré sans faire échouer** le reste : un contrat mal nettoyé ne doit pas empêcher de planifier les autres appareils.
+
+### R8 — Contrat repris en cours de route
+
+Ajoutée le 01/01/2027. La grille saute le passé (R1.5) et pouvait donc faire disparaître la visite qui couvrait la première échéance légale : la conformité demandait une visite avant le 5 janvier, le planning n'en proposait qu'au 2 février.
+
+1. Si la limite légale de la première visite (`startsOn` + 6 semaines, ou + 6 mois pour un portail) tombe **avant le prochain créneau** de la grille, **une** visite de rattrapage est créée.
+2. Son échéance est **exactement la date affichée par la conformité**, même si elle est dépassée : deux écrans ne donnent pas deux dates.
+3. Une seule visite par appareil, jamais l'historique complet.
+4. Aucun rattrapage si l'appareil a déjà, sous ce contrat, une visite due avant le prochain créneau (tous statuts) ou une visite clôturée. C'est aussi ce qui rend la regénération idempotente.
+5. Les contrats déjà en base se corrigent avec le bouton de génération de leur fiche (R4.3).
+
+**Limite :** le produit ne connaît pas la date de la dernière visite faite avant la reprise. Un parc repris apparaît donc en retard, même s'il était suivi. À lever avec l'historique des visites (L2.4, L2.6) ou une date saisie à l'import.
 
 ## Critères d'acceptation
 

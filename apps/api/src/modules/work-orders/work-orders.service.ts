@@ -8,6 +8,7 @@ import type {
 } from "@asc/contracts";
 import {
   type AssignmentRefusal,
+  allowedPrioritiesFor,
   allowedTransitionsFrom,
   assignmentRefusal,
   canTransition,
@@ -16,6 +17,7 @@ import {
   type Id,
   isTerminalStatus,
   statusAfterAssignment,
+  type Unit,
   type WorkOrder,
   type WorkOrderAssignment,
   wouldCreateFollowUpCycle,
@@ -75,7 +77,8 @@ export class WorkOrdersService {
    * du délai de désincarcération, que le produit affichera plus tard.
    */
   async create(tenantId: Id, input: CreateWorkOrderRequest): Promise<WorkOrder> {
-    await this.#assertUnitExists(tenantId, input.unitId);
+    const unit = await this.#requireUnit(tenantId, input.unitId);
+    this.#assertPriorityAllowed(unit, input.priority);
 
     const id = randomUUID();
     if (input.followUpOf !== null) {
@@ -152,6 +155,13 @@ export class WorkOrdersService {
     }
 
     const priority = changes.priority ?? current.priority;
+    if (priority !== current.priority) {
+      // Un OT peut survivre à son appareil : sans type connu, rien à refuser.
+      const unit = await this.units.findById(tenantId, current.unitId);
+      if (unit !== null) {
+        this.#assertPriorityAllowed(unit, priority);
+      }
+    }
     const updated: WorkOrder = {
       ...current,
       ...(changes.status === undefined ? {} : { status: changes.status }),
@@ -231,9 +241,20 @@ export class WorkOrdersService {
   }
 
   /** L'appareil d'un autre tenant est traité comme inconnu (spec 007, R7.2). */
-  async #assertUnitExists(tenantId: Id, unitId: Id): Promise<void> {
-    if ((await this.units.findById(tenantId, unitId)) === null) {
+  async #requireUnit(tenantId: Id, unitId: Id): Promise<Unit> {
+    const unit = await this.units.findById(tenantId, unitId);
+    if (unit === null) {
       throw new BadRequestException(`Appareil ${unitId} introuvable`);
+    }
+    return unit;
+  }
+
+  /** « Personne bloquée » n'a de sens que dans une cabine (spec 011, R4). */
+  #assertPriorityAllowed(unit: Unit, priority: WorkOrder["priority"]): void {
+    if (!allowedPrioritiesFor(unit.equipmentType).includes(priority)) {
+      throw new UnprocessableEntityException(
+        `« Personne bloquée » ne s'applique pas à ${unit.reference} : cet appareil n'a pas de cabine`,
+      );
     }
   }
 

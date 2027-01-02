@@ -1,4 +1,8 @@
-import { hasLegalDuration, periodsOverlap } from "../contracts/contract-rules.js";
+import {
+  type CoveragePeriod,
+  hasLegalDuration,
+  periodsOverlap,
+} from "../contracts/contract-rules.js";
 import { type IsoDate, isBefore } from "../date/iso-date.js";
 import type { Contract, ContractType, Id, Site, Unit } from "../entities.js";
 import { maintenanceRulesOf } from "../equipment/maintenance-rules.js";
@@ -11,6 +15,13 @@ import {
   missingRequiredContractFields,
 } from "./contract-mapping.js";
 import type { CsvRow, CsvTable } from "./csv.js";
+import {
+  type ComparisonContext,
+  type ComparisonResult,
+  ImportComparison,
+  NO_COMPARISON,
+  NOTHING_COMPARED,
+} from "./import-comparison.js";
 import { UnitFinder } from "./unit-finder.js";
 
 /**
@@ -41,6 +52,7 @@ export interface ContractImportContext {
   /** Dernière visite connue, `null` s'il n'y en a aucune. */
   readonly lastVisitOf: (unit: Unit) => IsoDate | null;
   readonly importedOn: IsoDate;
+  readonly comparison?: ComparisonContext;
 }
 
 export interface PlannedContract {
@@ -56,8 +68,11 @@ export interface PlannedContract {
 export interface ContractImportPlan {
   /** Contrats à créer. */
   readonly contracts: readonly PlannedContract[];
-  /** Déjà enregistrés, laissés tels quels (R6). */
+  /** Contrats du fichier déjà enregistrés, changés ou non. */
   readonly keptContractCount: number;
+  /** Ceux-là, avec leurs nouvelles valeurs (spec 018). */
+  readonly updatedContracts: readonly Contract[];
+  readonly comparison: ComparisonResult;
   readonly untypedContractCount: number;
   readonly pastEndContractCount: number;
   /** Vide = exécutable. Sinon rien ne doit être écrit. */
@@ -121,6 +136,8 @@ export function buildContractImportPlan(
     return {
       contracts: [],
       keptContractCount: 0,
+      updatedContracts: [],
+      comparison: NOTHING_COMPARED,
       untypedContractCount: 0,
       pastEndContractCount: 0,
       issues: fileIssues,
@@ -132,36 +149,74 @@ export function buildContractImportPlan(
   const { drafts, issues, ignoredRowCount } = readDrafts(table, mapping, finder);
   const notices: ImportIssue[] = [];
 
+  const comparison = new ImportComparison(context.comparison ?? NO_COMPARISON);
+  const unitById = new Map(context.units.map((unit) => [unit.id, unit]));
+  const nameOf = (unitId: Id) => {
+    const unit = unitById.get(unitId);
+    return unit === undefined ? "appareil retiré du parc" : finder.labelOf(unit);
+  };
   const knownByReference = new Map<string, Contract>();
-  const coverages = new Map<Id, Coverage[]>();
   for (const contract of context.contracts) {
     const key = normalizeSearchText(contract.reference);
     if (!knownByReference.has(key)) {
       knownByReference.set(key, contract);
     }
-    cover(coverages, contract.unitIds, contract);
+  }
+  // Les contrats enregistrés d'abord : leur nouvelle période dit ce qui reste
+  // libre pour les nouveaux.
+  const knownContractIds = new Set<Id>();
+  const updatedById = new Map<Id, Contract>();
+  for (const [key, draft] of drafts) {
+    const known = knownByReference.get(key);
+    if (known === undefined) {
+      continue;
+    }
+    knownContractIds.add(known.id);
+    if (!draft.broken) {
+      const changes = comparedContract(known, draft, context.importedOn, nameOf, comparison);
+      if (Object.keys(changes).length > 0) {
+        updatedById.set(known.id, { ...known, ...changes });
+      }
+    }
+  }
+  const coverages = new Map<Id, Coverage[]>();
+  for (const contract of context.contracts) {
+    if (!updatedById.has(contract.id)) {
+      cover(coverages, contract.unitIds, contract);
+    }
+  }
+  const conflictsOf = (units: readonly Unit[], period: CoveragePeriod): readonly string[] =>
+    units.flatMap((unit) => {
+      const other = coverages.get(unit.id)?.find((coverage) => periodsOverlap(coverage, period));
+      return other === undefined
+        ? []
+        : [`${finder.labelOf(unit)} est déjà couvert par le contrat « ${other.reference} »`];
+    });
+  for (const updated of updatedById.values()) {
+    const { reference } = updated;
+    const isOver = updated.endsOn !== null && isBefore(updated.endsOn, context.importedOn);
+    const problems = [
+      ...(updated.endsOn !== null && isBefore(updated.endsOn, updated.startsOn)
+        ? [`Le contrat « ${reference} » finirait avant d'avoir commencé`]
+        : !isOver && !hasLegalDuration(updated)
+          ? [`Le contrat « ${reference} » durerait moins d'un an, le minimum légal`]
+          : []),
+      ...conflictsOf(
+        updated.unitIds.flatMap((unitId) => unitById.get(unitId) ?? []),
+        updated,
+      ).map((conflict) => `Contrat « ${reference} » : ${conflict} sur cette période`),
+    ];
+    issues.push(...problems.map((message) => ({ lineNumber: null, message })));
+    cover(coverages, updated.unitIds, updated);
   }
 
   const contracts: PlannedContract[] = [];
-  let keptContractCount = 0;
   let untypedContractCount = 0;
   let pastEndContractCount = 0;
 
   for (const [key, draft] of drafts) {
     const { reference, lineNumber } = draft;
-    const known = knownByReference.get(key);
-    if (known !== undefined) {
-      keptContractCount += 1;
-      const differences = differencesWith(known, draft);
-      if (differences.length > 0) {
-        notices.push({
-          lineNumber,
-          message: `Le contrat « ${known.reference} » est déjà enregistré avec d'autres valeurs (${differences.join(", ")}) : il est gardé tel quel`,
-        });
-      }
-      continue;
-    }
-    if (draft.broken) {
+    if (knownByReference.has(key) || draft.broken) {
       continue;
     }
     const { startsOn } = draft;
@@ -202,12 +257,7 @@ export function buildContractImportPlan(
     }
 
     const units = [...draft.units.values()];
-    const conflicts = units.flatMap((unit) => {
-      const other = coverages.get(unit.id)?.find((coverage) => periodsOverlap(coverage, period));
-      return other === undefined
-        ? []
-        : [`${finder.labelOf(unit)} est déjà couvert par le contrat « ${other.reference} »`];
-    });
+    const conflicts = conflictsOf(units, period);
     if (conflicts.length > 0) {
       issues.push(
         ...conflicts.map((conflict) => ({
@@ -247,6 +297,13 @@ export function buildContractImportPlan(
       message: `${ignoredRowCount} ligne(s) sans contrat, ignorée(s)`,
     });
   }
+  comparison.noteMissing(
+    "contracts",
+    context.contracts,
+    knownContractIds,
+    (contract) => contract.reference,
+  );
+  issues.push(...comparison.openQuestions());
   // Tant que le fichier a des erreurs, le bilan du parc serait faux.
   if (issues.length === 0) {
     notices.push(...parkNotices(contracts, coverages, context, finder));
@@ -254,7 +311,9 @@ export function buildContractImportPlan(
 
   return {
     contracts,
-    keptContractCount,
+    keptContractCount: knownContractIds.size,
+    updatedContracts: [...updatedById.values()],
+    comparison: comparison.result(),
     untypedContractCount,
     pastEndContractCount,
     issues,
@@ -405,21 +464,45 @@ function completed<Value extends string>(
   return known ?? read;
 }
 
-/** Ce que le fichier dit autrement d'un contrat enregistré (R6). */
-function differencesWith(known: Contract, draft: ContractDraft): readonly string[] {
-  const covered = new Set(known.unitIds);
-  const sameUnits =
-    draft.units.size === 0 ||
-    (draft.units.size === covered.size && [...draft.units.keys()].every((id) => covered.has(id)));
-  return [
-    ...(draft.startsOn === null || draft.startsOn === known.startsOn ? [] : ["date de début"]),
-    // Un contrat reconduit n'a plus de terme chez nous : ce n'est pas un écart.
-    ...(draft.endsOn === null || known.endsOn === null || draft.endsOn === known.endsOn
-      ? []
-      : ["date de fin"]),
-    ...(draft.type === null || draft.type === known.type ? [] : ["type"]),
-    ...(sameUnits ? [] : ["appareils"]),
-  ];
+/** Ce qui change sur un contrat déjà enregistré (spec 018). */
+function comparedContract(
+  known: Contract,
+  draft: ContractDraft,
+  importedOn: IsoDate,
+  nameOf: (unitId: Id) => string,
+  comparison: ImportComparison,
+): Partial<Contract> {
+  const about = { subject: `Contrat ${known.reference}`, lineNumber: draft.lineNumber };
+  const { startsOn, endsOn, type } = draft;
+  // Un contrat reconduit n'a plus de terme chez nous : ce n'est pas un écart.
+  const isRenewed = endsOn !== null && known.endsOn === null && isBefore(endsOn, importedOn);
+  return {
+    ...comparison.resolve<Contract>(
+      known,
+      type === null ? [] : [{ type }],
+      { ...about, field: "contractType" },
+      (shown) => shown.type ?? null,
+    ),
+    ...comparison.resolve<Contract>(
+      known,
+      startsOn === null ? [] : [{ startsOn }],
+      { ...about, field: "startsOn" },
+      (shown) => shown.startsOn ?? null,
+    ),
+    ...comparison.resolve<Contract>(
+      known,
+      endsOn === null || isRenewed ? [] : [{ endsOn }],
+      { ...about, field: "endsOn" },
+      (shown) => shown.endsOn ?? null,
+    ),
+    ...comparison.resolve<Contract>(
+      known,
+      draft.units.size === 0 ? [] : [{ unitIds: [...draft.units.keys()] }],
+      // Couvrir un appareil crée des visites : on ne le décide pas seul (R2.4).
+      { ...about, field: "coveredUnits", alwaysAsk: true },
+      ({ unitIds = [] }) => (unitIds.length === 0 ? null : unitIds.map(nameOf).join(", ")),
+    ),
+  };
 }
 
 function cover(

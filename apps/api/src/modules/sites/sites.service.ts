@@ -16,6 +16,7 @@ import {
 } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
+import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { SiteRepository } from "./site.repository.js";
 
@@ -42,6 +43,7 @@ export class SitesService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(ImportJournalService) private readonly journal: ImportJournalService,
   ) {}
 
   /**
@@ -134,6 +136,7 @@ export class SitesService {
     if (!(await this.sites.deleteById(tenantId, id))) {
       throw new NotFoundException(`Site ${id} introuvable`);
     }
+    await this.journal.forget(tenantId, id);
   }
 
   /**

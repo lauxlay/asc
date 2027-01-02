@@ -1,12 +1,13 @@
+import { conflictingUnitIds } from "../contracts/contract-rules.js";
 import type { Contact, Contract, Customer, Id, Site, Unit, WorkOrder } from "../entities.js";
 import { isTerminalStatus } from "../work-orders/status-transitions.js";
 import {
-  type CreatedRecord,
   type FingerprintOf,
   type ImportRun,
+  type ImprintedRecord,
   isUntouchedVisit,
   matchesImprint,
-  type PreviousSite,
+  type UpdatedRecord,
 } from "./import-run.js";
 
 /** Annulation d'un import (spec 017, R2 et R3). */
@@ -37,7 +38,12 @@ export interface ImportCancellation {
   /** Fiches remises comme avant (R2.2). */
   readonly restored: {
     readonly customers: readonly Customer[];
+    readonly contacts: readonly Contact[];
     readonly sites: readonly Site[];
+    readonly units: readonly Unit[];
+    readonly contracts: readonly Contract[];
+    /** Visites recalées par l'import, à leur date d'avant (spec 018, R6). */
+    readonly visits: readonly WorkOrder[];
   };
 }
 
@@ -85,9 +91,10 @@ export function planImportCancellation(
 
   /** Fiches de l'import encore là ; celles supprimées à la main n'empêchent rien (R2.3). */
   const stillThere = <Item extends { readonly id: Id }>(
-    records: readonly CreatedRecord[],
+    records: readonly ImprintedRecord[],
     items: readonly Item[],
     labelOf: (item: Item) => string,
+    isAlreadyRestored: (item: Item) => boolean = () => false,
   ): ReadonlyMap<Id, Item> => {
     const imprintById = new Map(records.map(({ id, imprint }) => [id, imprint]));
     const found = new Map<Id, Item>();
@@ -97,7 +104,7 @@ export function planImportCancellation(
         continue;
       }
       found.set(item.id, item);
-      if (!matchesImprint(item, imprint, fingerprintOf)) {
+      if (!matchesImprint(item, imprint, fingerprintOf) && !isAlreadyRestored(item)) {
         block(item.id, `Modifié depuis : ${labelOf(item)}`);
       }
     }
@@ -109,8 +116,33 @@ export function planImportCancellation(
   const sites = stillThere(created.sites, park.sites, label.site);
   const units = stillThere(created.units, park.units, label.unit);
   const contracts = stillThere(created.contracts, park.contracts, label.contract);
-  const completedCustomers = stillThere(updated.customers, park.customers, label.customer);
-  const completedSites = stillThere(updated.sites, park.sites, label.site);
+
+  /** Fiches mises à jour, telles qu'elles étaient avant (R2.2). */
+  const restoredOf = <Item extends { readonly id: Id }>(
+    records: readonly UpdatedRecord<Item>[],
+    items: readonly Item[],
+    labelOf: (item: Item) => string,
+  ): ReadonlyMap<Id, Item> => {
+    const previousById = new Map(records.map(({ id, previous }) => [id, previous]));
+    // Déjà remise comme avant : à la main, ou par une annulation interrompue
+    // qu'on reprend.
+    const found = stillThere(records, items, labelOf, (item) =>
+      Object.entries(restored(item, previousById.get(item.id) ?? {})).every(([field, value]) =>
+        matchesImprint(item, { [field]: fingerprintOf(value) }, fingerprintOf),
+      ),
+    );
+    return new Map(
+      records.flatMap(({ id, previous }) => {
+        const current = found.get(id);
+        return current === undefined ? [] : [[id, restored(current, previous)] as const];
+      }),
+    );
+  };
+  const restoredCustomers = restoredOf(updated.customers, park.customers, label.customer);
+  const restoredContacts = restoredOf(updated.contacts, park.contacts, label.contact);
+  const restoredSites = restoredOf(updated.sites, park.sites, label.site);
+  const restoredUnits = restoredOf(updated.units, park.units, label.unit);
+  const restoredContracts = restoredOf(updated.contracts, park.contracts, label.contract);
 
   const generatedVisitIds = new Set(created.visitIds);
   const visits = new Map<Id, WorkOrder>();
@@ -122,17 +154,6 @@ export function planImportCancellation(
       }
     }
   }
-
-  const restoredCustomers = updated.customers.flatMap(({ id, previous }) => {
-    const current = completedCustomers.get(id);
-    return current === undefined ? [] : [{ ...current, originRefs: previous.originRefs }];
-  });
-  const restoredSites = new Map(
-    updated.sites.flatMap(({ id, previous }) => {
-      const current = completedSites.get(id);
-      return current === undefined ? [] : [[id, restoredSite(current, previous)] as const];
-    }),
-  );
 
   // Ce qui resterait après l'annulation, et qui pointerait dans le vide (R3.3).
   const dependsOn = (id: Id, text: string): void => block(id, `Ajouté depuis : ${text}`);
@@ -162,21 +183,31 @@ export function planImportCancellation(
       dependsOn(unit.id, label.unit(unit));
     }
   }
-  const stillCovered = new Set<Id>();
-  for (const contract of park.contracts) {
-    if (contracts.has(contract.id)) {
-      continue;
-    }
-    for (const unitId of contract.unitIds) {
-      stillCovered.add(unitId);
-    }
+  const remaining = park.contracts.flatMap((contract) =>
+    contracts.has(contract.id) ? [] : [restoredContracts.get(contract.id) ?? contract],
+  );
+  const stillCovered = new Set(remaining.flatMap((contract) => contract.unitIds));
+  for (const contract of remaining) {
     if (contract.unitIds.some((unitId) => units.has(unitId))) {
       dependsOn(contract.id, label.contract(contract));
+    }
+    // Remis comme avant, un contrat peut reprendre la place d'un plus récent.
+    const before = restoredContracts.get(contract.id);
+    if (before !== undefined) {
+      for (const other of remaining) {
+        if (other.id !== before.id && conflictingUnitIds(before, [other]).length > 0) {
+          dependsOn(
+            other.id,
+            `${label.contract(other)}, sur la période d'avant de « ${before.reference} »`,
+          );
+        }
+      }
     }
   }
 
   const uncovered = new Set(
-    [...contracts.values()]
+    park.contracts
+      .filter((contract) => contracts.has(contract.id) || restoredContracts.has(contract.id))
       .flatMap((contract) => contract.unitIds)
       .filter((unitId) => !stillCovered.has(unitId) && unitById.has(unitId)),
   );
@@ -210,17 +241,40 @@ export function planImportCancellation(
       contractIds: [...contracts.keys()],
       visitIds: [...visits.keys()],
     },
-    restored: { customers: restoredCustomers, sites: [...restoredSites.values()] },
+    restored: {
+      customers: [...restoredCustomers.values()],
+      contacts: [...restoredContacts.values()],
+      sites: [...restoredSites.values()],
+      units: [...restoredUnits.values()],
+      contracts: [...restoredContracts.values()],
+      visits: restoredVisits(run, park.workOrders, visits),
+    },
   };
 }
 
-function restoredSite(current: Site, previous: PreviousSite): Site {
+function restored<Item extends object>(current: Item, previous: object): Item {
   return {
     ...current,
-    customerId: previous.customerId === undefined ? current.customerId : previous.customerId,
-    accessInfo: previous.accessInfo === undefined ? current.accessInfo : previous.accessInfo,
-    originRefs: previous.originRefs ?? current.originRefs,
+    ...Object.fromEntries(Object.entries(previous).filter(([, value]) => value !== undefined)),
   };
+}
+
+/** Une visite touchée ou recalée depuis garde sa date : elle ne bloque rien. */
+function restoredVisits(
+  { changes }: ImportRun,
+  workOrders: readonly WorkOrder[],
+  removed: ReadonlyMap<Id, WorkOrder>,
+): readonly WorkOrder[] {
+  const moveById = new Map(changes.movedVisits.map((move) => [move.id, move]));
+  return workOrders.flatMap((workOrder) => {
+    const move = moveById.get(workOrder.id);
+    return move !== undefined &&
+      workOrder.dueOn === move.to &&
+      isUntouchedVisit(workOrder) &&
+      !removed.has(workOrder.id)
+      ? [{ ...workOrder, dueOn: move.from }]
+      : [];
+  });
 }
 
 /** Fiche → import suivant qui l'a créée ou complétée. */
@@ -237,8 +291,7 @@ function indexLaterRuns(laterRuns: readonly ImportRun[]): ReadonlyMap<Id, Import
       ...created.sites,
       ...created.units,
       ...created.contracts,
-      ...updated.customers,
-      ...updated.sites,
+      ...Object.values(updated).flat(),
     ]) {
       index.set(id, run);
     }

@@ -23,7 +23,7 @@ Le risque propre à ce lot est de **supprimer du travail** : une visite planifi�
 | `updated` | Pour chaque client ou immeuble complété : les champs changés, leur valeur d'avant, l'empreinte de la nouvelle |
 | `cancelledAt`, `cancelledBy` | `null` tant que l'import n'est pas annulé |
 
-**Une empreinte, pas une copie.** Le journal doit savoir si une fiche a changé, pas ce qu'elle contient. Y recopier les téléphones et les codes d'accès les garderait après leur suppression de la fiche.
+**Une empreinte, pas une copie.** Le journal doit savoir si une fiche a changé, pas ce qu'elle contient. Y recopier les téléphones et les codes d'accès les garderait après leur suppression de la fiche. La [spec 018](018-reimport-comparaison.md) ajoute une exception bornée : la valeur d'avant des champs mis à jour.
 
 ## Règles métier
 

@@ -1,4 +1,4 @@
-import { type ImportRun, importCountsOf, NO_IMPORT_CHANGES } from "@asc/domain";
+import { type ImportRun, importCountsOf, isoDate, NO_IMPORT_CHANGES } from "@asc/domain";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ImportRunRepository } from "./import-run.repository.js";
 
@@ -19,10 +19,20 @@ const CHANGES: ImportRun["changes"] = {
     visitIds: ["visit-1"],
   },
   updated: {
+    ...NO_IMPORT_CHANGES.updated,
+    units: [
+      {
+        id: "unit-2",
+        imprint: { lastVisitBeforeTakeoverOn: "jkl" },
+        previous: { lastVisitBeforeTakeoverOn: isoDate("2026-11-20") },
+      },
+    ],
     customers: [{ id: "customer-1", imprint: { originRefs: "def" }, previous: { originRefs: [] } }],
     // `customerId` absent : l'import ne l'a pas changé, et cela doit survivre.
     sites: [{ id: "site-1", imprint: { accessInfo: "ghi" }, previous: { accessInfo: null } }],
   },
+  movedVisits: [{ id: "visit-2", from: isoDate("2027-01-10"), to: isoDate("2027-02-01") }],
+  kept: [{ id: "unit-3", imprint: { reference: "mno" } }],
 };
 
 function makeRun(overrides: Partial<ImportRun> = {}): ImportRun {

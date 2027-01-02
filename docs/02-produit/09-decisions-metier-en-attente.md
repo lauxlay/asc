@@ -240,7 +240,7 @@ Le code postal n'est **pas** contraint à cinq chiffres. Une reprise de parc exi
 
 ### C3 — Réimport : erreur ou mise à jour ?
 
-Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu dans la seconde moitié du lot L1.18. En attendant, un import qui n'a pas servi s'annule, et le fichier corrigé se redépose ([spec 017](../specs/017-journal-annulation-imports.md)).
+**Mise à jour, avec accord en cas de conflit** ([spec 018](../specs/018-reimport-comparaison.md), lot L1.18). Une valeur changée dans le fichier et pas chez nous est mise à jour, et montrée avant de confirmer. Une valeur changée des deux côtés se tranche à l'écran. Rien n'est supprimé. L'ancienne règle, une erreur ligne par ligne, n'existe plus.
 
 Le rattachement au client est réglé par la [spec 015](../specs/015-reprise-clients-contacts.md) : même référence ou même nom, c'est lui ; nom proche, le logiciel demande et attend. Le type manquant se choisit une fois par import.
 

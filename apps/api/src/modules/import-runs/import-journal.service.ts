@@ -5,19 +5,23 @@ import {
   MAX_CANCELLATION_BLOCKERS,
 } from "@asc/contracts";
 import {
-  type Customer,
+  type ComparisonContext,
   changesNothing,
+  type DifferenceChoices,
+  forgetRecord,
   type Id,
   type ImportCancellation,
   type ImportCounts,
   type ImportKind,
   type ImportRun,
+  type ImprintedRecord,
+  importBaselineOf,
   importChangesOf,
   importCountsOf,
+  type MovedVisit,
   NO_IMPORT_CHANGES,
   planImportCancellation,
   type SavedRecords,
-  type Site,
 } from "@asc/domain";
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import {
@@ -66,18 +70,31 @@ export class ImportJournalService {
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
   ) {}
 
+  /** Ce que l'ancien logiciel disait, pour comparer un fichier redéposé (spec 018). */
+  async comparisonContext(tenantId: Id, choices: DifferenceChoices): Promise<ComparisonContext> {
+    return {
+      baseline: importBaselineOf(await this.runs.findAll(tenantId)),
+      choices,
+      fingerprintOf,
+    };
+  }
+
   /**
    * Note un import, **avant** l'écriture des fiches (R1.3) : une panne entre les
    * deux laisse un import annulable, jamais des fiches sans trace.
+   *
+   * `before` : les fiches d'avant, pour distinguer créer de mettre à jour.
+   * `kept` : les valeurs du fichier que l'utilisateur a refusées.
    *
    * @returns `null` si l'import ne change rien (R1.2)
    */
   async record(
     { tenantId, userId, kind, fileName }: ImportOrigin,
     saved: SavedRecords,
-    before: { readonly customers: readonly Customer[]; readonly sites: readonly Site[] },
+    before: SavedRecords,
+    kept: readonly ImprintedRecord[],
   ): Promise<ImportRun | null> {
-    const changes = importChangesOf(saved, before, fingerprintOf);
+    const changes = importChangesOf(saved, before, kept, fingerprintOf);
     if (changesNothing(changes)) {
       return null;
     }
@@ -97,9 +114,33 @@ export class ImportJournalService {
     return run;
   }
 
-  /** Les visites naissent après les contrats : elles complètent leur import. */
-  async addVisits(run: ImportRun, visitIds: readonly Id[]): Promise<void> {
-    const changes = { ...run.changes, created: { ...run.changes.created, visitIds } };
+  /** Une fiche supprimée ne laisse aucune de ses valeurs au journal (spec 018, R6). */
+  async forget(tenantId: Id, recordId: Id): Promise<void> {
+    for (const run of await this.runs.findAll(tenantId)) {
+      if (
+        Object.values(run.changes.updated).some((list) => list.some(({ id }) => id === recordId))
+      ) {
+        await this.runs.save(forgetRecord(run, recordId));
+      }
+    }
+  }
+
+  /** Les visites suivent les fiches : elles complètent leur import. */
+  async addVisits(
+    run: ImportRun,
+    {
+      visitIds = [],
+      movedVisits = [],
+    }: { readonly visitIds?: readonly Id[]; readonly movedVisits?: readonly MovedVisit[] },
+  ): Promise<void> {
+    if (visitIds.length + movedVisits.length === 0) {
+      return;
+    }
+    const changes = {
+      ...run.changes,
+      created: { ...run.changes.created, visitIds },
+      movedVisits,
+    };
     await this.runs.save({ ...run, changes, counts: importCountsOf(changes) });
   }
 
@@ -114,17 +155,17 @@ export class ImportJournalService {
 
   /** Ce que l'annulation ferait, sans rien écrire (R4). */
   async previewCancellation(tenantId: Id, id: Id): Promise<ImportCancellationResponse> {
-    const [{ cancellation }, nameOf] = await Promise.all([
+    const [{ run, cancellation }, nameOf] = await Promise.all([
       this.#plan(tenantId, id),
       this.#userNames(tenantId),
     ]);
     const { blockingRuns, blockers } = cancellation;
     return {
       canCancel: isPossible(cancellation),
-      blockingRuns: blockingRuns.map((run) => responseOf(run, nameOf)),
+      blockingRuns: blockingRuns.map((blocking) => responseOf(blocking, nameOf)),
       blockers: blockers.slice(0, MAX_CANCELLATION_BLOCKERS),
       blockerCount: blockers.length,
-      counts: countsOf(cancellation),
+      counts: countsOf(cancellation, run),
     };
   }
 
@@ -141,9 +182,13 @@ export class ImportJournalService {
     // panne en route laisse l'import annulable, et recommencer finit le travail.
     const { removed, restored } = cancellation;
     await this.workOrders.deleteMany(tenantId, removed.visitIds);
+    await this.workOrders.saveMany(restored.visits);
     await this.contracts.deleteMany(tenantId, removed.contractIds);
+    await this.contracts.saveMany(restored.contracts);
     await this.contacts.deleteMany(tenantId, removed.contactIds);
+    await this.contacts.saveMany(restored.contacts);
     await this.units.deleteMany(tenantId, removed.unitIds);
+    await this.units.saveMany(restored.units);
     await this.sites.deleteMany(tenantId, removed.siteIds);
     await this.sites.saveMany(restored.sites);
     await this.customers.deleteMany(tenantId, removed.customerIds);
@@ -211,7 +256,7 @@ function isPossible({ blockingRuns, blockers }: ImportCancellation): boolean {
   return blockingRuns.length === 0 && blockers.length === 0;
 }
 
-function countsOf({ removed, restored }: ImportCancellation): ImportCounts {
+function countsOf({ removed, restored }: ImportCancellation, run: ImportRun): ImportCounts {
   return {
     customers: removed.customerIds.length,
     contacts: removed.contactIds.length,
@@ -219,7 +264,13 @@ function countsOf({ removed, restored }: ImportCancellation): ImportCounts {
     units: removed.unitIds.length,
     contracts: removed.contractIds.length,
     visits: removed.visitIds.length,
-    updated: restored.customers.length + restored.sites.length,
+    updated:
+      restored.customers.length +
+      restored.contacts.length +
+      restored.sites.length +
+      restored.units.length +
+      restored.contracts.length,
+    kept: run.changes.kept.length,
   };
 }
 

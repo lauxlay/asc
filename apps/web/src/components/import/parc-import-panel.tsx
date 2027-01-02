@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { analyzeImport, commitImport } from "@/lib/api-client";
 import { formatDate } from "@/lib/dates";
 import { ColumnMappingCard } from "./column-mapping-card";
+import { ComparisonCard, confirmLabelOf } from "./comparison-card";
 import { CustomerQuestionsCard } from "./customer-questions-card";
 import { ImportFileField } from "./import-file-field";
 import { ImportMessages } from "./import-messages";
@@ -82,6 +83,8 @@ export function ParcImportPanel({ token }: { token: string }): React.JSX.Element
                 ` ${result.createdCustomerCount} client(s) créé(s).`}
               {result.createdContactCount > 0 &&
                 ` ${result.createdContactCount} gardien(s) ajouté(s).`}
+              {result.updatedRecordCount > 0 &&
+                ` ${result.updatedRecordCount} fiche(s) mise(s) à jour.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -106,13 +109,19 @@ export function ParcImportPanel({ token }: { token: string }): React.JSX.Element
             answers={flow.answers}
             onChange={flow.changeAnswers}
           />
+          <ComparisonCard
+            comparison={analysis.comparison}
+            choices={flow.differenceChoices}
+            onChange={flow.changeDifferenceChoices}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Ce qui serait importé</CardTitle>
               <CardDescription data-testid="import-summary">
                 {analysis.rowCount} ligne(s) lue(s) · {analysis.createdSiteCount} immeuble(s)
                 créé(s) · {analysis.reusedSiteCount} immeuble(s) réutilisé(s) · {analysis.unitCount}{" "}
-                appareil(s)
+                appareil(s) à créer
+                {analysis.reusedUnitCount > 0 && ` · ${analysis.reusedUnitCount} déjà au parc`}
                 {analysis.createdCustomerCount > 0 &&
                   ` · ${analysis.createdCustomerCount} client(s) créé(s)`}
                 {analysis.createdContactCount > 0 &&
@@ -123,7 +132,7 @@ export function ParcImportPanel({ token }: { token: string }): React.JSX.Element
               {analysis.preview.length > 0 && <ParcPreview rows={analysis.preview} />}
               <ImportMessages issues={analysis.issues} notices={analysis.notices} />
               <Button type="button" disabled={!flow.canCommit} onClick={flow.commit}>
-                {flow.isCommitting ? "Import…" : `Importer ${analysis.unitCount} appareil(s)`}
+                {flow.isCommitting ? "Import…" : commitLabelOf(analysis)}
               </Button>
             </CardContent>
           </Card>
@@ -131,6 +140,12 @@ export function ParcImportPanel({ token }: { token: string }): React.JSX.Element
       )}
     </div>
   );
+}
+
+function commitLabelOf({ unitCount, reusedUnitCount, comparison }: AnalyzeImportResponse): string {
+  return unitCount === 0 && reusedUnitCount > 0
+    ? confirmLabelOf(comparison)
+    : `Importer ${unitCount} appareil(s)`;
 }
 
 function ParcPreview({ rows }: { rows: AnalyzeImportResponse["preview"] }): React.JSX.Element {

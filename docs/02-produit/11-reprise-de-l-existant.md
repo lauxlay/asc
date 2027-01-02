@@ -53,7 +53,7 @@ Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemp
 2. **Simuler** : rien n'est écrit, toutes les erreurs et tous les doublons sont listés.
 3. **Essayer** sur quelques immeubles, avec la personne qui fait le planning.
 4. **Reprendre tout**, dans un espace d'essai.
-5. **Tourner en double** : l'ancien outil reste la référence. On réimporte sans créer de doublon.
+5. **Tourner en double** : l'ancien outil reste la référence. On réimporte sans créer de doublon (**fait**, L1.18) : les changements s'appliquent, un conflit se tranche à l'écran, les fiches absentes sont listées.
 6. **Comparer** : nombre d'immeubles, d'appareils, de contrats et de techniciens, immeubles sans position, puis chaque échéance. Tout écart est expliqué ou corrigé.
 7. **Basculer** à une date choisie. L'ancien outil passe en lecture seule.
 8. **Garder une porte de sortie** : l'import s'annule tant que rien n'a servi (**fait**, L1.18, onglet « Historique »), et tout peut être exporté.

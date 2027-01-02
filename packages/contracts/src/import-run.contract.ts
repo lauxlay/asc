@@ -15,6 +15,7 @@ export const importCountsSchema = z.object({
   contracts: count,
   visits: count,
   updated: count,
+  kept: count,
 }) satisfies z.ZodType<ImportCounts>;
 
 export const importRunResponseSchema = z.object({
@@ -43,7 +44,7 @@ export const importCancellationResponseSchema = z.object({
   blockingRuns: z.array(importRunResponseSchema),
   blockers: z.array(z.string()).max(MAX_CANCELLATION_BLOCKERS),
   blockerCount: count,
-  /** Fiches qui seraient supprimées ; `updated` = remises comme avant. */
+  /** Fiches qui seraient supprimées ; `updated` = remises comme avant, `kept` = choix oubliés. */
   counts: importCountsSchema,
 });
 

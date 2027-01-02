@@ -1,3 +1,4 @@
+import type { IsoDate } from "../date/iso-date.js";
 import type { Contact, Contract, Customer, Id, Site, Unit, WorkOrder } from "../entities.js";
 
 /**
@@ -22,41 +23,51 @@ export type Imprint = Readonly<Record<string, string>>;
 /** Calcule l'empreinte d'une valeur ; fournie par l'appelant. */
 export type FingerprintOf = (value: unknown) => string;
 
-export interface CreatedRecord {
+export interface ImprintedRecord {
   readonly id: Id;
   readonly imprint: Imprint;
 }
 
-/** Fiche déjà là, que l'import a complétée. `imprint` ne porte que les champs changés. */
-export interface UpdatedRecord<Previous> extends CreatedRecord {
-  readonly previous: Previous;
+/**
+ * Valeurs d'avant des seuls champs changés (spec 018, R6) ; un champ absent n'a
+ * pas été touché.
+ */
+export type Previous<Item> = {
+  readonly [Field in Exclude<keyof Item, "id" | "tenantId">]?: Item[Field] | undefined;
+};
+
+/** Fiche déjà là, que l'import a changée. `imprint` ne porte que les champs changés. */
+export interface UpdatedRecord<Item> extends ImprintedRecord {
+  readonly previous: Previous<Item>;
 }
 
-export interface PreviousCustomer {
-  readonly originRefs: readonly string[];
-}
-
-/** Champ absent = l'import ne l'a pas changé. */
-export interface PreviousSite {
-  readonly customerId?: Id | null | undefined;
-  readonly accessInfo?: string | null | undefined;
-  readonly originRefs?: readonly string[] | undefined;
+/** Visite recalée après une nouvelle dernière visite (spec 018, R5.1). */
+export interface MovedVisit {
+  readonly id: Id;
+  readonly from: IsoDate;
+  readonly to: IsoDate;
 }
 
 export interface ImportChanges {
   readonly created: {
-    readonly customers: readonly CreatedRecord[];
-    readonly contacts: readonly CreatedRecord[];
-    readonly sites: readonly CreatedRecord[];
-    readonly units: readonly CreatedRecord[];
-    readonly contracts: readonly CreatedRecord[];
+    readonly customers: readonly ImprintedRecord[];
+    readonly contacts: readonly ImprintedRecord[];
+    readonly sites: readonly ImprintedRecord[];
+    readonly units: readonly ImprintedRecord[];
+    readonly contracts: readonly ImprintedRecord[];
     /** Visites générées : on juge si elles ont servi, pas leurs champs (R3.2). */
     readonly visitIds: readonly Id[];
   };
   readonly updated: {
-    readonly customers: readonly UpdatedRecord<PreviousCustomer>[];
-    readonly sites: readonly UpdatedRecord<PreviousSite>[];
+    readonly customers: readonly UpdatedRecord<Customer>[];
+    readonly contacts: readonly UpdatedRecord<Contact>[];
+    readonly sites: readonly UpdatedRecord<Site>[];
+    readonly units: readonly UpdatedRecord<Unit>[];
+    readonly contracts: readonly UpdatedRecord<Contract>[];
   };
+  readonly movedVisits: readonly MovedVisit[];
+  /** Valeurs du fichier refusées : la question ne sera pas reposée (spec 018, R3.4). */
+  readonly kept: readonly ImprintedRecord[];
 }
 
 export interface ImportCounts {
@@ -66,8 +77,10 @@ export interface ImportCounts {
   readonly units: number;
   readonly contracts: number;
   readonly visits: number;
-  /** Fiches déjà là et complétées. */
+  /** Fiches déjà là et mises à jour. */
   readonly updated: number;
+  /** Fiches où une valeur du fichier a été refusée. */
+  readonly kept: number;
 }
 
 export interface ImportRun {
@@ -87,7 +100,9 @@ export interface ImportRun {
 
 export const NO_IMPORT_CHANGES: ImportChanges = {
   created: { customers: [], contacts: [], sites: [], units: [], contracts: [], visitIds: [] },
-  updated: { customers: [], sites: [] },
+  updated: { customers: [], contacts: [], sites: [], units: [], contracts: [] },
+  movedVisits: [],
+  kept: [],
 };
 
 /** Fiches écrites par un import, nouvelles et complétées mêlées. */
@@ -99,57 +114,40 @@ export interface SavedRecords {
   readonly contracts?: readonly Contract[];
 }
 
-/** Ce qu'un import change, par rapport aux clients et immeubles d'avant (R1). */
+/** Ce qu'un import change, par rapport aux fiches d'avant (R1). */
 export function importChangesOf(
   saved: SavedRecords,
-  before: { readonly customers: readonly Customer[]; readonly sites: readonly Site[] },
+  before: SavedRecords,
+  kept: readonly ImprintedRecord[],
   fingerprintOf: FingerprintOf,
 ): ImportChanges {
-  const createdOf = (records: readonly { readonly id: Id }[] = []): readonly CreatedRecord[] =>
-    records.map((record) => ({ id: record.id, imprint: imprintOf(record, fingerprintOf) }));
-  const customers = split(saved.customers, before.customers);
-  const sites = split(saved.sites, before.sites);
-
+  const customers = split(saved.customers, before.customers, fingerprintOf);
+  const contacts = split(saved.contacts, before.contacts, fingerprintOf);
+  const sites = split(saved.sites, before.sites, fingerprintOf);
+  const units = split(saved.units, before.units, fingerprintOf);
+  const contracts = split(saved.contracts, before.contracts, fingerprintOf);
   return {
     created: {
-      customers: createdOf(customers.created),
-      contacts: createdOf(saved.contacts),
-      sites: createdOf(sites.created),
-      units: createdOf(saved.units),
-      contracts: createdOf(saved.contracts),
+      customers: customers.created,
+      contacts: contacts.created,
+      sites: sites.created,
+      units: units.created,
+      contracts: contracts.created,
       visitIds: [],
     },
     updated: {
-      customers: customers.updated.map(({ known, next }) => ({
-        id: next.id,
-        previous: { originRefs: known.originRefs },
-        imprint: imprintOf({ originRefs: next.originRefs }, fingerprintOf),
-      })),
-      sites: sites.updated.map(({ known, next }) => {
-        const isChanged = (field: keyof PreviousSite) =>
-          fingerprintOf(known[field]) !== fingerprintOf(next[field]);
-        return {
-          id: next.id,
-          previous: {
-            ...(isChanged("customerId") ? { customerId: known.customerId } : {}),
-            ...(isChanged("accessInfo") ? { accessInfo: known.accessInfo } : {}),
-            ...(isChanged("originRefs") ? { originRefs: known.originRefs } : {}),
-          },
-          imprint: imprintOf(
-            {
-              ...(isChanged("customerId") ? { customerId: next.customerId } : {}),
-              ...(isChanged("accessInfo") ? { accessInfo: next.accessInfo } : {}),
-              ...(isChanged("originRefs") ? { originRefs: next.originRefs } : {}),
-            },
-            fingerprintOf,
-          ),
-        };
-      }),
+      customers: customers.updated,
+      contacts: contacts.updated,
+      sites: sites.updated,
+      units: units.updated,
+      contracts: contracts.updated,
     },
+    movedVisits: [],
+    kept,
   };
 }
 
-export function importCountsOf({ created, updated }: ImportChanges): ImportCounts {
+export function importCountsOf({ created, updated, kept }: ImportChanges): ImportCounts {
   return {
     customers: created.customers.length,
     contacts: created.contacts.length,
@@ -157,7 +155,8 @@ export function importCountsOf({ created, updated }: ImportChanges): ImportCount
     units: created.units.length,
     contracts: created.contracts.length,
     visits: created.visitIds.length,
-    updated: updated.customers.length + updated.sites.length,
+    updated: Object.values(updated).flat().length,
+    kept: kept.length,
   };
 }
 
@@ -168,18 +167,57 @@ export function changesNothing(changes: ImportChanges): boolean {
 
 function split<Item extends { readonly id: Id }>(
   saved: readonly Item[] = [],
-  before: readonly Item[],
+  before: readonly Item[] = [],
+  fingerprintOf: FingerprintOf,
 ): {
-  readonly created: readonly Item[];
-  readonly updated: readonly { readonly known: Item; readonly next: Item }[];
+  readonly created: readonly ImprintedRecord[];
+  readonly updated: readonly UpdatedRecord<Item>[];
 } {
   const knownById = new Map(before.map((item) => [item.id, item]));
+  const created: ImprintedRecord[] = [];
+  const updated: UpdatedRecord<Item>[] = [];
+  for (const next of saved) {
+    const imprint = imprintOf(next, fingerprintOf);
+    const known = knownById.get(next.id);
+    if (known === undefined) {
+      created.push({ id: next.id, imprint });
+      continue;
+    }
+    const knownImprint = imprintOf(known, fingerprintOf);
+    const isChanged = ([field]: [string, unknown]) => imprint[field] !== knownImprint[field];
+    const changed = Object.entries(imprint).filter(isChanged);
+    if (changed.length > 0) {
+      updated.push({
+        id: next.id,
+        imprint: Object.fromEntries(changed),
+        previous: Object.fromEntries(
+          Object.entries(known).filter(
+            (entry) => Object.hasOwn(knownImprint, entry[0]) && isChanged(entry),
+          ),
+        ) as Previous<Item>,
+      });
+    }
+  }
+  return { created, updated };
+}
+
+/** Oublie une fiche supprimée : plus aucune de ses valeurs ne reste (spec 018, R6). */
+export function forgetRecord(run: ImportRun, recordId: Id): ImportRun {
+  const without = <Item extends ImprintedRecord>(records: readonly Item[]): readonly Item[] =>
+    records.filter(({ id }) => id !== recordId);
+  const { updated } = run.changes;
   return {
-    created: saved.filter((item) => !knownById.has(item.id)),
-    updated: saved.flatMap((next) => {
-      const known = knownById.get(next.id);
-      return known === undefined ? [] : [{ known, next }];
-    }),
+    ...run,
+    changes: {
+      ...run.changes,
+      updated: {
+        customers: without(updated.customers),
+        contacts: without(updated.contacts),
+        sites: without(updated.sites),
+        units: without(updated.units),
+        contracts: without(updated.contracts),
+      },
+    },
   };
 }
 

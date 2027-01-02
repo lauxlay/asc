@@ -167,6 +167,7 @@ describe("import de parc", () => {
         createdUnitCount: 3,
         createdCustomerCount: 0,
         createdContactCount: 0,
+        updatedRecordCount: 0,
       });
 
       expect((await listSites()).json<{ items: unknown[] }>().items).toHaveLength(2);
@@ -227,9 +228,7 @@ describe("import de parc", () => {
     it("réutilise un immeuble déjà au parc au lieu de le dupliquer", async () => {
       await importCsv(csvOf("Tilleuls;12 rue des Lilas;69003;Lyon;Ascenseur A;"));
 
-      const response = await importCsv(
-        csvOf("Peu importe;12 rue des Lilas;69003;Lyon;Ascenseur B;"),
-      );
+      const response = await importCsv(csvOf("Tilleuls;12 rue des Lilas;69003;Lyon;Ascenseur B;"));
 
       expect(response.json()).toStrictEqual({
         createdSiteCount: 0,
@@ -237,6 +236,7 @@ describe("import de parc", () => {
         createdUnitCount: 1,
         createdCustomerCount: 0,
         createdContactCount: 0,
+        updatedRecordCount: 0,
       });
       expect((await listSites()).json<{ items: unknown[] }>().items).toHaveLength(1);
       expect((await listUnits()).json<{ items: unknown[] }>().items).toHaveLength(2);
@@ -251,7 +251,7 @@ describe("import de parc", () => {
 
       const replay = await importCsv(csv);
 
-      expect(replay.statusCode).toBe(422);
+      expect(replay.json()).toMatchObject({ createdUnitCount: 0, updatedRecordCount: 0 });
       expect((await listUnits()).json<{ items: unknown[] }>().items).toHaveLength(2);
     });
 

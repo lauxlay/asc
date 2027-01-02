@@ -5,6 +5,7 @@ import {
   customerMatchSchema,
   importIssueSchema,
 } from "./customer-matching.contract.js";
+import { differenceChoicesShape, importComparisonSchema } from "./import-comparison.contract.js";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { equipmentTypeSchema } from "./unit.contract.js";
 
@@ -83,6 +84,7 @@ export const analyzeImportRequestSchema = z.object({
   csv: csvSchema,
   mapping: columnMappingSchema.nullable().default(null),
   ...customerAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const analyzeImportResponseSchema = z.object({
@@ -95,12 +97,16 @@ export const analyzeImportResponseSchema = z.object({
   rowCount: z.number().int().nonnegative(),
   createdSiteCount: z.number().int().nonnegative(),
   reusedSiteCount: z.number().int().nonnegative(),
+  /** Appareils à créer. */
   unitCount: z.number().int().nonnegative(),
+  /** Appareils du fichier déjà au parc. */
+  reusedUnitCount: z.number().int().nonnegative(),
   createdCustomerCount: z.number().int().nonnegative(),
   createdContactCount: z.number().int().nonnegative(),
   /** Clients à créer dont le fichier ne dit pas le type (spec 015, R5). */
   untypedCustomerCount: z.number().int().nonnegative(),
   customerMatches: z.array(customerMatchSchema),
+  comparison: importComparisonSchema,
   issues: z.array(importIssueSchema),
   /** À savoir, sans bloquer l'import. */
   notices: z.array(importIssueSchema),
@@ -112,9 +118,12 @@ export const commitImportRequestSchema = z.object({
   fileName: importFileNameSchema,
   mapping: columnMappingSchema,
   ...customerAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const commitImportResponseSchema = z.object({
+  /** Fiches déjà là et mises à jour (spec 018). */
+  updatedRecordCount: z.number().int().nonnegative(),
   createdSiteCount: z.number().int().nonnegative(),
   reusedSiteCount: z.number().int().nonnegative(),
   createdUnitCount: z.number().int().nonnegative(),

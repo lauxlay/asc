@@ -22,7 +22,7 @@ function makeSite(overrides: Partial<Site> = {}): Site {
     id: "site-existant",
     tenantId: "tenant-a",
     customerId: null,
-    name: "Résidence Les Tilleuls",
+    name: "Tilleuls",
     addressLine: "12 rue des Lilas",
     postalCode: "69003",
     city: "Lyon",
@@ -148,12 +148,12 @@ describe("regroupement des immeubles", () => {
     expect(plan.reusedSiteCount).toBe(1);
   });
 
-  it("ne renomme pas un immeuble existant", () => {
+  it("ne renomme pas sans accord un immeuble existant", () => {
     const plan = planOf(`${HEADER}\nNouveau nom;12 rue des Lilas;69003;Lyon;Ascenseur Z;`, [
       makeSite(),
     ]);
 
-    expect(plan.sites[0]?.name).toBe("Résidence Les Tilleuls");
+    expect(plan.sites[0]?.name).toBe("Tilleuls");
   });
 });
 
@@ -256,15 +256,14 @@ describe("doublons", () => {
     expect(plan.units).toHaveLength(2);
   });
 
-  it("refuse un appareil déjà présent dans le parc", () => {
+  it("reconnaît un appareil déjà présent dans le parc (spec 018)", () => {
     const plan = planOf(
       `${HEADER}\nTilleuls;12 rue des Lilas;69003;Lyon;Ascenseur A;`,
       [makeSite()],
       [makeUnit()],
     );
 
-    expect(plan.issues).toHaveLength(1);
-    expect(plan.issues[0]?.message).toContain("existe déjà");
+    expect(plan).toMatchObject({ issues: [], units: [], updatedUnits: [], reusedUnitCount: 1 });
   });
 
   it("compare les repères sans tenir compte de la casse", () => {
@@ -274,7 +273,7 @@ describe("doublons", () => {
       [makeUnit()],
     );
 
-    expect(plan.issues).toHaveLength(1);
+    expect(plan).toMatchObject({ issues: [], units: [], reusedUnitCount: 1 });
   });
 
   it("rend un double import inoffensif", () => {
@@ -298,8 +297,10 @@ describe("doublons", () => {
       ],
     );
 
-    expect(replay.issues).toHaveLength(2);
+    expect(replay.issues).toStrictEqual([]);
     expect(replay.units).toStrictEqual([]);
+    expect(replay.updatedUnits).toStrictEqual([]);
+    expect(replay.sites[0]?.changed).toBe(false);
   });
 
   it("ne considère pas comme doublon un appareil d'un immeuble inconnu du plan", () => {

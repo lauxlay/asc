@@ -145,6 +145,7 @@ describe("reprise des contrats", () => {
       expect(response.json()).toStrictEqual({
         createdContractCount: 1,
         keptContractCount: 0,
+        updatedRecordCount: 0,
         createdVisitCount: dates.length * 2,
       });
 
@@ -243,6 +244,7 @@ describe("reprise des contrats", () => {
       expect(response.json()).toStrictEqual({
         createdContractCount: 0,
         keptContractCount: 1,
+        updatedRecordCount: 0,
         createdVisitCount: 0,
       });
       expect([await list("contracts"), await list("work-orders")]).toStrictEqual(before);

@@ -81,7 +81,7 @@ Deux temps, séparés par une confirmation — **jamais d'import à l'aveugle** 
 ### R5 — Doublons d'appareils
 
 1. Deux lignes du fichier portant le **même repère dans le même immeuble** sont une erreur : le fichier se contredit.
-2. Une ligne dont le couple (immeuble, repère) **existe déjà dans le parc** est une erreur, signalée comme déjà importée. C'est ce qui rend un double import inoffensif au lieu de dupliquer tout le parc.
+2. Une ligne dont le couple (immeuble, repère) **existe déjà dans le parc** est une erreur, signalée comme déjà importée. C'est ce qui rend un double import inoffensif au lieu de dupliquer tout le parc. **Remplacé par la [spec 018](018-reimport-comparaison.md)** : l'appareil est reconnu, et ses valeurs sont comparées.
 3. Le même repère dans **deux immeubles différents** est normal : « Ascenseur A » existe dans chaque bâtiment.
 
 ### R6 — Dates

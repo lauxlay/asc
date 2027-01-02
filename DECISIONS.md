@@ -65,3 +65,11 @@ Les décisions d'architecture restent dans les [ADR](docs/03-application/decisio
 **Raison :** validé par le propriétaire en fusionnant la PR #21, où ces quatre choix étaient posés.
 
 **Note :** [spec 016](docs/specs/016-reprise-contrats-excel.md)
+
+## 2027-01-02 - Annulation d'un import : trois règles
+
+**Décision :** une seule fiche modifiée bloque toute l'annulation ; aucune limite de durée ; les numéros d'OT des visites supprimées ne sont pas réutilisés.
+
+**Raison :** validé par le propriétaire en fusionnant la PR #22, où ces trois choix étaient posés.
+
+**Note :** [spec 017](docs/specs/017-journal-annulation-imports.md)

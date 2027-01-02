@@ -4,6 +4,7 @@ import type { Customer, Id } from "@asc/domain";
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { CONTACT_REPOSITORY, CUSTOMER_REPOSITORY, SITE_REPOSITORY } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
+import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { CustomerRepository } from "./customer.repository.js";
 
@@ -22,6 +23,7 @@ export class CustomersService {
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(ImportJournalService) private readonly journal: ImportJournalService,
   ) {}
 
   async list(tenantId: Id): Promise<readonly Customer[]> {
@@ -87,5 +89,6 @@ export class CustomersService {
     if (!(await this.customers.deleteById(tenantId, id))) {
       throw new NotFoundException(`Client ${id} introuvable`);
     }
+    await this.journal.forget(tenantId, id);
   }
 }

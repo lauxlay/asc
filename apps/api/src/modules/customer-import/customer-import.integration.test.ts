@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import type { ImportComparisonResponse } from "@asc/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   bearer,
@@ -35,6 +36,7 @@ interface Item {
 }
 
 interface Analysis {
+  readonly comparison: ImportComparisonResponse;
   readonly mapping: unknown;
   readonly customerMatches: readonly {
     readonly key: string;
@@ -111,6 +113,7 @@ describe("reprise des clients et contacts", () => {
       createdCustomerCount: 2,
       reusedCustomerCount: 0,
       createdContactCount: 2,
+      updatedRecordCount: 0,
     });
     const [martin, erables] = await list("customers");
     expect(martin).toMatchObject({ name: "Cabinet Martin", originRefs: ["CL-1"] });
@@ -131,6 +134,7 @@ describe("reprise des clients et contacts", () => {
       createdCustomerCount: 0,
       reusedCustomerCount: 2,
       createdContactCount: 0,
+      updatedRecordCount: 0,
     });
     expect([await list("customers"), await list("contacts")]).toStrictEqual(before);
   });
@@ -181,6 +185,7 @@ describe("reprise des clients et contacts", () => {
         createdUnitCount: 2,
         createdCustomerCount: 0,
         createdContactCount: 1,
+        updatedRecordCount: 0,
       });
       const erables = (await list("customers"))[1];
       const [site] = await list("sites");
@@ -210,7 +215,14 @@ describe("reprise des clients et contacts", () => {
         postalCode: "69006",
       });
 
-      expect((await importCsv("parc-import", PARC)).statusCode).toBe(201);
+      // Le nom diffère : rien ne dit lequel garder, l'import attend (spec 018).
+      expect((await importCsv("parc-import", PARC)).statusCode).toBe(422);
+      const { comparison } = await analyze("parc-import", PARC);
+      expect(comparison.questions.map(({ field }) => field)).toStrictEqual(["siteName"]);
+      const differenceChoices = Object.fromEntries(
+        comparison.questions.map(({ key }) => [key, "ours"]),
+      );
+      expect((await importCsv("parc-import", PARC, { differenceChoices })).statusCode).toBe(201);
 
       const sites = await list("sites");
       expect(sites).toHaveLength(1);
@@ -247,6 +259,7 @@ describe("reprise des clients et contacts", () => {
       createdUnitCount: 7,
       createdCustomerCount: 0,
       createdContactCount: 2,
+      updatedRecordCount: 0,
     });
     expect((await list("sites")).every((site) => site.customerId !== null)).toBe(true);
   });

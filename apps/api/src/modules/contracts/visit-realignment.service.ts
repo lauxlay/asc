@@ -6,11 +6,13 @@ import {
   isDatedVisit,
   isoDate,
   lastCompletedVisitOn,
+  type MovedVisit,
   type PendingVisit,
   realignVisits,
   type WorkOrder,
 } from "@asc/domain";
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { groupBy } from "../../common/group-by.js";
 import {
   CONTRACT_REPOSITORY,
   UNIT_REPOSITORY,
@@ -41,40 +43,71 @@ export class VisitRealignmentService {
    * enregistrée, et c'est elle qui compte.
    */
   async realignQuietly(tenantId: Id, unitId: Id): Promise<void> {
+    await this.realignManyQuietly(tenantId, [unitId]);
+  }
+
+  /**
+   * Recalage de plusieurs appareils en une lecture et une écriture (spec 018).
+   *
+   * @returns les visites déplacées, pour pouvoir annuler
+   */
+  async realignManyQuietly(tenantId: Id, unitIds: readonly Id[]): Promise<readonly MovedVisit[]> {
+    if (unitIds.length === 0) {
+      return [];
+    }
     try {
-      await this.#realign(tenantId, unitId);
+      return await this.#realign(tenantId, unitIds);
     } catch (error) {
-      this.#logger.warn(`Visites non recalées pour l'appareil ${unitId} : ${String(error)}`);
+      this.#logger.warn(
+        `Visites non recalées pour ${unitIds.length} appareil(s), dont ${unitIds[0]} : ${String(error)}`,
+      );
+      return [];
     }
   }
 
-  async #realign(tenantId: Id, unitId: Id): Promise<void> {
+  async #realign(tenantId: Id, unitIds: readonly Id[]): Promise<readonly MovedVisit[]> {
     const realignedOn = today();
-    const [unit, contracts, workOrders] = await Promise.all([
-      this.units.findById(tenantId, unitId),
+    const [units, contracts, workOrders] = await Promise.all([
+      this.units.findAll(tenantId),
       this.contracts.findAll(tenantId),
       this.workOrders.findAll(tenantId),
     ]);
-    // Un appareil sorti du parc ou sans contrat n'a pas de calendrier à tenir.
-    const contract = unit === null ? null : activeContractFor(unit, contracts, realignedOn);
-    if (unit === null || contract === null) {
-      return;
-    }
+    const unitById = new Map(units.map((unit) => [unit.id, unit]));
+    const workOrdersByUnit = groupBy(workOrders, (workOrder) => workOrder.unitId);
+    const contractsByUnit = groupBy(
+      contracts.flatMap((contract) => contract.unitIds.map((unitId) => ({ unitId, contract }))),
+      ({ unitId }) => unitId,
+    );
 
-    const moved = realignVisits(
-      contract,
-      unit.equipmentType,
-      lastCompletedVisitOn(completedVisitsOf(unit, workOrders), realignedOn),
-      realignedOn,
-      workOrders.filter((workOrder) => workOrder.unitId === unitId).flatMap(pendingVisitOf),
-    );
-    const dueOnById = new Map(moved.map(({ id, dueOn }) => [id, dueOn]));
-    await this.workOrders.saveMany(
-      workOrders.flatMap((workOrder) => {
+    const toSave: WorkOrder[] = [];
+    const movedVisits: MovedVisit[] = [];
+    for (const unitId of unitIds) {
+      // Un appareil sorti du parc ou sans contrat n'a pas de calendrier à tenir.
+      const unit = unitById.get(unitId);
+      const covering = (contractsByUnit.get(unitId) ?? []).map(({ contract }) => contract);
+      const contract = unit === undefined ? null : activeContractFor(unit, covering, realignedOn);
+      if (unit === undefined || contract === null) {
+        continue;
+      }
+      const ofUnit = workOrdersByUnit.get(unitId) ?? [];
+      const moved = realignVisits(
+        contract,
+        unit.equipmentType,
+        lastCompletedVisitOn(completedVisitsOf(unit, ofUnit), realignedOn),
+        realignedOn,
+        ofUnit.flatMap(pendingVisitOf),
+      );
+      const dueOnById = new Map(moved.map(({ id, dueOn }) => [id, dueOn]));
+      for (const workOrder of ofUnit) {
         const dueOn = dueOnById.get(workOrder.id);
-        return dueOn === undefined ? [] : [{ ...workOrder, dueOn }];
-      }),
-    );
+        if (dueOn !== undefined && workOrder.dueOn !== null) {
+          toSave.push({ ...workOrder, dueOn });
+          movedVisits.push({ id: workOrder.id, from: workOrder.dueOn, to: dueOn });
+        }
+      }
+    }
+    await this.workOrders.saveMany(toSave);
+    return movedVisits;
   }
 }
 

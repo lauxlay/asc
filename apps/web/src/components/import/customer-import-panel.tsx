@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { analyzeCustomerImport, commitCustomerImport } from "@/lib/api-client";
 import { CUSTOMER_TYPE_LABELS } from "@/lib/customer-type";
 import { ColumnMappingCard } from "./column-mapping-card";
+import { ComparisonCard, confirmLabelOf } from "./comparison-card";
 import { CustomerQuestionsCard } from "./customer-questions-card";
 import { ImportFileField } from "./import-file-field";
 import { ImportMessages } from "./import-messages";
@@ -69,6 +70,8 @@ export function CustomerImportPanel({ token }: { token: string }): React.JSX.Ele
               contact(s) ajouté(s)
               {result.reusedCustomerCount > 0 &&
                 `, ${result.reusedCustomerCount} client(s) déjà enregistré(s)`}
+              {result.updatedRecordCount > 0 &&
+                `, ${result.updatedRecordCount} fiche(s) mise(s) à jour`}
               . Passez aux immeubles et appareils pour les rattacher.
             </CardDescription>
           </CardHeader>
@@ -94,6 +97,11 @@ export function CustomerImportPanel({ token }: { token: string }): React.JSX.Ele
             answers={flow.answers}
             onChange={flow.changeAnswers}
           />
+          <ComparisonCard
+            comparison={analysis.comparison}
+            choices={flow.differenceChoices}
+            onChange={flow.changeDifferenceChoices}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Ce qui serait importé</CardTitle>
@@ -102,7 +110,7 @@ export function CustomerImportPanel({ token }: { token: string }): React.JSX.Ele
                 créé(s) · {analysis.reusedCustomerCount} client(s) déjà enregistré(s) ·{" "}
                 {analysis.createdContactCount} contact(s) ajouté(s)
                 {analysis.keptContactCount > 0 &&
-                  ` · ${analysis.keptContactCount} contact(s) laissé(s) tel(s) quel(s)`}
+                  ` · ${analysis.keptContactCount} contact(s) déjà enregistré(s)`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -121,9 +129,9 @@ export function CustomerImportPanel({ token }: { token: string }): React.JSX.Ele
 
 /** Un fichier déjà repris n'ajoute rien, mais peut compléter une référence. */
 function commitLabelOf(analysis: AnalyzeCustomerImportResponse): string {
-  const { createdCustomerCount, createdContactCount } = analysis;
+  const { createdCustomerCount, createdContactCount, comparison } = analysis;
   return createdCustomerCount + createdContactCount === 0
-    ? "Confirmer, sans rien ajouter"
+    ? confirmLabelOf(comparison)
     : `Importer ${createdCustomerCount} client(s) et ${createdContactCount} contact(s)`;
 }
 

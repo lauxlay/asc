@@ -6,6 +6,7 @@ import {
   customerMatchSchema,
   importIssueSchema,
 } from "./customer-matching.contract.js";
+import { differenceChoicesShape, importComparisonSchema } from "./import-comparison.contract.js";
 import { columnIndex, csvSchema, importFileNameSchema } from "./parc-import.contract.js";
 
 /** Contrats de l'import des clients et contacts (spec 015). */
@@ -36,6 +37,7 @@ export const analyzeCustomerImportRequestSchema = z.object({
   csv: csvSchema,
   mapping: customerColumnMappingSchema.nullable().default(null),
   ...customerAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const analyzeCustomerImportResponseSchema = z.object({
@@ -45,10 +47,11 @@ export const analyzeCustomerImportResponseSchema = z.object({
   createdCustomerCount: z.number().int().nonnegative(),
   reusedCustomerCount: z.number().int().nonnegative(),
   createdContactCount: z.number().int().nonnegative(),
-  /** Contacts déjà enregistrés, laissés tels quels (R6.3). */
+  /** Contacts du fichier déjà enregistrés. */
   keptContactCount: z.number().int().nonnegative(),
   untypedCustomerCount: z.number().int().nonnegative(),
   customerMatches: z.array(customerMatchSchema),
+  comparison: importComparisonSchema,
   issues: z.array(importIssueSchema),
   notices: z.array(importIssueSchema),
   preview: z.array(customerImportPreviewRowSchema),
@@ -59,9 +62,12 @@ export const commitCustomerImportRequestSchema = z.object({
   fileName: importFileNameSchema,
   mapping: customerColumnMappingSchema,
   ...customerAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const commitCustomerImportResponseSchema = z.object({
+  /** Fiches déjà là et mises à jour (spec 018). */
+  updatedRecordCount: z.number().int().nonnegative(),
   createdCustomerCount: z.number().int().nonnegative(),
   reusedCustomerCount: z.number().int().nonnegative(),
   createdContactCount: z.number().int().nonnegative(),

@@ -1,9 +1,17 @@
 import {
-  type CreatedRecord,
+  CONTRACT_TYPES,
+  type Contact,
+  type Contract,
+  CUSTOMER_TYPES,
+  type Customer,
+  EQUIPMENT_TYPES,
   IMPORT_KINDS,
   type ImportRun,
-  type PreviousCustomer,
-  type PreviousSite,
+  type ImprintedRecord,
+  type IsoDate,
+  isIsoDate,
+  type Site,
+  type Unit,
   type UpdatedRecord,
 } from "@asc/domain";
 import { z } from "zod";
@@ -13,23 +21,67 @@ import { z } from "zod";
 const id = z.string().min(1);
 const count = z.number().int().nonnegative();
 
-const createdRecordSchema = z.object({
+const imprintedRecordSchema = z.object({
   id,
   imprint: z.record(z.string(), z.string()),
-}) satisfies z.ZodType<CreatedRecord>;
+}) satisfies z.ZodType<ImprintedRecord>;
 
-const updatedCustomerSchema = createdRecordSchema.extend({
-  previous: z.object({ originRefs: z.array(z.string()).readonly() }),
-}) satisfies z.ZodType<UpdatedRecord<PreviousCustomer>>;
+const refsSchema = z.array(z.string()).readonly();
+const isoDaySchema = z.custom<IsoDate>((value) => typeof value === "string" && isIsoDate(value), {
+  message: "Date ISO invalide (attendu YYYY-MM-DD)",
+});
 
-/** Sans valeur par défaut : un champ absent n'a pas été changé par l'import. */
-const updatedSiteSchema = createdRecordSchema.extend({
+/**
+ * Valeurs d'avant (spec 018, R6). Sans valeur par défaut : un champ absent n'a
+ * pas été changé par l'import, et l'annulation ne doit pas y toucher.
+ */
+const updatedCustomerSchema = imprintedRecordSchema.extend({
+  previous: z.object({
+    name: z.string().optional(),
+    type: z.enum(CUSTOMER_TYPES).optional(),
+    originRefs: refsSchema.optional(),
+  }),
+}) satisfies z.ZodType<UpdatedRecord<Customer>>;
+
+const updatedContactSchema = imprintedRecordSchema.extend({
+  previous: z.object({
+    role: z.string().optional(),
+    email: z.string().nullable().optional(),
+    phone: z.string().nullable().optional(),
+  }),
+}) satisfies z.ZodType<UpdatedRecord<Contact>>;
+
+const updatedSiteSchema = imprintedRecordSchema.extend({
   previous: z.object({
     customerId: id.nullable().optional(),
+    name: z.string().optional(),
+    addressLine: z.string().optional(),
+    postalCode: z.string().optional(),
+    city: z.string().optional(),
     accessInfo: z.string().nullable().optional(),
-    originRefs: z.array(z.string()).readonly().optional(),
+    originRefs: refsSchema.optional(),
   }),
-}) satisfies z.ZodType<UpdatedRecord<PreviousSite>>;
+}) satisfies z.ZodType<UpdatedRecord<Site>>;
+
+const updatedUnitSchema = imprintedRecordSchema.extend({
+  previous: z.object({
+    equipmentType: z.enum(EQUIPMENT_TYPES).optional(),
+    reference: z.string().optional(),
+    commissionedOn: isoDaySchema.nullable().optional(),
+    lastStatutoryInspectionOn: isoDaySchema.nullable().optional(),
+    lastVisitBeforeTakeoverOn: isoDaySchema.nullable().optional(),
+    originRefs: refsSchema.optional(),
+  }),
+}) satisfies z.ZodType<UpdatedRecord<Unit>>;
+
+const updatedContractSchema = imprintedRecordSchema.extend({
+  previous: z.object({
+    type: z.enum(CONTRACT_TYPES).optional(),
+    startsOn: isoDaySchema.optional(),
+    endsOn: isoDaySchema.nullable().optional(),
+    unitIds: z.array(id).readonly().optional(),
+  }),
+}) satisfies z.ZodType<UpdatedRecord<Contract>>;
 
 export const importRunSchema = z.object({
   id,
@@ -48,19 +100,29 @@ export const importRunSchema = z.object({
     contracts: count,
     visits: count,
     updated: count,
+    /** Ajouté par la spec 018, comme les trois listes vides par défaut plus bas. */
+    kept: count.default(0),
   }),
   changes: z.object({
     created: z.object({
-      customers: z.array(createdRecordSchema).readonly(),
-      contacts: z.array(createdRecordSchema).readonly(),
-      sites: z.array(createdRecordSchema).readonly(),
-      units: z.array(createdRecordSchema).readonly(),
-      contracts: z.array(createdRecordSchema).readonly(),
+      customers: z.array(imprintedRecordSchema).readonly(),
+      contacts: z.array(imprintedRecordSchema).readonly(),
+      sites: z.array(imprintedRecordSchema).readonly(),
+      units: z.array(imprintedRecordSchema).readonly(),
+      contracts: z.array(imprintedRecordSchema).readonly(),
       visitIds: z.array(id).readonly(),
     }),
     updated: z.object({
       customers: z.array(updatedCustomerSchema).readonly(),
+      contacts: z.array(updatedContactSchema).readonly().default([]),
       sites: z.array(updatedSiteSchema).readonly(),
+      units: z.array(updatedUnitSchema).readonly().default([]),
+      contracts: z.array(updatedContractSchema).readonly().default([]),
     }),
+    movedVisits: z
+      .array(z.object({ id, from: isoDaySchema, to: isoDaySchema }))
+      .readonly()
+      .default([]),
+    kept: z.array(imprintedRecordSchema).readonly().default([]),
   }),
 }) satisfies z.ZodType<ImportRun>;

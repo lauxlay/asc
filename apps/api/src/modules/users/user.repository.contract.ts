@@ -1,5 +1,6 @@
+import { isoDate } from "@asc/domain";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PersistedUser, UserRepository } from "./user.repository.js";
+import { BLANK_PROFILE, type PersistedUser, type UserRepository } from "./user.repository.js";
 
 /**
  * Suite de tests de contrat du port `UserRepository` (ADR-001) — même principe
@@ -14,14 +15,18 @@ export interface UserRepositoryHarness {
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
 
-function makeUser(overrides: Partial<PersistedUser> = {}): PersistedUser {
+type Account = PersistedUser & { readonly email: string };
+
+function makeUser(overrides: Partial<Account> = {}): Account {
   return {
+    ...BLANK_PROFILE,
     id: "user-1",
     tenantId: TENANT_A,
     email: "dispatcher@ascenseur.test",
     name: "Claire Dupont",
     role: "dispatcher",
     active: true,
+    isFieldWorker: true,
     passwordHash: "scrypt$32768$8$1$sel$empreinte",
     ...overrides,
   };
@@ -169,6 +174,51 @@ export function describeUserRepositoryContract(
       expect((await repository.findByEmail(TENANT_B, "dispatcher@ascenseur.test"))?.id).toBe(
         "user-b",
       );
+    });
+
+    it("garde une personne sans compte, et toute sa fiche", async () => {
+      const member: PersistedUser = {
+        ...makeUser(),
+        email: null,
+        passwordHash: null,
+        isFieldWorker: false,
+        phone: "0600000001",
+        sectorIds: ["north"],
+        workingDays: [1, 2],
+        startingPoint: "Dépôt",
+        qualifications: [{ name: "H1V", expiresOn: isoDate("2027-12-31") }],
+        originRefs: ["T-01"],
+      };
+      await repository.saveMany([member, makeUser({ id: "user-2" })]);
+
+      expect(await repository.findById(TENANT_A, "user-1")).toStrictEqual(member);
+      expect((await repository.findByEmail(TENANT_A, "dispatcher@ascenseur.test"))?.id).toBe(
+        "user-2",
+      );
+    });
+
+    it("ouvre un compte si l'email est libre, sans tenir compte de la casse", async () => {
+      await repository.saveMany([
+        makeUser(),
+        { ...makeUser({ id: "user-2" }), email: null, passwordHash: null },
+      ]);
+
+      const account = { email: " Dispatcher@ascenseur.TEST ", passwordHash: "empreinte" };
+      expect(await repository.openAccount(TENANT_A, "user-2", account)).toBeNull();
+      expect((await repository.findById(TENANT_A, "user-2"))?.passwordHash).toBeNull();
+      expect(await repository.openAccount(TENANT_B, "user-2", account)).toBeNull();
+
+      const free = { email: "marc@ascenseur.test", passwordHash: "empreinte" };
+      expect(await repository.openAccount(TENANT_A, "user-2", free)).toMatchObject(free);
+      expect((await repository.findByEmail(TENANT_A, free.email))?.id).toBe("user-2");
+    });
+
+    it("supprime une liste, dans le seul tenant demandé", async () => {
+      await repository.saveMany([makeUser(), makeUser({ id: "user-2", email: "b@a.test" })]);
+      await repository.deleteMany(TENANT_B, ["user-1"]);
+      await repository.deleteMany(TENANT_A, ["user-2", "inconnu"]);
+
+      expect((await repository.findAll(TENANT_A)).map(({ id }) => id)).toStrictEqual(["user-1"]);
     });
   });
 }

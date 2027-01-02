@@ -70,6 +70,11 @@ export function WorkOrderCardContent({
           {workOrder.summary}
         </span>
       )}
+      {card.suggestedTechnicianName !== null && (
+        <span className="block leading-snug text-[var(--color-muted-foreground)]">
+          Proposé : {card.suggestedTechnicianName}
+        </span>
+      )}
       {/* Échéance réglementaire des visites générées (spec 009, R6.1) : c'est
           elle qui dit au dispatcher dans quel ordre vider le backlog. */}
       {workOrder.dueOn !== null && !closed && (

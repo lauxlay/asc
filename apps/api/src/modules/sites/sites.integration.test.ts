@@ -51,6 +51,7 @@ describe("CRUD /sites", () => {
         customerId: null,
         ...TEST_SITE,
         accessInfo: null,
+        usualTechnicianId: null,
         originRefs: [],
       });
     });
@@ -192,6 +193,7 @@ describe("CRUD /sites", () => {
         ...TEST_SITE,
         city: "Villeurbanne",
         accessInfo: null,
+        usualTechnicianId: null,
         originRefs: [],
       });
     });

@@ -3,10 +3,16 @@ import { ContractImportPanel } from "@/components/import/contract-import-panel";
 import { CustomerImportPanel } from "@/components/import/customer-import-panel";
 import { ImportHistoryPanel } from "@/components/import/import-history-panel";
 import { ParcImportPanel } from "@/components/import/parc-import-panel";
+import { TeamImportPanel } from "@/components/import/team-import-panel";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth";
 
 const TABS = [
+  {
+    id: "team",
+    label: "Équipe",
+    help: "Une ligne par personne, ou par habilitation. Importez l'équipe avant les immeubles : leur technicien habituel sera reconnu.",
+  },
   {
     id: "customers",
     label: "Clients et contacts",
@@ -32,10 +38,10 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /**
- * Reprise des données d'un ancien outil (specs 004, 015, 016 et 017).
+ * Reprise des données d'un ancien outil (specs 004, 015, 016, 017 et 020).
  *
- * Trois fichiers, les contrats en dernier ; un fichier unique se dépose dans chaque
- * onglet, et un classeur laisse choisir sa feuille.
+ * L'équipe d'abord, les contrats en dernier ; un fichier unique se dépose dans
+ * chaque onglet, et un classeur laisse choisir sa feuille.
  */
 export function ImportPage(): React.JSX.Element {
   const session = useSession();
@@ -75,6 +81,7 @@ export function ImportPage(): React.JSX.Element {
         </p>
         {selected === "customers" && <CustomerImportPanel token={token} />}
         {selected === "parc" && <ParcImportPanel token={token} />}
+        {selected === "team" && <TeamImportPanel token={token} />}
         {selected === "contracts" && <ContractImportPanel token={token} />}
         {selected === "history" && <ImportHistoryPanel token={token} />}
       </div>

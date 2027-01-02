@@ -13,12 +13,12 @@
 | Donnée | Base légale | Points d'attention |
 |---|---|---|
 | Géolocalisation techniciens | Intérêt légitime / contrat de travail | Capturée uniquement au start/stop d'intervention, pas de tracking continu. Information des salariés, consultation CSE si applicable |
-| Point de départ, habilitations et absences des techniciens | Exécution du contrat de travail | Dépôt ou commune plutôt que domicile ; aucune absence motivée ; visible du bureau seulement |
+| Téléphone, point de départ, habilitations et absences des techniciens | Exécution du contrat de travail | Dépôt ou commune plutôt que domicile ; aucune absence motivée. Sur la page de l'équipe seulement, jamais au planning. Aujourd'hui visibles de tout utilisateur connecté : à limiter avec les droits (L1.15) |
 | Adresses envoyées au service de cartes | Intérêt légitime | La voie, le code postal et la ville, sans nom, contact ni code d'accès. Destinataire : l'IGN, qui ne dit pas ce qu'il garde des requêtes ([ADR-004](decisions/004-carte-et-adresses-ign.md)). Le fond de carte lui montre aussi la zone regardée et l'adresse IP du poste. Coupé par `GEOCODER_URL` vide pour les adresses |
 | Signalements usagers (QR cabine) | Intérêt légitime | Minimisation : pas de compte requis, téléphone optionnel |
 | Contacts clients | Exécution du contrat | Durées de conservation définies |
 | Codes d'accès des immeubles | Exécution du contrat | Jamais dans la recherche, ni dans un message d'import. Aujourd'hui visibles de tout utilisateur connecté : à limiter avec les droits (L1.15) |
-| Journal des imports | Intérêt légitime | Auteur, nom du fichier et empreintes. Seule valeur gardée : celle d'avant, pour les champs qu'un réimport a mis à jour. Elle est effacée à l'annulation, ou à la suppression du client, du contact ou de l'immeuble. **Aucune durée maximale à ce jour** : à fixer |
+| Journal des imports | Intérêt légitime | Auteur, nom du fichier et empreintes. Seule valeur gardée : celle d'avant, pour les champs qu'un réimport a mis à jour. Elle est effacée à l'annulation, ou à la suppression du client, du contact ou de l'immeuble. Une personne de l'équipe se désactive sans se supprimer : sa valeur d'avant reste jusqu'à l'annulation. **Aucune durée maximale à ce jour** : à fixer |
 | Photos d'intervention | Exécution du contrat | Consigne : pas de personnes identifiables |
 
 - Hébergement UE exclusivement ; sous-traitants listés (DPA) ; registre des traitements dès le départ.

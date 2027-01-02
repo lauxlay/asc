@@ -70,6 +70,7 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.18**, 1re moitié | Journal des imports et annulation ([spec 017](../specs/017-journal-annulation-imports.md)) | Annuler un import inutilisé et retrouver le parc d'avant ; un import qui a servi refuse et dit pourquoi | L1.3, L1.8, L1.17 |
 | **L1.18**, 2e moitié | Réimport d'un fichier mis à jour, comparaison et conflits ([spec 018](../specs/018-reimport-comparaison.md)) | Importer, corriger une fiche à la main, redéposer le fichier mis à jour, trancher le conflit, ne plus être interrogé ensuite | L1.3, L1.13, L1.17 |
 | **L1.19** | Carte des appareils, positions d'après l'adresse ou à la main ([spec 019](../specs/019-carte-appareils.md)) | Importer trois immeubles dont un introuvable, le placer à la main, filtrer les retards, ouvrir une fiche depuis la carte | L1.1, L1.3, L1.5, L1.18 |
+| **L1.20**, 1re moitié | Équipe, secteurs et technicien habituel ([spec 020](../specs/020-equipe-secteurs.md)) | Importer quatre techniciens, ouvrir un compte, donner un code postal à un secteur, retrouver le technicien proposé sur un immeuble et au planning | L1.7, L1.17, L1.18 |
 
 ## Lots à venir
 
@@ -125,7 +126,7 @@ Cinq changements d'ordre à retenir :
 
 - **Pourquoi** : une entreprise n'a pas que des appareils à migrer. Sans son équipe et ses habitudes, le planning est à reconstruire de mémoire.
 - **Règles** : import des techniciens avec téléphone, secteur, jours travaillés, **compétences et habilitations avec leur date de fin**, point de départ. Technicien habituel de chaque immeuble. Véhicules : nom, immatriculation, technicien. Congés et absences saisis ou importés. Un marqueur « intervient sur le terrain » décide qui figure au planning (C6). Aucun mot de passe importé : chaque compte est activé par un administrateur. Le point de départ est un dépôt ou une commune ; l'adresse personnelle n'est jamais exigée.
-- **À couper en deux** : équipe et secteurs, puis absences et véhicules.
+- **Coupé en deux** : équipe et secteurs (**fait**, [spec 020](../specs/020-equipe-secteurs.md)), puis absences et véhicules.
 - **E2E** : importer quatre techniciens, retrouver le technicien habituel proposé sur un immeuble, affecter un absent et voir l'avertissement.
 - **Touche** : L1.7, L1.17, L1.18. Les pièces se reprennent en L2.10.
 

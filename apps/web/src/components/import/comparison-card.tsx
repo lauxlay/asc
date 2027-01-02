@@ -24,6 +24,7 @@ const FIELD_LABELS: Readonly<Record<ComparedField, string>> = {
   siteName: "Nom de l'immeuble",
   address: "Adresse",
   accessInfo: "Code d'accès",
+  usualTechnician: "Technicien habituel",
   reference: "Repère",
   equipmentType: "Type d'appareil",
   commissionedOn: "Mise en service",
@@ -33,6 +34,13 @@ const FIELD_LABELS: Readonly<Record<ComparedField, string>> = {
   startsOn: "Début",
   endsOn: "Fin",
   coveredUnits: "Appareils couverts",
+  memberName: "Nom",
+  memberEmail: "E-mail",
+  memberPhone: "Téléphone",
+  sectors: "Secteurs",
+  workingDays: "Jours travaillés",
+  startingPoint: "Point de départ",
+  qualifications: "Habilitations",
 };
 
 const DATE_FIELDS: ReadonlySet<ComparedField> = new Set([
@@ -68,7 +76,7 @@ export function ComparisonCard({
   return (
     <Card data-testid="import-comparison">
       <CardHeader>
-        <CardTitle className="text-xl">Comparaison avec votre parc</CardTitle>
+        <CardTitle className="text-xl">Comparaison avec vos fiches</CardTitle>
         <CardDescription>
           Une valeur que vous avez modifiée n'est jamais remplacée sans votre accord.
         </CardDescription>
@@ -95,8 +103,8 @@ export function ComparisonCard({
           <section className="space-y-2">
             <h3 className="font-medium">{missingCount} fiche(s) absente(s) du fichier</h3>
             <p className={MUTED}>
-              Reprises par un import précédent. Rien n'est supprimé : retirez-les à la main si elles
-              ne sont plus à vous.
+              Reprises par un import précédent. Rien n'est supprimé : à vous de retirer celles qui
+              n'ont plus lieu d'être.
             </p>
             <ul data-testid="import-missing" className="space-y-1 text-sm">
               {missing.map((label) => (

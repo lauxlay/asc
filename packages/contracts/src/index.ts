@@ -162,6 +162,16 @@ export {
   searchResultSchema,
 } from "./search.contract.js";
 export {
+  type CreateSectorRequest,
+  createSectorRequestSchema,
+  type SectorListResponse,
+  type SectorResponse,
+  sectorListResponseSchema,
+  sectorResponseSchema,
+  type UpdateSectorRequest,
+  updateSectorRequestSchema,
+} from "./sector.contract.js";
+export {
   type CreateSiteRequest,
   createSiteRequestSchema,
   type SiteListQuery,
@@ -173,6 +183,16 @@ export {
   type UpdateSiteRequest,
   updateSiteRequestSchema,
 } from "./site.contract.js";
+export {
+  type AnalyzeTeamImportRequest,
+  type AnalyzeTeamImportResponse,
+  analyzeTeamImportRequestSchema,
+  analyzeTeamImportResponseSchema,
+  type CommitTeamImportRequest,
+  type CommitTeamImportResponse,
+  commitTeamImportRequestSchema,
+  commitTeamImportResponseSchema,
+} from "./team-import.contract.js";
 export {
   type CreateUnitRequest,
   createUnitRequestSchema,
@@ -190,10 +210,15 @@ export {
   type CreateUserRequest,
   createUserRequestSchema,
   MIN_PASSWORD_LENGTH,
+  type OpenAccountRequest,
+  openAccountRequestSchema,
+  qualificationSchema,
   type UpdateUserRequest,
+  type UserIdentity,
   type UserListResponse,
   type UserResponse,
   updateUserRequestSchema,
+  userIdentitySchema,
   userListResponseSchema,
   userResponseSchema,
 } from "./user.contract.js";

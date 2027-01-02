@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { isoDate } from "../date/iso-date.js";
-import type { Contact, Contract, Customer, Site, Unit, WorkOrder } from "../entities.js";
+import type {
+  Contact,
+  Contract,
+  Customer,
+  Sector,
+  Site,
+  TeamMember,
+  Unit,
+  WorkOrder,
+} from "../entities.js";
 import { type ParkRecords, planImportCancellation } from "./import-cancellation.js";
 import {
   changesNothing,
@@ -30,6 +39,7 @@ const site: Site = {
   postalCode: "74000",
   city: "Annecy",
   accessInfo: null,
+  usualTechnicianId: null,
   originRefs: [],
 };
 const unit: Unit = {
@@ -89,6 +99,8 @@ const EMPTY: ParkRecords = {
   sites: [],
   units: [],
   contracts: [],
+  sectors: [],
+  members: [],
   workOrders: [],
 };
 const FULL: ParkRecords = {
@@ -97,6 +109,8 @@ const FULL: ParkRecords = {
   sites: [site],
   units: [unit],
   contracts: [contract],
+  sectors: [],
+  members: [],
   workOrders: [visit],
 };
 
@@ -154,6 +168,8 @@ describe("ce qu'un import a changé (R1)", () => {
       sites: 0,
       units: 1,
       contracts: 0,
+      sectors: 0,
+      members: 0,
       visits: 0,
       updated: 1,
       kept: 0,
@@ -183,6 +199,8 @@ describe("annulation possible (R2)", () => {
     expect(cancellation.blockingRuns).toStrictEqual([]);
     expect(cancellation.removed).toStrictEqual({
       customerIds: ["customer"],
+      memberIds: [],
+      sectorIds: [],
       contactIds: ["contact"],
       siteIds: ["site"],
       unitIds: ["unit"],
@@ -409,5 +427,78 @@ describe("annuler un réimport (spec 018, R6)", () => {
     const widening = makeRun({ contracts: [contract] }, { before: { contracts: [before] } });
 
     expect(plan(widening, FULL).blockers).toStrictEqual(["Ajouté depuis : la visite OT-2027-0001"]);
+  });
+});
+
+/** Spec 020, R8. */
+describe("annuler l'import de l'équipe", () => {
+  const sector: Sector = {
+    id: "sector",
+    tenantId: "tenant-a",
+    name: "Nord",
+    postalCodes: [],
+    originRefs: ["Nord"],
+  };
+  const marc: TeamMember = {
+    id: "marc",
+    tenantId: "tenant-a",
+    email: null,
+    name: "Marc Vidal",
+    role: "technician",
+    active: true,
+    hasAccount: false,
+    isFieldWorker: true,
+    phone: null,
+    sectorIds: ["sector"],
+    workingDays: [],
+    startingPoint: null,
+    qualifications: [],
+    originRefs: [],
+  };
+  const lea: TeamMember = { ...marc, id: "lea", name: "Léa Brun", sectorIds: [] };
+  const run = makeRun({ sectors: [sector], members: [marc] }, { kind: "team" });
+  const team: ParkRecords = { ...FULL, sectors: [sector], members: [marc, lea] };
+  const plan = (park: ParkRecords, of = run) => planImportCancellation(of, [], park, fingerprintOf);
+
+  it("retire personnes et secteurs tant que rien n'a servi", () => {
+    expect(plan(team)).toMatchObject({
+      blockers: [],
+      removed: { memberIds: ["marc"], sectorIds: ["sector"] },
+    });
+  });
+
+  it.each([
+    ["compte ouvert", { members: [{ ...marc, hasAccount: true }] }, "la fiche de Marc Vidal"],
+    [
+      "OT confié",
+      { workOrders: [{ ...visit, assignee: "marc", scheduledOn: isoDate("2027-01-04") }] },
+      "confié à Marc Vidal",
+    ],
+    [
+      "technicien habituel",
+      { sites: [{ ...site, usualTechnicianId: "marc" }] },
+      "est le technicien habituel",
+    ],
+    ["secteur repris", { members: [marc, { ...lea, sectorIds: ["sector"] }] }, "Léa Brun"],
+    [
+      "secteur complété",
+      { sectors: [{ ...sector, postalCodes: ["69004"] }] },
+      "le secteur « Nord »",
+    ],
+  ])("refuse après : %s", (_label, change, message) => {
+    expect(plan({ ...team, ...change }).blockers).toStrictEqual([expect.stringContaining(message)]);
+  });
+
+  it("remet une fiche mise à jour comme avant", () => {
+    const changed = { ...lea, sectorIds: ["sector"], phone: "0600000002" };
+    const update = makeRun(
+      { sectors: [sector], members: [changed] },
+      { kind: "team", before: { members: [lea] } },
+    );
+    expect(plan({ ...team, members: [changed] }, update)).toMatchObject({
+      blockers: [],
+      removed: { memberIds: [], sectorIds: ["sector"] },
+      restored: { members: [lea] },
+    });
   });
 });

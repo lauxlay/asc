@@ -1,12 +1,22 @@
 import type { IsoDate } from "../date/iso-date.js";
-import type { Contact, Contract, Customer, Id, Site, Unit, WorkOrder } from "../entities.js";
+import type {
+  Contact,
+  Contract,
+  Customer,
+  Id,
+  Sector,
+  Site,
+  TeamMember,
+  Unit,
+  WorkOrder,
+} from "../entities.js";
 
 /**
  * Journal des imports et annulation (spec 017). Fonctions pures : elles disent
  * ce qu'un import a changé et ce que son annulation ferait, sans rien écrire.
  */
 
-export const IMPORT_KINDS = ["customers", "parc", "contracts"] as const;
+export const IMPORT_KINDS = ["customers", "parc", "contracts", "team"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 
 /** Intitulé des visites générées : c'est ce qui les distingue d'une visite saisie. */
@@ -55,6 +65,8 @@ export interface ImportChanges {
     readonly sites: readonly ImprintedRecord[];
     readonly units: readonly ImprintedRecord[];
     readonly contracts: readonly ImprintedRecord[];
+    readonly sectors: readonly ImprintedRecord[];
+    readonly members: readonly ImprintedRecord[];
     /** Visites générées : on juge si elles ont servi, pas leurs champs (R3.2). */
     readonly visitIds: readonly Id[];
   };
@@ -64,6 +76,7 @@ export interface ImportChanges {
     readonly sites: readonly UpdatedRecord<Site>[];
     readonly units: readonly UpdatedRecord<Unit>[];
     readonly contracts: readonly UpdatedRecord<Contract>[];
+    readonly members: readonly UpdatedRecord<TeamMember>[];
   };
   readonly movedVisits: readonly MovedVisit[];
   /** Valeurs du fichier refusées : la question ne sera pas reposée (spec 018, R3.4). */
@@ -77,6 +90,8 @@ export interface ImportCounts {
   readonly units: number;
   readonly contracts: number;
   readonly visits: number;
+  readonly sectors: number;
+  readonly members: number;
   /** Fiches déjà là et mises à jour. */
   readonly updated: number;
   /** Fiches où une valeur du fichier a été refusée. */
@@ -99,8 +114,17 @@ export interface ImportRun {
 }
 
 export const NO_IMPORT_CHANGES: ImportChanges = {
-  created: { customers: [], contacts: [], sites: [], units: [], contracts: [], visitIds: [] },
-  updated: { customers: [], contacts: [], sites: [], units: [], contracts: [] },
+  created: {
+    customers: [],
+    contacts: [],
+    sites: [],
+    units: [],
+    contracts: [],
+    sectors: [],
+    members: [],
+    visitIds: [],
+  },
+  updated: { customers: [], contacts: [], sites: [], units: [], contracts: [], members: [] },
   movedVisits: [],
   kept: [],
 };
@@ -112,6 +136,9 @@ export interface SavedRecords {
   readonly sites?: readonly Site[];
   readonly units?: readonly Unit[];
   readonly contracts?: readonly Contract[];
+  /** Toujours nouveaux : un import ne change pas un secteur. */
+  readonly sectors?: readonly Sector[];
+  readonly members?: readonly TeamMember[];
 }
 
 /** Ce qu'un import change, par rapport aux fiches d'avant (R1). */
@@ -126,6 +153,8 @@ export function importChangesOf(
   const sites = split(saved.sites, before.sites, fingerprintOf);
   const units = split(saved.units, before.units, fingerprintOf);
   const contracts = split(saved.contracts, before.contracts, fingerprintOf);
+  const sectors = split(saved.sectors, before.sectors, fingerprintOf);
+  const members = split(saved.members, before.members, fingerprintOf);
   return {
     created: {
       customers: customers.created,
@@ -133,6 +162,8 @@ export function importChangesOf(
       sites: sites.created,
       units: units.created,
       contracts: contracts.created,
+      sectors: sectors.created,
+      members: members.created,
       visitIds: [],
     },
     updated: {
@@ -141,6 +172,7 @@ export function importChangesOf(
       sites: sites.updated,
       units: units.updated,
       contracts: contracts.updated,
+      members: members.updated,
     },
     movedVisits: [],
     kept,
@@ -155,6 +187,8 @@ export function importCountsOf({ created, updated, kept }: ImportChanges): Impor
     units: created.units.length,
     contracts: created.contracts.length,
     visits: created.visitIds.length,
+    sectors: created.sectors.length,
+    members: created.members.length,
     updated: Object.values(updated).flat().length,
     kept: kept.length,
   };
@@ -216,6 +250,7 @@ export function forgetRecord(run: ImportRun, recordId: Id): ImportRun {
         sites: without(updated.sites),
         units: without(updated.units),
         contracts: without(updated.contracts),
+        members: without(updated.members),
       },
     },
   };

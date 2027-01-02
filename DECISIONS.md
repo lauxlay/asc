@@ -89,3 +89,11 @@ Les décisions d'architecture restent dans les [ADR](docs/03-application/decisio
 **Raison :** choisie par le propriétaire face à Google Maps et au placement à la main : gratuit, sans clé, et les positions peuvent être gardées.
 
 **Note :** [ADR-004](docs/03-application/decisions/004-carte-et-adresses-ign.md)
+
+## 2027-01-02 - Carte des appareils : quatre règles
+
+**Décision :** une adresse changée après un placement à la main garde sa position, marquée « à vérifier » ; un immeuble placé à la main n'empêche pas d'annuler son import, et sa position est perdue ; un portail sans position propre prend celle de l'immeuble ; seul le retard est en rouge sur la carte.
+
+**Raison :** validé par le propriétaire en fusionnant la PR #24, où ces quatre choix étaient posés.
+
+**Note :** [spec 019](docs/specs/019-carte-appareils.md)

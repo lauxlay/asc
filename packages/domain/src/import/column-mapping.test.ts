@@ -25,6 +25,7 @@ const NOTHING_MAPPED: ColumnMapping = {
   accessInfo: null,
   guardianName: null,
   guardianPhone: null,
+  usualTechnician: null,
 };
 
 describe("suggestColumnMapping", () => {
@@ -55,6 +56,7 @@ describe("suggestColumnMapping", () => {
       accessInfo: null,
       guardianName: null,
       guardianPhone: null,
+      usualTechnician: null,
     });
   });
 

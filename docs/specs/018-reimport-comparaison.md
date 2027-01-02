@@ -88,7 +88,7 @@ Le journal et les fiches comparés sont ceux du seul tenant du jeton.
 
 ## Écran
 
-Dans les trois onglets d'import, une carte « Comparaison avec votre parc » : les questions, puis les valeurs mises à jour, puis les fiches absentes.
+Dans chaque onglet d'import, une carte « Comparaison avec vos fiches » : les questions, puis les valeurs mises à jour, puis les fiches absentes.
 
 ## Critères d'acceptation
 

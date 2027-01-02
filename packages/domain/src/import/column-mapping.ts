@@ -33,6 +33,8 @@ export const IMPORT_FIELDS = [
   "accessInfo",
   "guardianName",
   "guardianPhone",
+  // Ajouté par la spec 020, R7.
+  "usualTechnician",
 ] as const;
 
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -148,6 +150,14 @@ const SYNONYMS: FieldSynonyms<ImportField> = {
     "tel gardien",
     "tel. gardien",
     "portable gardien",
+  ],
+  usualTechnician: [
+    "technicien habituel",
+    "technicien attitre",
+    "technicien d'entretien",
+    "nom du technicien",
+    "technicien",
+    "intervenant habituel",
   ],
 };
 

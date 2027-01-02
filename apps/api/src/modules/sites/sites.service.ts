@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { CreateSiteRequest, UpdateSiteRequest } from "@asc/contracts";
-import { type Id, type Site, siteMatchesQuery } from "@asc/domain";
+import { canBeAssigned, type Id, type Site, siteMatchesQuery } from "@asc/domain";
 import {
   BadRequestException,
   ConflictException,
@@ -13,12 +13,14 @@ import {
   CUSTOMER_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
+  USER_REPOSITORY,
 } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
 import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import { LocationsService } from "../locations/locations.service.js";
 import type { UnitRepository } from "../units/unit.repository.js";
+import type { UserRepository } from "../users/user.repository.js";
 import type { SiteRepository } from "./site.repository.js";
 
 /** Filtres de `GET /sites`. */
@@ -44,6 +46,7 @@ export class SitesService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(ImportJournalService) private readonly journal: ImportJournalService,
     @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
@@ -84,6 +87,7 @@ export class SitesService {
       postalCode: input.postalCode,
       city: input.city,
       accessInfo: input.accessInfo,
+      usualTechnicianId: null,
       originRefs: [],
     };
     await this.sites.save(site);
@@ -99,6 +103,13 @@ export class SitesService {
       await this.#assertNoContactLeftBehind(tenantId, id, changes.customerId, current.customerId);
     }
 
+    if (
+      changes.usualTechnicianId !== undefined &&
+      changes.usualTechnicianId !== current.usualTechnicianId
+    ) {
+      await this.#assertTechnician(tenantId, changes.usualTechnicianId);
+    }
+
     const updated: Site = {
       ...current,
       ...(changes.customerId === undefined ? {} : { customerId: changes.customerId }),
@@ -107,6 +118,9 @@ export class SitesService {
       ...(changes.postalCode === undefined ? {} : { postalCode: changes.postalCode }),
       ...(changes.city === undefined ? {} : { city: changes.city }),
       ...(changes.accessInfo === undefined ? {} : { accessInfo: changes.accessInfo }),
+      ...(changes.usualTechnicianId === undefined
+        ? {}
+        : { usualTechnicianId: changes.usualTechnicianId }),
     };
     await this.sites.save(updated);
     this.locations.searchPending(tenantId);
@@ -156,6 +170,20 @@ export class SitesService {
     }
     if ((await this.customers.findById(tenantId, customerId)) === null) {
       throw new BadRequestException(`Client ${customerId} introuvable`);
+    }
+  }
+
+  /** Le technicien habituel doit pouvoir recevoir un OT (spec 020, R4). */
+  async #assertTechnician(tenantId: Id, technicianId: Id | null): Promise<void> {
+    if (technicianId === null) {
+      return;
+    }
+    const user = await this.users.findById(tenantId, technicianId);
+    if (user === null) {
+      throw new BadRequestException(`Technicien ${technicianId} introuvable`);
+    }
+    if (!canBeAssigned(user)) {
+      throw new BadRequestException(`${user.name} n'intervient plus sur le terrain`);
     }
   }
 

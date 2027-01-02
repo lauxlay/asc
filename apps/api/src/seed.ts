@@ -17,6 +17,7 @@ import { JsonPlacementRepository } from "./modules/locations/json-placement.repo
 import { JsonSiteRepository } from "./modules/sites/json-site.repository.js";
 import { JsonUnitRepository } from "./modules/units/json-unit.repository.js";
 import { JsonUserRepository } from "./modules/users/json-user.repository.js";
+import { BLANK_PROFILE } from "./modules/users/user.repository.js";
 import { JsonCollectionStore } from "./storage/json-collection-store.js";
 
 /**
@@ -74,6 +75,7 @@ const DEMO_SITES: readonly Site[] = [
     postalCode: "69003",
     city: "Lyon",
     accessInfo: null,
+    usualTechnicianId: null,
     originRefs: [],
   },
   {
@@ -87,6 +89,7 @@ const DEMO_SITES: readonly Site[] = [
     postalCode: "69100",
     city: "Villeurbanne",
     accessInfo: null,
+    usualTechnicianId: null,
     originRefs: [],
   },
 ];
@@ -120,12 +123,14 @@ export async function seed(dataDir: string): Promise<void> {
   const units = new JsonUnitRepository(store);
 
   await users.save({
+    ...BLANK_PROFILE,
     id: DEMO_USER_ID,
     tenantId: DEFAULT_TENANT_ID,
     email: DEMO_EMAIL,
     name: "Claire Dupont",
     role: "dispatcher",
     active: true,
+    isFieldWorker: true,
     passwordHash: await hashPassword(DEMO_PASSWORD),
   });
 
@@ -133,10 +138,12 @@ export async function seed(dataDir: string): Promise<void> {
   // ne montrerait pas ce qu'il sait faire (spec 008).
   for (const technician of DEMO_TECHNICIANS) {
     await users.save({
+      ...BLANK_PROFILE,
       ...technician,
       tenantId: DEFAULT_TENANT_ID,
       role: "technician",
       active: true,
+      isFieldWorker: true,
       passwordHash: await hashPassword(DEMO_PASSWORD),
     });
   }

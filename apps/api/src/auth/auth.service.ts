@@ -33,10 +33,14 @@ export class AuthService {
     const user = await this.users.findByEmail(DEFAULT_TENANT_ID, email);
 
     // Sur email inconnu, mot de passe faux **ou compte désactivé** (spec 008,
-    // R1.9) : même erreur, même message. Rien ne doit permettre d'énumérer les
-    // comptes existants ni de distinguer « désactivé » de « inexistant ».
-    const valid = user?.active === true && (await verifyPassword(password, user.passwordHash));
-    if (!valid || user === null) {
+    // R1.9) ou **jamais ouvert** (spec 020, R2.3) : même erreur, même message.
+    // Rien ne doit permettre d'énumérer les comptes existants ni de distinguer
+    // « désactivé » de « inexistant ».
+    const valid =
+      user?.active === true &&
+      user.passwordHash !== null &&
+      (await verifyPassword(password, user.passwordHash));
+    if (!valid || user === null || user.email === null) {
       throw new UnauthorizedException("Identifiants invalides");
     }
 

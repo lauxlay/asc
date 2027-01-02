@@ -59,6 +59,8 @@ export const columnMappingSchema = z.object({
   accessInfo: columnIndex.default(null),
   guardianName: columnIndex.default(null),
   guardianPhone: columnIndex.default(null),
+  /** Ajouté par la spec 020 : facultatif. */
+  usualTechnician: columnIndex.default(null),
 }) satisfies z.ZodType<ColumnMapping>;
 
 /** Ligne d'aperçu : ce que l'import créerait, tel qu'il l'a compris. */

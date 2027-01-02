@@ -1,6 +1,8 @@
 import {
   type CreateUserRequest,
   createUserRequestSchema,
+  type OpenAccountRequest,
+  openAccountRequestSchema,
   type UpdateUserRequest,
   type UserListResponse,
   type UserResponse,
@@ -59,5 +61,16 @@ export class UsersController {
   ): Promise<UserResponse> {
     // `user.sub` porte la règle « on ne se désactive pas soi-même » (R1.8).
     return this.users.update(user.tenantId, id, body, user.sub);
+  }
+
+  /** Ouvre le compte d'une personne sans compte (spec 020, R2). */
+  @Post(":id/account")
+  @HttpCode(HttpStatus.CREATED)
+  async openAccount(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(openAccountRequestSchema)) body: OpenAccountRequest,
+  ): Promise<UserResponse> {
+    return this.users.openAccount(user.tenantId, id, body);
   }
 }

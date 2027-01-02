@@ -14,6 +14,7 @@ import {
   GEOCODER,
   IMPORT_RUN_REPOSITORY,
   PLACEMENT_REPOSITORY,
+  SECTOR_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -27,9 +28,11 @@ import { InMemoryCustomerRepository } from "../modules/customers/in-memory-custo
 import { InMemoryImportRunRepository } from "../modules/import-runs/in-memory-import-run.repository.js";
 import type { Geocoder } from "../modules/locations/geocoder.js";
 import { InMemoryPlacementRepository } from "../modules/locations/in-memory-placement.repository.js";
+import { InMemorySectorRepository } from "../modules/sectors/in-memory-sector.repository.js";
 import { InMemorySiteRepository } from "../modules/sites/in-memory-site.repository.js";
 import { InMemoryUnitRepository } from "../modules/units/in-memory-unit.repository.js";
 import { InMemoryUserRepository } from "../modules/users/in-memory-user.repository.js";
+import { BLANK_PROFILE } from "../modules/users/user.repository.js";
 import { InMemoryWorkOrderRepository } from "../modules/work-orders/in-memory-work-order.repository.js";
 
 /**
@@ -81,12 +84,14 @@ export async function createTestApp({
 } = {}): Promise<TestApp> {
   const users = new InMemoryUserRepository();
   await users.save({
+    ...BLANK_PROFILE,
     id: TEST_USER.id,
     tenantId: DEFAULT_TENANT_ID,
     email: TEST_USER.email,
     name: TEST_USER.name,
     role: TEST_USER.role,
     active: true,
+    isFieldWorker: true,
     passwordHash: await testPasswordHash(),
   });
 
@@ -105,6 +110,8 @@ export async function createTestApp({
     .useValue(new InMemoryPlacementRepository())
     .overrideProvider(GEOCODER)
     .useValue(geocoder)
+    .overrideProvider(SECTOR_REPOSITORY)
+    .useValue(new InMemorySectorRepository())
     .overrideProvider(SITE_REPOSITORY)
     .useValue(new InMemorySiteRepository())
     .overrideProvider(UNIT_REPOSITORY)

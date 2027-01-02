@@ -12,6 +12,7 @@ import {
   GEOCODER,
   IMPORT_RUN_REPOSITORY,
   PLACEMENT_REPOSITORY,
+  SECTOR_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -49,9 +50,14 @@ import { PlanningController } from "./modules/planning/planning.controller.js";
 import { PlanningService } from "./modules/planning/planning.service.js";
 import { SearchController } from "./modules/search/search.controller.js";
 import { SearchService } from "./modules/search/search.service.js";
+import { JsonSectorRepository } from "./modules/sectors/json-sector.repository.js";
+import { SectorsController } from "./modules/sectors/sectors.controller.js";
+import { SectorsService } from "./modules/sectors/sectors.service.js";
 import { JsonSiteRepository } from "./modules/sites/json-site.repository.js";
 import { SitesController } from "./modules/sites/sites.controller.js";
 import { SitesService } from "./modules/sites/sites.service.js";
+import { TeamImportController } from "./modules/team-import/team-import.controller.js";
+import { TeamImportService } from "./modules/team-import/team-import.service.js";
 import { JsonUnitRepository } from "./modules/units/json-unit.repository.js";
 import { UnitsController } from "./modules/units/units.controller.js";
 import { UnitsService } from "./modules/units/units.service.js";
@@ -97,7 +103,9 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       ParcImportController,
       PlanningController,
       SearchController,
+      SectorsController,
       SitesController,
+      TeamImportController,
       UnitsController,
       UsersController,
       WorkOrdersController,
@@ -139,6 +147,11 @@ export function createAppModule(config: ApiConfig): DynamicModule {
         inject: [JsonCollectionStore],
       },
       {
+        provide: SECTOR_REPOSITORY,
+        useFactory: (store: JsonCollectionStore) => new JsonSectorRepository(store),
+        inject: [JsonCollectionStore],
+      },
+      {
         provide: SITE_REPOSITORY,
         useFactory: (store: JsonCollectionStore) => new JsonSiteRepository(store),
         inject: [JsonCollectionStore],
@@ -170,7 +183,9 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       ParcImportService,
       PlanningService,
       SearchService,
+      SectorsService,
       SitesService,
+      TeamImportService,
       UnitsService,
       UsersService,
       VisitGenerationService,

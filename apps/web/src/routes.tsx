@@ -21,7 +21,8 @@ import { MapPage, readMapSearch } from "@/pages/map-page";
 import { PlanningPage } from "@/pages/planning-page";
 import { SiteDetailPage } from "@/pages/site-detail-page";
 import { SitesPage } from "@/pages/sites-page";
-import { UsersPage } from "@/pages/users-page";
+import { TeamMemberPage } from "@/pages/team-member-page";
+import { TeamPage } from "@/pages/team-page";
 import { WorkOrderDetailPage } from "@/pages/work-order-detail-page";
 import { WorkOrderNewPage } from "@/pages/work-order-new-page";
 import { WorkOrdersPage } from "@/pages/work-orders-page";
@@ -66,7 +67,7 @@ const NAV_ITEMS = [
   { to: "/ot", label: "OT" },
   { to: "/conformite", label: "Conformité" },
   { to: "/import", label: "Import" },
-  { to: "/utilisateurs", label: "Utilisateurs" },
+  { to: "/equipe", label: "Équipe" },
 ] as const;
 
 /** L'écran courant se lit dans la barre : après une interruption, on sait où on est. */
@@ -227,10 +228,25 @@ const importRoute = createRoute({
   component: ImportPage,
 });
 
+const teamRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/equipe",
+  component: TeamPage,
+});
+
+const teamMemberRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/equipe/$memberId",
+  component: TeamMemberPage,
+});
+
+/** Ancienne adresse de la page, gardée pour les favoris. */
 const usersRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/utilisateurs",
-  component: UsersPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/equipe" });
+  },
 });
 
 const loginRoute = createRoute({
@@ -262,6 +278,8 @@ const routeTree = rootRoute.addChildren([
     workOrderDetailRoute,
     complianceRoute,
     importRoute,
+    teamRoute,
+    teamMemberRoute,
     usersRoute,
   ]),
   loginRoute,

@@ -12,6 +12,7 @@ import { SiteLocationCard } from "@/components/map/site-location-card";
 import { UnitPosition } from "@/components/map/unit-position";
 import { OriginRefs } from "@/components/origin-refs";
 import { SiteAccess } from "@/components/site-access";
+import { SiteTechnician } from "@/components/site-technician";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -142,6 +143,7 @@ export function SiteDetailPage(): React.JSX.Element {
       </div>
 
       {site.data !== undefined && <SiteAccess site={site.data} token={token} />}
+      {site.data !== undefined && <SiteTechnician site={site.data} token={token} />}
       {site.data !== undefined && <SiteLocationCard site={site.data} token={token} />}
 
       <div className="flex items-center justify-between gap-4">

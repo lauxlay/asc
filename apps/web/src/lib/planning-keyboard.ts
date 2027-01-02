@@ -108,6 +108,11 @@ export const planningKeyboardCoordinates: KeyboardCoordinateGetter = (
       direction.x === 0
         ? gapTo(from.x, rect.left, rect.left + rect.width)
         : gapTo(from.y, rect.top, rect.top + rect.height);
+    // Vers le haut ou le bas, on reste dans sa colonne : sous la dernière
+    // ligne, la liste « À placer » voisine n'est pas la case suivante.
+    if (direction.x === 0 && misalignment > 0) {
+      continue;
+    }
     const score = MISALIGNMENT_WEIGHT * misalignment + along;
 
     if (best === undefined || score < best.score) {

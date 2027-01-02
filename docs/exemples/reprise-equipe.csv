@@ -1,0 +1,6 @@
+Matricule;Nom;Prénom;E-mail;Téléphone;Secteur;Jours travaillés;Point de départ;Habilitation;Fin d'habilitation
+T-01;Perrin;Hugo;h.perrin@exemple.test;600000301;Lac;lundi au vendredi;Dépôt de Seynod;H1V;30/09/2027
+T-01;Perrin;Hugo;h.perrin@exemple.test;600000301;Lac;lundi au vendredi;Dépôt de Seynod;B2V;30/09/2027
+T-02;Garnier;Lina;l.garnier@exemple.test;600000302;Lac;lun-jeu;Dépôt de Seynod;B2V;15/11/2026
+T-03;Blanc;Yanis;;600000303;Genevois;LMMJV;Argonay;B2V;31/03/2028
+T-04;Fabre;Nora;n.fabre@exemple.test;600000304;;lundi, mardi, jeudi;;;

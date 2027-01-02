@@ -37,6 +37,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   accessInfo: "Code d'accès",
   guardianName: "Gardien",
   guardianPhone: "Téléphone du gardien",
+  usualTechnician: "Technicien habituel",
 };
 
 const REQUIRED: ReadonlySet<ImportField> = new Set(REQUIRED_IMPORT_FIELDS);

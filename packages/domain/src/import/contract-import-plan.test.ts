@@ -24,6 +24,7 @@ function makeSite(id: string, name: string, ref: string): Site {
     city: "Lyon",
     customerId: null,
     accessInfo: null,
+    usualTechnicianId: null,
     originRefs: [ref],
   };
 }

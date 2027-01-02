@@ -39,6 +39,7 @@ const SITE: Site = {
   postalCode: "74000",
   city: "Annecy",
   accessInfo: "4512",
+  usualTechnicianId: null,
   originRefs: ["IM-1"],
 };
 const UNIT: Unit = {

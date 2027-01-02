@@ -169,6 +169,45 @@ describe("utilisateurs écrits avant le lot L1.7", () => {
   });
 });
 
+describe("fiches écrites avant le lot L1.20", () => {
+  it("gardent leur ligne au planning et leur compte, sans technicien habituel", async () => {
+    await writeLegacyCollection("users", [
+      {
+        id: "user-1",
+        tenantId: TENANT,
+        email: "dispatcher@ascenseur.test",
+        name: "Claire Dupont",
+        role: "dispatcher",
+        active: true,
+        passwordHash: "scrypt$32768$8$1$sel$empreinte",
+      },
+    ]);
+    await writeLegacyCollection("sites", [
+      {
+        id: "site-1",
+        tenantId: TENANT,
+        name: "Résidence Les Tilleuls",
+        addressLine: "12 rue des Lilas",
+        postalCode: "69003",
+        city: "Lyon",
+      },
+    ]);
+
+    const user = await new JsonUserRepository(store).findById(TENANT, "user-1");
+    const site = await new JsonSiteRepository(store).findById(TENANT, "site-1");
+
+    expect(user).toMatchObject({
+      isFieldWorker: true,
+      phone: null,
+      sectorIds: [],
+      workingDays: [],
+      qualifications: [],
+    });
+    expect(user?.passwordHash).not.toBeNull();
+    expect(site?.usualTechnicianId).toBeNull();
+  });
+});
+
 describe("ordres de travail écrits avant le lot L1.7", () => {
   it("se lisent sans assignee ni scheduledOn, c'est-à-dire non planifiés", async () => {
     await writeLegacyCollection("work_orders", [

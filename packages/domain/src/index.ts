@@ -147,6 +147,11 @@ export type {
   PlannedCustomer,
 } from "./import/customer-matcher.js";
 export {
+  type ImportCancellation,
+  type ParkRecords,
+  planImportCancellation,
+} from "./import/import-cancellation.js";
+export {
   buildImportPlan,
   type ImportPlan,
   type ParcCustomerContext,
@@ -154,6 +159,26 @@ export {
   type PlannedUnit,
   siteKeyOf,
 } from "./import/import-plan.js";
+export {
+  type CreatedRecord,
+  changesNothing,
+  type FingerprintOf,
+  IMPORT_KINDS,
+  type ImportChanges,
+  type ImportCounts,
+  type ImportKind,
+  type ImportRun,
+  type Imprint,
+  importChangesOf,
+  importCountsOf,
+  isUntouchedVisit,
+  NO_IMPORT_CHANGES,
+  PERIODIC_VISIT_SUMMARY,
+  type PreviousCustomer,
+  type PreviousSite,
+  type SavedRecords,
+  type UpdatedRecord,
+} from "./import/import-run.js";
 export {
   compareSearchResults,
   MATCH_QUALITIES,

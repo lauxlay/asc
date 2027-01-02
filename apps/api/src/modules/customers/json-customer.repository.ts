@@ -66,4 +66,14 @@ export class JsonCustomerRepository implements CustomerRepository {
     });
     return deleted;
   }
+
+  async deleteMany(tenantId: Id, ids: readonly Id[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const removed = new Set(ids);
+    await this.#store.update({ tenantId, collection: COLLECTION }, customerSchema, (existing) =>
+      existing.filter((item) => !removed.has(item.id)),
+    );
+  }
 }

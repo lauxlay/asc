@@ -363,6 +363,28 @@ export function describeWorkOrderRepositoryContract(
       });
     });
 
+    describe("deleteMany", () => {
+      it("supprime la liste, ignore les inconnus et garde les autres tenants", async () => {
+        for (const id of ["a", "b", "c"]) {
+          await repository.create(makeDraft({ id }));
+        }
+        await repository.create(makeDraft({ id: "a", tenantId: TENANT_B }));
+
+        await repository.deleteMany(TENANT_A, ["a", "c", "inconnu"]);
+
+        expect((await repository.findAll(TENANT_A)).map((item) => item.id)).toStrictEqual(["b"]);
+        expect(await repository.findAll(TENANT_B)).toHaveLength(1);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.create(makeDraft({ id: "a" }));
+
+        await repository.deleteMany(TENANT_A, []);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
+      });
+    });
+
     describe("deleteById", () => {
       it("supprime et rend true", async () => {
         const created = await repository.create(makeDraft());

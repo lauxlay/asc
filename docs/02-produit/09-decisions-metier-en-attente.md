@@ -240,7 +240,7 @@ Le code postal n'est **pas** contraint à cinq chiffres. Une reprise de parc exi
 
 ### C3 — Réimport : erreur ou mise à jour ?
 
-Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu au lot L1.18.
+Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu dans la seconde moitié du lot L1.18. En attendant, un import qui n'a pas servi s'annule, et le fichier corrigé se redépose ([spec 017](../specs/017-journal-annulation-imports.md)).
 
 Le rattachement au client est réglé par la [spec 015](../specs/015-reprise-clients-contacts.md) : même référence ou même nom, c'est lui ; nom proche, le logiciel demande et attend. Le type manquant se choisit une fois par import.
 
@@ -250,6 +250,8 @@ Le produit refuse (`409`) plutôt que de supprimer en cascade, partout :
 
 - un immeuble qui porte des appareils ou des contacts n'est pas supprimable ;
 - un client rattaché à des immeubles ou des contacts non plus.
+
+Seule exception : **annuler un import** supprime d'un coup les fiches qu'il a créées, après confirmation, et seulement si aucune n'a servi ([spec 017](../specs/017-journal-annulation-imports.md)).
 
 **Raison** : dans un produit à valeur probante, la donnée de conformité ne disparaît pas par effet de bord. **À surveiller** : si les utilisateurs se retrouvent régulièrement à devoir détacher dix choses à la main pour supprimer un client créé par erreur, l'ergonomie devra être revue — probablement par une suppression en cascade **explicitement confirmée**, pas par un assouplissement de la règle.
 

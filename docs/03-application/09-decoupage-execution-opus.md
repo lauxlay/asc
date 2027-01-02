@@ -67,6 +67,7 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.13** | Une visite faite remet la conformité à jour, dernière visite avant reprise ([spec 014](../specs/014-visite-faite-conformite.md)) | Clôturer une visite en retard, voir l'appareil repasser à jour ; importer un parc avec ses dernières visites, n'y voir aucun faux retard | L1.3, L1.5, L1.6, L1.8 |
 | **L1.17**, 1re moitié | Reprise des clients, contacts, gardiens et accès ([spec 015](../specs/015-reprise-clients-contacts.md)) | Importer les clients puis un parc déjà rattaché, rapprocher deux noms de syndic, lire un vieux fichier Windows | L1.2, L1.3, L1.9 |
 | **L1.17**, 2e moitié | Reprise des contrats, fichiers Excel ([spec 016](../specs/016-reprise-contrats-excel.md)) | Importer un parc complet en trois fichiers Excel, voir des échéances justes et aucun faux retard | L1.3, L1.4, L1.5, L1.8, L1.13 |
+| **L1.18**, 1re moitié | Journal des imports et annulation ([spec 017](../specs/017-journal-annulation-imports.md)) | Annuler un import inutilisé et retrouver le parc d'avant ; un import qui a servi refuse et dit pourquoi | L1.3, L1.8, L1.17 |
 
 ## Lots à venir
 
@@ -106,6 +107,7 @@ Cinq changements d'ordre à retenir :
 
 - **Pourquoi** : pendant quelques semaines, l'ancien outil continue de changer. Aujourd'hui, réimporter un appareil existant est une erreur (C3).
 - **Règles** : la référence d'origine reconnaît une fiche déjà reprise. La simulation montre ajouts, changements et fiches disparues du fichier. Une valeur modifiée chez nous n'est jamais écrasée sans choix explicite ; rien n'est supprimé automatiquement. Chaque import est daté, signé et **annulable** tant que ses fiches n'ont pas servi.
+- **Coupé en deux** : journal et annulation (**fait**, [spec 017](../specs/017-journal-annulation-imports.md)), puis réimport, comparaison et conflits.
 - **E2E** : importer, modifier une fiche à la main, réimporter un fichier mis à jour, trancher le conflit ; annuler un import inutilisé et retrouver le parc d'avant.
 - **Touche** : L1.3, L1.17.
 

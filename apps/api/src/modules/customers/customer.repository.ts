@@ -25,4 +25,7 @@ export interface CustomerRepository {
 
   /** `true` si un client a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
+
+  /** Supprime toute une liste en une seule écriture ; les inconnus sont ignorés. */
+  deleteMany(tenantId: Id, ids: readonly Id[]): Promise<void>;
 }

@@ -30,6 +30,7 @@ import {
 import type { ContractRepository } from "../contracts/contract.repository.js";
 import { VisitGenerationService } from "../contracts/visit-generation.service.js";
 import { assertExecutable, assertRowCount } from "../customer-import/planned-records.js";
+import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { WorkOrderRepository } from "../work-orders/work-order.repository.js";
@@ -51,6 +52,7 @@ export class ContractImportService {
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
     @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
     @Inject(VisitGenerationService) private readonly visits: VisitGenerationService,
+    @Inject(ImportJournalService) private readonly journal: ImportJournalService,
   ) {}
 
   async analyze(
@@ -84,6 +86,7 @@ export class ContractImportService {
   /** Tout ou rien : la validation est finie avant la première écriture. */
   async commit(
     tenantId: Id,
+    userId: Id,
     request: CommitContractImportRequest,
   ): Promise<CommitContractImportResponse> {
     const table = parseCsv(request.csv);
@@ -100,11 +103,20 @@ export class ContractImportService {
       }
       return { id: randomUUID(), tenantId, type, ...planned };
     });
+    const run = await this.journal.record(
+      { tenantId, userId, kind: "contracts", fileName: request.fileName },
+      { contracts },
+      { customers: [], sites: [] },
+    );
     await this.contracts.saveMany(contracts);
+    const visitIds = await this.visits.generateManyQuietly(tenantId, contracts);
+    if (run !== null && visitIds !== null) {
+      await this.journal.addVisits(run, visitIds);
+    }
     return {
       createdContractCount: contracts.length,
       keptContractCount: plan.keptContractCount,
-      createdVisitCount: await this.visits.generateManyQuietly(tenantId, contracts),
+      createdVisitCount: visitIds?.length ?? null,
     };
   }
 

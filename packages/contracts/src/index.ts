@@ -77,6 +77,15 @@ export {
   type ImportIssue,
   importIssueSchema,
 } from "./customer-matching.contract.js";
+export {
+  type ImportCancellationResponse,
+  type ImportRunListResponse,
+  type ImportRunResponse,
+  importCancellationResponseSchema,
+  importRunListResponseSchema,
+  importRunResponseSchema,
+  MAX_CANCELLATION_BLOCKERS,
+} from "./import-run.contract.js";
 export { isoDateSchema } from "./iso-date.schema.js";
 export {
   type ComplianceDeadlineListResponse,

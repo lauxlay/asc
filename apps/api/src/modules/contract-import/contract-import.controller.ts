@@ -40,6 +40,6 @@ export class ContractImportController {
     @Body(new ZodValidationPipe(commitContractImportRequestSchema))
     body: CommitContractImportRequest,
   ): Promise<CommitContractImportResponse> {
-    return this.contractImport.commit(user.tenantId, body);
+    return this.contractImport.commit(user.tenantId, user.sub, body);
   }
 }

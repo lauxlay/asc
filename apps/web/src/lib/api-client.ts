@@ -44,8 +44,14 @@ import {
   customerResponseSchema,
   type GenerateVisitsResponse,
   generateVisitsResponseSchema,
+  type ImportCancellationResponse,
   type ImportIssue,
+  type ImportRunListResponse,
+  type ImportRunResponse,
+  importCancellationResponseSchema,
   importIssueSchema,
+  importRunListResponseSchema,
+  importRunResponseSchema,
   type LoginRequest,
   type LoginResponse,
   loginResponseSchema,
@@ -544,4 +550,21 @@ export function commitContractImport(
     body,
     token,
   });
+}
+
+/** Journal des imports, du plus récent au plus ancien (spec 017). */
+export function fetchImportRuns(token: string): Promise<ImportRunListResponse> {
+  return request("/import-runs", importRunListResponseSchema, { token });
+}
+
+/** Ce que l'annulation ferait, ou ce qui l'empêche ; rien n'est écrit. */
+export function fetchImportCancellation(
+  token: string,
+  id: string,
+): Promise<ImportCancellationResponse> {
+  return request(`/import-runs/${id}/cancellation`, importCancellationResponseSchema, { token });
+}
+
+export function cancelImport(token: string, id: string): Promise<ImportRunResponse> {
+  return request(`/import-runs/${id}/cancel`, importRunResponseSchema, { method: "POST", token });
 }

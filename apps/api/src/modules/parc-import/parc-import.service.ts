@@ -36,6 +36,7 @@ import {
   required,
 } from "../customer-import/planned-records.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
+import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 
@@ -60,6 +61,7 @@ export class ParcImportService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(ImportJournalService) private readonly journal: ImportJournalService,
   ) {}
 
   /** Analyse sans rien écrire : deux analyses laissent le parc identique. */
@@ -117,7 +119,11 @@ export class ParcImportService {
    * La validation est intégralement faite avant la première écriture : un
    * fichier fautif ne laisse aucune trace.
    */
-  async commit(tenantId: Id, request: CommitImportRequest): Promise<CommitImportResponse> {
+  async commit(
+    tenantId: Id,
+    userId: Id,
+    request: CommitImportRequest,
+  ): Promise<CommitImportResponse> {
     const table = parseCsv(request.csv);
     assertRowCount(table.rows.length);
 
@@ -181,6 +187,16 @@ export class ParcImportService {
       siteIdOf,
     );
 
+    await this.journal.record(
+      { tenantId, userId, kind: "parc", fileName: request.fileName },
+      {
+        customers: customerRecords.toSave,
+        sites: sitesToSave,
+        units: unitsToSave,
+        contacts: contactsToSave,
+      },
+      { customers, sites },
+    );
     // Chaque fiche est écrite après celles qu'elle cite : une panne en cours de
     // route ne laisse aucun lien vers une fiche absente.
     await this.customers.saveMany(customerRecords.toSave);

@@ -17,14 +17,15 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - Phase 1 faite : lots L1.1 à L1.9 (parc, clients, import CSV, contrats, conformité, OT, planning, visites générées, recherche).
 - Phases 2 à 4 (mobile, devis et factures, portail syndic) : pas commencées.
 
-**Ajouté les 01 et 02/01/2027** (lots L1.10 à L1.13, L1.17)
+**Ajouté les 01 et 02/01/2027** (lots L1.10 à L1.13, L1.17, L1.18 en partie)
 - Type d'équipement ascenseur ou portail ([spec 011](docs/specs/011-types-equipement-portails.md)).
 - Page de présentation sur `/presentation/` ([spec 012](docs/specs/012-page-presentation.md)).
 - Direction visuelle « Signalétique » et planning refait ([spec 013](docs/specs/013-direction-signaletique.md)).
 - Visite de rattrapage des contrats repris en cours de route ([spec 009, R8](docs/specs/009-visites-periodiques.md)).
 - Une visite clôturée remet la conformité à jour et recale les visites suivantes ; dernière visite avant reprise, saisie ou importée ([spec 014](docs/specs/014-visite-faite-conformite.md)).
 - Import des clients et contacts ; l'import du parc rattache au client, crée le gardien et garde l'accès ([spec 015](docs/specs/015-reprise-clients-contacts.md)).
-- Import des contrats, et fichiers Excel dans les trois imports ([spec 016](docs/specs/016-reprise-contrats-excel.md)). Branche `feat/l1-17-reprise-contrats-excel`, pas encore fusionnée.
+- Import des contrats, et fichiers Excel dans les trois imports ([spec 016](docs/specs/016-reprise-contrats-excel.md)).
+- Journal des imports, et annulation tant que rien n'a servi ([spec 017](docs/specs/017-journal-annulation-imports.md)). Branche `feat/l1-18-journal-imports`, pas encore fusionnée.
 - Jeu de présentation (`pnpm --filter @asc/api demo`) et cette organisation des fichiers.
 
 **Bloqué par une décision du propriétaire**
@@ -38,7 +39,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Finir le bureau : L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
+- [ ] Finir le bureau : seconde moitié de L1.18, réimporter et comparer ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
 - [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
 - [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 
@@ -48,6 +49,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - **Un parc repris sans date de dernière visite apparaît en retard**, et c'est voulu : rien n'est supposé. Importer la colonne « Dernière visite » ou la saisir sur la fiche de l'immeuble.
 - **Conformité et planning partent de la même date** (`completedVisitsOf`, `packages/domain`). Ne jamais recalculer une échéance de visite ailleurs.
 - **Un nom de client proche n'est jamais fusionné seul** : toute reconnaissance de client passe par `CustomerMatcher` (`packages/domain`), commun aux deux imports.
+- **Un nouvel import passe par `ImportJournalService.record`**, avant d'écrire ses fiches ; une nouvelle fiche qui dépend d'une fiche importée s'ajoute aux obstacles de `planImportCancellation`.
 - **Codes d'accès** (`site.accessInfo`) : jamais dans la recherche ni dans un message. Tout utilisateur connecté les voit encore (A2).
 - Les rôles sont déclaratifs : tout utilisateur connecté peut tout faire (A2).
 - Le réglementaire est à faire valider par un juriste avant toute vente, ascenseurs compris.

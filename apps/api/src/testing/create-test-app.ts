@@ -11,6 +11,7 @@ import {
   CONTACT_REPOSITORY,
   CONTRACT_REPOSITORY,
   CUSTOMER_REPOSITORY,
+  IMPORT_RUN_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -21,6 +22,7 @@ import { configureApi } from "../configure-app.js";
 import { InMemoryContactRepository } from "../modules/contacts/in-memory-contact.repository.js";
 import { InMemoryContractRepository } from "../modules/contracts/in-memory-contract.repository.js";
 import { InMemoryCustomerRepository } from "../modules/customers/in-memory-customer.repository.js";
+import { InMemoryImportRunRepository } from "../modules/import-runs/in-memory-import-run.repository.js";
 import { InMemorySiteRepository } from "../modules/sites/in-memory-site.repository.js";
 import { InMemoryUnitRepository } from "../modules/units/in-memory-unit.repository.js";
 import { InMemoryUserRepository } from "../modules/users/in-memory-user.repository.js";
@@ -87,6 +89,8 @@ export async function createTestApp(): Promise<TestApp> {
     .useValue(new InMemoryContractRepository())
     .overrideProvider(CUSTOMER_REPOSITORY)
     .useValue(new InMemoryCustomerRepository())
+    .overrideProvider(IMPORT_RUN_REPOSITORY)
+    .useValue(new InMemoryImportRunRepository())
     .overrideProvider(SITE_REPOSITORY)
     .useValue(new InMemorySiteRepository())
     .overrideProvider(UNIT_REPOSITORY)

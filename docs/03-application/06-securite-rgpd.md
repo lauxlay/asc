@@ -18,6 +18,7 @@
 | Signalements usagers (QR cabine) | Intérêt légitime | Minimisation : pas de compte requis, téléphone optionnel |
 | Contacts clients | Exécution du contrat | Durées de conservation définies |
 | Codes d'accès des immeubles | Exécution du contrat | Jamais dans la recherche, ni dans un message d'import. Aujourd'hui visibles de tout utilisateur connecté : à limiter avec les droits (L1.15) |
+| Journal des imports | Intérêt légitime | Auteur, nom du fichier et empreintes, jamais les valeurs importées : un contact supprimé ne survit pas dans le journal |
 | Photos d'intervention | Exécution du contrat | Consigne : pas de personnes identifiables |
 
 - Hébergement UE exclusivement ; sous-traitants listés (DPA) ; registre des traitements dès le départ.

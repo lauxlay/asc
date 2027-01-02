@@ -9,6 +9,7 @@ import {
   CONTACT_REPOSITORY,
   CONTRACT_REPOSITORY,
   CUSTOMER_REPOSITORY,
+  IMPORT_RUN_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -33,6 +34,9 @@ import { CustomerImportService } from "./modules/customer-import/customer-import
 import { CustomersController } from "./modules/customers/customers.controller.js";
 import { CustomersService } from "./modules/customers/customers.service.js";
 import { JsonCustomerRepository } from "./modules/customers/json-customer.repository.js";
+import { ImportJournalService } from "./modules/import-runs/import-journal.service.js";
+import { ImportRunsController } from "./modules/import-runs/import-runs.controller.js";
+import { JsonImportRunRepository } from "./modules/import-runs/json-import-run.repository.js";
 import { ParcImportController } from "./modules/parc-import/parc-import.controller.js";
 import { ParcImportService } from "./modules/parc-import/parc-import.service.js";
 import { PlanningController } from "./modules/planning/planning.controller.js";
@@ -82,6 +86,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       CustomerImportController,
       CustomersController,
       HealthController,
+      ImportRunsController,
       ParcImportController,
       PlanningController,
       SearchController,
@@ -112,6 +117,11 @@ export function createAppModule(config: ApiConfig): DynamicModule {
         inject: [JsonCollectionStore],
       },
       {
+        provide: IMPORT_RUN_REPOSITORY,
+        useFactory: (store: JsonCollectionStore) => new JsonImportRunRepository(store),
+        inject: [JsonCollectionStore],
+      },
+      {
         provide: SITE_REPOSITORY,
         useFactory: (store: JsonCollectionStore) => new JsonSiteRepository(store),
         inject: [JsonCollectionStore],
@@ -138,6 +148,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       ContractsService,
       CustomerImportService,
       CustomersService,
+      ImportJournalService,
       ParcImportService,
       PlanningService,
       SearchService,

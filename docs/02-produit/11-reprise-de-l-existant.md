@@ -56,7 +56,7 @@ Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemp
 5. **Tourner en double** : l'ancien outil reste la référence. On réimporte sans créer de doublon.
 6. **Comparer** : nombre d'immeubles, d'appareils, de contrats et de techniciens, immeubles sans position, puis chaque échéance. Tout écart est expliqué ou corrigé.
 7. **Basculer** à une date choisie. L'ancien outil passe en lecture seule.
-8. **Garder une porte de sortie** : l'import s'annule tant que rien n'a été modifié, et tout peut être exporté.
+8. **Garder une porte de sortie** : l'import s'annule tant que rien n'a servi (**fait**, L1.18, onglet « Historique »), et tout peut être exporté.
 
 **Condition pour basculer** : aucune échéance légale différente sans explication écrite. Objectif : premier planning en moins d'une journée, une fois le fichier propre reçu. Durée du double fonctionnement à fixer avec le premier client (A8).
 

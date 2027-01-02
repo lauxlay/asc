@@ -135,9 +135,11 @@ test("réimporter le même fichier ne duplique pas le parc", async ({ page }) =>
   // Deuxième dépôt du même fichier : tout est déjà là.
   await chooseCsv(page, "parc.csv", csv);
 
-  await expect(page.getByTestId("import-issues-title")).toContainText("4 problème(s)");
-  await expect(page.getByTestId("import-issues")).toContainText("existe déjà");
-  await expect(page.getByRole("button", { name: /Importer/ })).toBeDisabled();
+  await expect(page.getByTestId("import-summary")).toContainText("4 déjà au parc");
+  await expect(page.getByTestId("import-questions")).toHaveCount(0);
+  await expect(page.getByTestId("import-updates")).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirmer, sans rien ajouter" }).click();
+  await expect(page.getByTestId("import-result")).toContainText("0 appareil(s) importé(s)");
 });
 
 test("un immeuble importé se rattache à un client", async ({ page }) => {

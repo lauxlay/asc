@@ -17,6 +17,13 @@ import {
   openCustomerQuestions,
 } from "./customer-import-plan.js";
 import { type CustomerMatch, CustomerMatcher, type PlannedCustomer } from "./customer-matcher.js";
+import {
+  type ComparisonContext,
+  type ComparisonResult,
+  ImportComparison,
+  NO_COMPARISON,
+  NOTHING_COMPARED,
+} from "./import-comparison.js";
 
 /**
  * Construction du plan d'import (spec 004, R3 à R6 ; spec 015, R2 et R7).
@@ -40,7 +47,7 @@ export interface PlannedSite {
   readonly customerKey: string | null;
   readonly accessInfo: string | null;
   readonly originRefs: readonly string[];
-  /** `true` si un immeuble déjà au parc gagne un client, un accès ou une référence. */
+  /** `true` si un immeuble déjà au parc change. */
   readonly changed: boolean;
 }
 
@@ -61,6 +68,7 @@ export interface ParcCustomerContext {
   readonly customers: readonly Customer[];
   readonly contacts: readonly Contact[];
   readonly answers: CustomerAnswers;
+  readonly comparison?: ComparisonContext;
 }
 
 const NO_CUSTOMERS: ParcCustomerContext = {
@@ -73,7 +81,14 @@ const GUARDIAN = "Gardien";
 
 export interface ImportPlan {
   readonly sites: readonly PlannedSite[];
+  /** Appareils à créer. */
   readonly units: readonly PlannedUnit[];
+  /** Appareils et contacts déjà là, avec leurs nouvelles valeurs (spec 018). */
+  readonly updatedUnits: readonly Unit[];
+  readonly updatedContacts: readonly Contact[];
+  /** Appareils du fichier déjà au parc, changés ou non. */
+  readonly reusedUnitCount: number;
+  readonly comparison: ComparisonResult;
   /** Vide = le plan est exécutable. Sinon rien ne doit être écrit (R4.3). */
   readonly issues: readonly ImportIssue[];
   /** Immeubles qui seraient créés (les autres sont réutilisés). */
@@ -102,7 +117,14 @@ interface SiteDraft {
   /** Accès du fichier, sans répétition (R7.4). */
   readonly accessNotes: string[];
   readonly newRefs: string[];
+  /** Première ligne qui cite l'immeuble, et les noms qu'elles lui donnent. */
+  readonly lineNumber: number;
+  readonly writtenNames: string[];
+  /** Adresse du fichier, comparée si l'immeuble est reconnu par sa référence. */
+  readonly writtenAddress: SiteAddress;
 }
+
+type SiteAddress = Pick<Site, "addressLine" | "postalCode" | "city">;
 
 interface GuardianMention {
   readonly siteKey: string;
@@ -142,7 +164,7 @@ export function siteKeyOf(addressLine: string, postalCode: string, city: string)
   return [addressLine, postalCode, city].map((part) => normalizeSearchText(part)).join(" | ");
 }
 
-/** Clé de doublon d'un appareil : son repère dans son immeuble (R5). */
+/** Un appareil à créer : son repère dans son immeuble (R5). */
 function unitKeyOf(siteKey: string, reference: string): string {
   return `${siteKey} :: ${normalizeSearchText(reference)}`;
 }
@@ -208,6 +230,10 @@ export function buildImportPlan(
     return {
       sites: [],
       units: [],
+      updatedUnits: [],
+      updatedContacts: [],
+      reusedUnitCount: 0,
+      comparison: NOTHING_COMPARED,
       issues,
       createdSiteCount: 0,
       reusedSiteCount: 0,
@@ -229,27 +255,35 @@ export function buildImportPlan(
     })),
   );
   const collector = new ContactCollector(customerContext.contacts);
+  const comparison = new ImportComparison(customerContext.comparison ?? NO_COMPARISON);
   const renamed = new Set<string>();
   const drafts = new Map<string, SiteDraft>();
   const guardians: GuardianMention[] = [];
   const units: PlannedUnit[] = [];
 
-  const existingSiteByKey = new Map(
-    existingSites.map((site) => [siteKeyOf(site.addressLine, site.postalCode, site.city), site]),
+  const siteFinder = new SiteFinder(
+    existingSites,
+    table.rows.map((row) => ({
+      key: siteKeyOf(
+        cellOf(row, mapping.addressLine),
+        readPostalCode(cellOf(row, mapping.postalCode)),
+        cellOf(row, mapping.city),
+      ),
+      originRef: cellOf(row, mapping.siteOriginRef),
+    })),
   );
-  const existingSiteById = new Map(existingSites.map((site) => [site.id, site]));
-
-  /** Repères déjà pris, dans le parc puis au fil du fichier (R5.1 et R5.2). */
-  const takenUnitKeys = new Set<string>();
-  for (const unit of existingUnits) {
-    const site = existingSiteById.get(unit.siteId);
-    if (site === undefined) {
-      continue;
-    }
-    const key = siteKeyOf(site.addressLine, site.postalCode, site.city);
-    takenUnitKeys.add(unitKeyOf(key, unit.reference));
+  const unitMatcher = new SiteUnitMatcher(existingUnits);
+  const unitRefCounts = new Map<string, number>();
+  for (const row of table.rows) {
+    const ref = normalizeSearchText(cellOf(row, mapping.unitOriginRef));
+    unitRefCounts.set(ref, (unitRefCounts.get(ref) ?? 0) + 1);
   }
-  const alreadyInPark = new Set(takenUnitKeys);
+
+  /** Repères pris au fil du fichier (R5.1). */
+  const takenUnitKeys = new Set<string>();
+  const updatedUnitById = new Map<Id, Unit>();
+  const knownUnitIds = new Set<Id>();
+  const knownElsewhere: string[] = [];
 
   for (const row of table.rows) {
     const name = cellOf(row, mapping.siteName);
@@ -331,13 +365,13 @@ export function buildImportPlan(
     }
 
     const key = siteKeyOf(addressLine, postalCode, city);
-    const existing = existingSiteByKey.get(key) ?? null;
+    const siteRef = cellOf(row, mapping.siteOriginRef);
+    const existing = siteFinder.find(key, siteRef);
     let draft = drafts.get(key);
     if (draft === undefined) {
       draft = {
         existing,
-        // Un immeuble déjà au parc garde son nom : l'import ajoute des
-        // appareils, il ne renomme pas ce que l'utilisateur a saisi.
+        // Un immeuble déjà au parc garde ses valeurs jusqu'à la comparaison.
         name: existing?.name ?? name,
         addressLine: existing?.addressLine ?? addressLine,
         postalCode: existing?.postalCode ?? postalCode,
@@ -349,17 +383,20 @@ export function buildImportPlan(
         customerPending: false,
         accessNotes: [],
         newRefs: [],
+        lineNumber: row.lineNumber,
+        writtenNames: [],
+        writtenAddress: { addressLine, postalCode, city },
       };
       drafts.set(key, draft);
     }
+    draft.writtenNames.push(name);
 
     attachCustomer(draft, {
       originRef: cellOf(row, mapping.customerOriginRef),
       name: cellOf(row, mapping.customerName),
       lineNumber: row.lineNumber,
     });
-    collectAccess(draft, cellOf(row, mapping.accessInfo), row.lineNumber);
-    const siteRef = cellOf(row, mapping.siteOriginRef);
+    collectAccess(draft, cellOf(row, mapping.accessInfo));
     if (siteRef !== "" && !refsOf(draft).includes(siteRef)) {
       draft.newRefs.push(siteRef);
     }
@@ -371,19 +408,48 @@ export function buildImportPlan(
       lineNumber: row.lineNumber,
     });
 
-    const unitKey = unitKeyOf(key, reference);
-    if (takenUnitKeys.has(unitKey)) {
+    const unitRef = cellOf(row, mapping.unitOriginRef);
+    const isOwnRef = unitRefCounts.get(normalizeSearchText(unitRef)) === 1;
+    const match = unitMatcher.find(existing?.id ?? null, reference, unitRef, isOwnRef);
+    if (match.status === "other-reference") {
       issues.push({
         lineNumber: row.lineNumber,
-        message: alreadyInPark.has(unitKey)
-          ? `L'appareil « ${reference} » existe déjà dans cet immeuble`
-          : `L'appareil « ${reference} » est en double dans le fichier pour cet immeuble`,
+        message: `L'appareil « ${reference} » existe déjà dans cet immeuble, sous la référence « ${match.unit.originRefs.join(", ")} » et non « ${unitRef} » : renommez l'un des deux s'il s'agit d'un autre appareil`,
+      });
+      continue;
+    }
+    const unitKey = unitKeyOf(key, reference);
+    if (
+      takenUnitKeys.has(unitKey) ||
+      (match.status === "known" && knownUnitIds.has(match.unit.id))
+    ) {
+      issues.push({
+        lineNumber: row.lineNumber,
+        message: `L'appareil « ${reference} » est en double dans le fichier pour cet immeuble`,
       });
       continue;
     }
     takenUnitKeys.add(unitKey);
 
-    const unitRef = cellOf(row, mapping.unitOriginRef);
+    if (match.status === "known") {
+      knownUnitIds.add(match.unit.id);
+      const updated = comparedUnit(match.unit, draft.name, row.lineNumber, {
+        reference,
+        equipmentType: cellOf(row, mapping.equipmentType) === "" ? null : equipmentType,
+        commissionedOn: commissionedOn ?? null,
+        lastStatutoryInspectionOn: lastStatutoryInspectionOn ?? null,
+        lastVisitBeforeTakeoverOn: lastVisitBeforeTakeoverOn ?? null,
+        originRef: unitRef,
+      });
+      if (updated !== null) {
+        updatedUnitById.set(updated.id, updated);
+      }
+      continue;
+    }
+    if (existing === null && isOwnRef && unitMatcher.isKnownRef(unitRef)) {
+      knownElsewhere.push(`${unitRef} (${draft.name})`);
+    }
+
     units.push({
       siteKey: key,
       reference,
@@ -401,12 +467,44 @@ export function buildImportPlan(
   for (const guardian of guardians) {
     collectGuardian(guardian);
   }
-  issues.push(...openCustomerQuestions(matcher, customerContext.answers.defaultCustomerType));
+  if (knownElsewhere.length > 0) {
+    notices.unshift({
+      lineNumber: null,
+      message: `${knownElsewhere.length} appareil(s) portent une référence déjà connue dans un autre immeuble : si seule l'adresse a changé, corrigez-la d'abord, sinon ils seront en double : ${shortList(knownElsewhere)}`,
+    });
+  }
 
-  const sites = [...drafts].map(([key, draft]) => plannedSiteOf(key, draft));
+  const sites = [...drafts].map(([key, draft]) => plannedSiteOf(key, draft, comparison));
+  issues.push(...renamingConflicts(existingUnits, updatedUnitById, units, drafts));
+  const siteNameById = new Map(existingSites.map((site) => [site.id, site.name]));
+  const contactLabelOf = ({ name, siteId }: Contact) =>
+    `${name} (${siteNameById.get(siteId ?? "") ?? "immeuble inconnu"})`;
+  const updatedContacts = collector.compared(comparison, contactLabelOf);
+  const citedSiteIds = new Set([...drafts.values()].map(({ existing }) => existing?.id));
+  const isCited = ({ siteId }: Unit) => citedSiteIds.has(siteId);
+  comparison.noteMissing(
+    "parc",
+    // D'abord les immeubles cités : un appareil y manque, et non tout un pan du
+    // parc qu'un fichier partiel ne couvre pas.
+    [...existingUnits.filter(isCited), ...existingUnits.filter((unit) => !isCited(unit))],
+    knownUnitIds,
+    (unit) => `${unit.reference} (${siteNameById.get(unit.siteId) ?? "immeuble inconnu"})`,
+  );
+  if (mapping.guardianName !== null) {
+    comparison.noteMissing("parc", customerContext.contacts, collector.knownIds, contactLabelOf);
+  }
+  issues.push(
+    ...openCustomerQuestions(matcher, customerContext.answers.defaultCustomerType),
+    ...comparison.openQuestions(),
+  );
+
   return {
     sites,
     units,
+    updatedUnits: [...updatedUnitById.values()],
+    updatedContacts,
+    reusedUnitCount: knownUnitIds.size,
+    comparison: comparison.result(),
     issues,
     createdSiteCount: sites.filter((site) => site.existingId === null).length,
     reusedSiteCount: sites.filter((site) => site.existingId !== null).length,
@@ -415,7 +513,7 @@ export function buildImportPlan(
     contacts: collector.contacts(),
     notices,
     untypedCustomerCount: matcher.untypedCount(),
-    keptContactCount: collector.keptCount,
+    keptContactCount: collector.knownIds.size,
   };
 
   /** Rattache l'immeuble à son client (spec 015, R7.1 et R7.2). */
@@ -447,7 +545,7 @@ export function buildImportPlan(
         lineNumber: mention.lineNumber,
         message:
           draft.existing !== null && draft.existing.customerId !== null
-            ? `« ${draft.name} » est déjà rattaché à « ${current} », pas à « ${written} »`
+            ? `« ${draft.name} » est déjà rattaché à « ${current} », pas à « ${written} » : changez d'abord son client sur sa fiche`
             : `« ${draft.name} » a deux clients dans le fichier : « ${current} » et « ${written} »`,
       });
       return;
@@ -455,18 +553,41 @@ export function buildImportPlan(
     draft.customerKey = resolution.key;
   }
 
-  /** L'accès déjà saisi n'est jamais écrasé (spec 015, R7.4). */
-  function collectAccess(draft: SiteDraft, access: string, lineNumber: number): void {
-    if (access === "" || draft.accessNotes.includes(access)) {
-      return;
-    }
-    draft.accessNotes.push(access);
-    const known = draft.existing?.accessInfo ?? null;
-    if (known !== null && known !== access) {
-      notices.push({
-        lineNumber,
-        message: `« ${draft.name} » a déjà un accès enregistré, différent du fichier : il est gardé`,
-      });
+  /** Appareil déjà au parc : `null` si rien ne change (spec 018). */
+  function comparedUnit(
+    unit: Unit,
+    siteName: string,
+    lineNumber: number,
+    { originRef, ...written }: WrittenUnit,
+  ): Unit | null {
+    const resolve = <Field extends keyof Omit<WrittenUnit, "originRef">>(
+      field: Field,
+    ): Partial<Unit> => {
+      const value = written[field];
+      return comparison.resolve<Unit>(
+        unit,
+        value === null ? [] : [{ [field]: value }],
+        { subject: `${unit.reference} (${siteName})`, field, lineNumber },
+        (shown) => shown[field] ?? null,
+      );
+    };
+    const changes: Partial<Unit> = {
+      ...resolve("reference"),
+      ...resolve("equipmentType"),
+      ...resolve("commissionedOn"),
+      ...resolve("lastStatutoryInspectionOn"),
+      ...resolve("lastVisitBeforeTakeoverOn"),
+      ...(originRef === "" || hasRef(unit, originRef)
+        ? {}
+        : { originRefs: [...unit.originRefs, originRef] }),
+    };
+    return Object.keys(changes).length === 0 ? null : { ...unit, ...changes };
+  }
+
+  /** Deux accès différents dans le fichier sont gardés tous les deux (spec 015, R7.4). */
+  function collectAccess(draft: SiteDraft, access: string): void {
+    if (access !== "" && !draft.accessNotes.includes(access)) {
+      draft.accessNotes.push(access);
     }
   }
 
@@ -483,7 +604,7 @@ export function buildImportPlan(
       });
       return;
     }
-    const { issue, notice } = collector.add(
+    const issue = collector.add(
       {
         customerKey: draft.customerKey,
         customerId: matcher.existingIdOf(draft.customerKey),
@@ -493,16 +614,14 @@ export function buildImportPlan(
       {
         name: guardian.name === "" ? GUARDIAN : guardian.name,
         role: GUARDIAN,
+        writtenRole: null,
         email: null,
         phone: guardian.phone,
       },
       guardian.lineNumber,
     );
-    if (issue !== undefined) {
+    if (issue !== null) {
       issues.push(issue);
-    }
-    if (notice !== undefined) {
-      notices.push(notice);
     }
   }
 }
@@ -511,12 +630,9 @@ function refsOf(draft: SiteDraft): readonly string[] {
   return [...(draft.existing?.originRefs ?? []), ...draft.newRefs];
 }
 
-function plannedSiteOf(key: string, draft: SiteDraft): PlannedSite {
+function plannedSiteOf(key: string, draft: SiteDraft, comparison: ImportComparison): PlannedSite {
   const { existing } = draft;
-  const knownAccess = existing?.accessInfo ?? null;
-  const accessInfo =
-    knownAccess ?? (draft.accessNotes.length === 0 ? null : draft.accessNotes.join("\n"));
-  return {
+  const planned: PlannedSite = {
     key,
     existingId: existing?.id ?? null,
     name: draft.name,
@@ -524,12 +640,216 @@ function plannedSiteOf(key: string, draft: SiteDraft): PlannedSite {
     postalCode: draft.postalCode,
     city: draft.city,
     customerKey: draft.customerKey,
-    accessInfo,
+    accessInfo: draft.accessNotes.length === 0 ? null : draft.accessNotes.join("\n"),
     originRefs: refsOf(draft),
-    changed:
-      existing !== null &&
-      (draft.newRefs.length > 0 ||
-        accessInfo !== knownAccess ||
-        (existing.customerId === null && draft.customerKey !== null)),
+    changed: false,
   };
+  if (existing === null) {
+    return planned;
+  }
+  const changes = comparedSite(existing, draft, comparison);
+  return {
+    ...planned,
+    accessInfo: existing.accessInfo,
+    ...changes,
+    changed:
+      Object.keys(changes).length > 0 ||
+      draft.newRefs.length > 0 ||
+      (existing.customerId === null && draft.customerKey !== null),
+  };
+}
+
+/** Nom, adresse et accès d'un immeuble déjà au parc (spec 018). */
+function comparedSite(
+  existing: Site,
+  { lineNumber, writtenNames, writtenAddress, accessNotes }: SiteDraft,
+  comparison: ImportComparison,
+): Partial<Pick<Site, "name" | "addressLine" | "postalCode" | "city" | "accessInfo">> {
+  const about = { subject: existing.name, lineNumber };
+  // Un des accès du fichier est déjà le nôtre : l'autre n'est pas un écart.
+  const isKnownAccess = accessNotes.includes(existing.accessInfo ?? "");
+  const { name, addressLine, postalCode, city, accessInfo } = {
+    ...comparison.resolve<Site>(
+      existing,
+      writtenNames.map((written) => ({ name: written })),
+      { ...about, field: "siteName" },
+      (shown) => shown.name ?? null,
+    ),
+    ...comparison.resolve<Site>(
+      existing,
+      [writtenAddress],
+      { ...about, field: "address" },
+      (shown) => `${shown.addressLine}, ${shown.postalCode} ${shown.city}`,
+    ),
+    ...comparison.resolve<Site>(
+      existing,
+      accessNotes.length === 0 || isKnownAccess ? [] : [{ accessInfo: accessNotes.join("\n") }],
+      { ...about, field: "accessInfo" },
+      // Un code d'accès ne s'affiche pas dans un message d'import (R3.5).
+      () => null,
+    ),
+  };
+  return {
+    ...(name === undefined ? {} : { name }),
+    ...(addressLine === undefined ? {} : { addressLine }),
+    ...(postalCode === undefined ? {} : { postalCode }),
+    ...(city === undefined ? {} : { city }),
+    ...(accessInfo === undefined ? {} : { accessInfo }),
+  };
+}
+
+/** Ce que le fichier dit d'un appareil ; `null` = rien. */
+interface WrittenUnit {
+  readonly reference: string;
+  readonly equipmentType: EquipmentType | null;
+  readonly commissionedOn: IsoDate | null;
+  readonly lastStatutoryInspectionOn: IsoDate | null;
+  readonly lastVisitBeforeTakeoverOn: IsoDate | null;
+  readonly originRef: string;
+}
+
+function hasRef({ originRefs }: { readonly originRefs: readonly string[] }, ref: string): boolean {
+  const wanted = normalizeSearchText(ref);
+  return originRefs.some((originRef) => normalizeSearchText(originRef) === wanted);
+}
+
+/** Retrouve l'immeuble d'une ligne : son adresse, sinon sa référence (spec 018, R1.3). */
+class SiteFinder {
+  readonly #byKey: ReadonlyMap<string, Site>;
+  readonly #byRef = new Map<string, Site>();
+
+  constructor(
+    sites: readonly Site[],
+    mentions: readonly { readonly key: string; readonly originRef: string }[],
+  ) {
+    this.#byKey = new Map(
+      sites.map((site) => [siteKeyOf(site.addressLine, site.postalCode, site.city), site]),
+    );
+    const foundByAddress = new Set(mentions.map(({ key }) => this.#byKey.get(key)?.id));
+    const keysByRef = new Map<string, Set<string>>();
+    for (const { key, originRef } of mentions) {
+      const ref = normalizeSearchText(originRef);
+      keysByRef.set(ref, (keysByRef.get(ref) ?? new Set()).add(key));
+    }
+    const sitesByRef = new Map<string, Site[]>();
+    for (const site of sites) {
+      for (const ref of new Set(site.originRefs.map(normalizeSearchText))) {
+        sitesByRef.set(ref, [...(sitesByRef.get(ref) ?? []), site]);
+      }
+    }
+    // Une référence partagée, par les bâtiments d'une résidence par exemple, ne
+    // dit pas lequel a changé d'adresse.
+    for (const [ref, [site, ...others]] of sitesByRef) {
+      if (
+        site !== undefined &&
+        others.length === 0 &&
+        ref !== "" &&
+        keysByRef.get(ref)?.size === 1 &&
+        !foundByAddress.has(site.id)
+      ) {
+        this.#byRef.set(ref, site);
+      }
+    }
+  }
+
+  find(key: string, originRef: string): Site | null {
+    return this.#byKey.get(key) ?? this.#byRef.get(normalizeSearchText(originRef)) ?? null;
+  }
+}
+
+type UnitMatch =
+  | { readonly status: "known"; readonly unit: Unit }
+  /** Même repère, mais une autre référence d'origine. */
+  | { readonly status: "other-reference"; readonly unit: Unit }
+  | { readonly status: "new" };
+
+/** Retrouve un appareil dans son immeuble (spec 018, R1.4). */
+class SiteUnitMatcher {
+  readonly #bySite = new Map<Id, Unit[]>();
+  readonly #refs = new Set<string>();
+
+  constructor(units: readonly Unit[]) {
+    for (const unit of units) {
+      const known = this.#bySite.get(unit.siteId);
+      if (known === undefined) {
+        this.#bySite.set(unit.siteId, [unit]);
+      } else {
+        known.push(unit);
+      }
+      for (const ref of unit.originRefs) {
+        this.#refs.add(normalizeSearchText(ref));
+      }
+    }
+  }
+
+  isKnownRef(ref: string): boolean {
+    return ref !== "" && this.#refs.has(normalizeSearchText(ref));
+  }
+
+  /** `isOwnRef` : une seule ligne du fichier porte cette référence. */
+  find(siteId: Id | null, reference: string, originRef: string, isOwnRef: boolean): UnitMatch {
+    const units = siteId === null ? [] : (this.#bySite.get(siteId) ?? []);
+    const mark = normalizeSearchText(reference);
+    const sameMark = units.filter((unit) => normalizeSearchText(unit.reference) === mark);
+    if (originRef !== "") {
+      const sameRef = units.filter((unit) => hasRef(unit, originRef));
+      const [only] = sameRef;
+      const unit =
+        sameRef.find((candidate) => sameMark.includes(candidate)) ??
+        (sameRef.length === 1 && isOwnRef ? only : undefined);
+      if (unit !== undefined) {
+        return { status: "known", unit };
+      }
+    }
+    const [unit] = sameMark;
+    if (unit === undefined) {
+      return { status: "new" };
+    }
+    return originRef === "" || unit.originRefs.length === 0
+      ? { status: "known", unit }
+      : { status: "other-reference", unit };
+  }
+}
+
+/** Un repère pris dans le fichier ne doit pas doubler celui d'un autre appareil. */
+function renamingConflicts(
+  existingUnits: readonly Unit[],
+  updatedById: ReadonlyMap<Id, Unit>,
+  created: readonly PlannedUnit[],
+  drafts: ReadonlyMap<string, SiteDraft>,
+): readonly ImportIssue[] {
+  const marks = new Map<string, number>();
+  const count = (siteId: Id, reference: string) => {
+    const key = unitKeyOf(siteId, reference);
+    marks.set(key, (marks.get(key) ?? 0) + 1);
+  };
+  const renamed: Unit[] = [];
+  for (const unit of existingUnits) {
+    const next = updatedById.get(unit.id) ?? unit;
+    count(next.siteId, next.reference);
+    if (next.reference !== unit.reference) {
+      renamed.push(next);
+    }
+  }
+  for (const { siteKey, reference } of created) {
+    const existing = drafts.get(siteKey)?.existing ?? null;
+    if (existing !== null) {
+      count(existing.id, reference);
+    }
+  }
+  return renamed
+    .filter((unit) => (marks.get(unitKeyOf(unit.siteId, unit.reference)) ?? 0) > 1)
+    .map((unit) => ({
+      lineNumber: null,
+      message: `Deux appareils du même immeuble s'appelleraient « ${unit.reference} »`,
+    }));
+}
+
+const MAX_NAMED = 5;
+
+function shortList(names: readonly string[]): string {
+  const others = names.length - MAX_NAMED;
+  return others > 0
+    ? `${names.slice(0, MAX_NAMED).join(", ")} et ${others} autre(s)`
+    : names.join(", ");
 }

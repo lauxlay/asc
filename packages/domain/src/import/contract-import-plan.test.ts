@@ -311,12 +311,19 @@ describe("contrat déjà enregistré (R6)", () => {
     });
   });
 
-  it("signale les écarts sans les appliquer", () => {
+  it("demande pour chaque écart, et n'applique rien d'ici là", () => {
     const plan = planOf(["CT-1;01/02/2020;;Étendu;AP-1, AP-2;"], { contracts: [makeContract()] });
 
     expect(plan.contracts).toStrictEqual([]);
-    expect(plan.issues).toStrictEqual([]);
-    expect(plan.notices[0]?.message).toContain("(date de début, type, appareils)");
+    expect(plan.updatedContracts).toStrictEqual([]);
+    expect(plan.comparison.differences.map(({ field, kind }) => [field, kind])).toStrictEqual([
+      ["contractType", "question"],
+      ["startsOn", "question"],
+      ["coveredUnits", "question"],
+    ]);
+    expect(messages(plan.issues)).toStrictEqual([
+      "3 valeur(s) différente(s) chez vous et dans le fichier : choisissez ci-dessus",
+    ]);
   });
 });
 

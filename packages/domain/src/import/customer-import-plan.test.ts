@@ -131,20 +131,21 @@ describe("erreurs de fichier et de ligne", () => {
 
 /** R3 — reconnaître un client. */
 describe("reconnaissance d'un client", () => {
-  it("retrouve un client par sa référence, garde son nom et le signale une fois", () => {
+  it("retrouve un client par sa référence, et demande une fois quel nom garder", () => {
     const plan = planOf(["CL-1;Dupont et Associés;;;;;", "cl-1;Dupont et Associés;;;;;"], {
       customers: [makeCustomer({ originRefs: ["CL-1"] })],
     });
 
-    expect(plan.issues).toStrictEqual([]);
+    expect(plan.issues).toHaveLength(1);
     expect(plan.customers).toHaveLength(1);
     expect(plan.customers[0]).toMatchObject({
       existingId: "customer-1",
       name: "Cabinet Dupont",
       changed: false,
     });
-    expect(plan.notices).toHaveLength(1);
-    expect(plan.notices[0]?.message).toContain("Cabinet Dupont");
+    expect(plan.comparison.differences).toMatchObject([
+      { field: "customerName", ours: "Cabinet Dupont", written: "Dupont et Associés" },
+    ]);
   });
 
   it("retrouve un client par son nom exact et lui donne sa référence", () => {
@@ -280,10 +281,10 @@ describe("type du client", () => {
     expect(plan.issues[0]).toMatchObject({ lineNumber: 3 });
   });
 
-  it("ne change jamais le type d'un client déjà enregistré", () => {
+  it("ne change pas sans accord le type d'un client déjà enregistré", () => {
     const plan = planOf([";Cabinet Dupont;Particulier;;;;"], { customers: [makeCustomer()] });
 
-    expect(plan.issues).toStrictEqual([]);
+    expect(plan.issues).toHaveLength(1);
     expect(plan.customers[0]).toMatchObject({ type: "managing_agent", changed: false });
   });
 });
@@ -315,16 +316,16 @@ describe("contacts", () => {
     expect(plan.issues[0]).toMatchObject({ lineNumber: 3 });
   });
 
-  it("laisse un contact déjà enregistré tel quel et signale l'écart", () => {
+  it("ne change pas sans accord un contact déjà enregistré", () => {
     const plan = planOf([";Cabinet Dupont;;Léa Roux;;;0699999999"], {
       customers: [makeCustomer()],
       contacts: [makeContact()],
     });
 
-    expect(plan.issues).toStrictEqual([]);
+    expect(plan.issues).toHaveLength(1);
     expect(plan.contacts).toStrictEqual([]);
+    expect(plan.updatedContacts).toStrictEqual([]);
     expect(plan.keptContactCount).toBe(1);
-    expect(plan.notices).toHaveLength(1);
   });
 
   it("nomme d'après le client des coordonnées sans personne", () => {

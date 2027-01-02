@@ -13,7 +13,10 @@ const KIND_LABELS: Readonly<Record<ImportKind, string>> = {
   contracts: "Contrats",
 };
 
-const CREATED_LABELS: readonly (readonly [Exclude<keyof ImportCounts, "updated">, string])[] = [
+const CREATED_LABELS: readonly (readonly [
+  Exclude<keyof ImportCounts, "kept" | "updated">,
+  string,
+])[] = [
   ["customers", "client(s)"],
   ["contacts", "contact(s)"],
   ["sites", "immeuble(s)"],
@@ -151,8 +154,11 @@ function CancellationSummary({
         </p>
         {counts.updated > 0 && (
           <p>
-            {counts.updated} fiche(s) complétée(s) par l'import reprendront leur valeur d'avant.
+            {counts.updated} fiche(s) mise(s) à jour par l'import reprendront leur valeur d'avant.
           </p>
+        )}
+        {counts.kept > 0 && (
+          <p>Vos choix sur {counts.kept} fiche(s) seront oubliés : ils vous seront redemandés.</p>
         )}
       </div>
     );
@@ -192,6 +198,7 @@ function importedText(counts: ImportCounts): string {
   const created = createdText(counts);
   return [
     ...(created === "" ? [] : [`Créés : ${created}`]),
-    ...(counts.updated === 0 ? [] : [`${counts.updated} fiche(s) complétée(s)`]),
+    ...(counts.updated === 0 ? [] : [`${counts.updated} fiche(s) mise(s) à jour`]),
+    ...(counts.kept === 0 ? [] : [`votre valeur gardée sur ${counts.kept} fiche(s)`]),
   ].join(" · ");
 }

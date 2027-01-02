@@ -44,7 +44,7 @@ export interface PlannedCustomer {
   /** `null` tant que ni le fichier ni l'utilisateur ne l'a donné. */
   readonly type: CustomerType | null;
   readonly originRefs: readonly string[];
-  /** `true` si un client déjà enregistré gagne une référence d'origine. */
+  /** `true` si un client déjà enregistré gagne une référence ou change de valeur. */
   readonly changed: boolean;
 }
 

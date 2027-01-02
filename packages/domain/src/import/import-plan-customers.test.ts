@@ -70,7 +70,7 @@ const TILLEULS: Site = {
   id: "site-1",
   tenantId: "tenant-a",
   customerId: null,
-  name: "Résidence Les Tilleuls",
+  name: "Les Tilleuls",
   addressLine: "12 rue des Lilas",
   postalCode: "69003",
   city: "Lyon",
@@ -219,9 +219,10 @@ describe("gardien et accès", () => {
     });
 
     expect(plan.sites[0]).toMatchObject({ accessInfo: "9999", changed: false });
-    expect(plan.notices).toHaveLength(1);
-    // Le message ne recopie pas le code : il finirait dans une capture d'écran.
-    expect(plan.notices[0]?.message).not.toContain("1234");
+    // Ni l'un ni l'autre code : ils finiraient dans une capture d'écran.
+    expect(plan.comparison.differences).toMatchObject([
+      { field: "accessInfo", kind: "question", ours: null, written: null },
+    ]);
   });
 
   it("conserve les références de l'immeuble sans les répéter", () => {

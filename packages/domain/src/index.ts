@@ -152,6 +152,19 @@ export {
   planImportCancellation,
 } from "./import/import-cancellation.js";
 export {
+  COMPARED_FIELDS,
+  type ComparedField,
+  type ComparisonContext,
+  type ComparisonResult,
+  DIFFERENCE_CHOICES,
+  type DifferenceChoice,
+  type DifferenceChoices,
+  type ImportBaseline,
+  type ImportDifference,
+  importBaselineOf,
+  NO_COMPARISON,
+} from "./import/import-comparison.js";
+export {
   buildImportPlan,
   type ImportPlan,
   type ParcCustomerContext,
@@ -160,22 +173,23 @@ export {
   siteKeyOf,
 } from "./import/import-plan.js";
 export {
-  type CreatedRecord,
   changesNothing,
   type FingerprintOf,
+  forgetRecord,
   IMPORT_KINDS,
   type ImportChanges,
   type ImportCounts,
   type ImportKind,
   type ImportRun,
   type Imprint,
+  type ImprintedRecord,
   importChangesOf,
   importCountsOf,
   isUntouchedVisit,
+  type MovedVisit,
   NO_IMPORT_CHANGES,
   PERIODIC_VISIT_SUMMARY,
-  type PreviousCustomer,
-  type PreviousSite,
+  type Previous,
   type SavedRecords,
   type UpdatedRecord,
 } from "./import/import-run.js";

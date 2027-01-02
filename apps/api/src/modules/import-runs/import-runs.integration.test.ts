@@ -186,7 +186,7 @@ describe("journal des imports", () => {
     const [site] = (await request("GET", "sites")).json<{ items: { city: string }[] }>().items;
     await importCsv(
       "parc",
-      `Immeuble;Adresse;CP;Ville;Repère;Client;Code d'accès;Réf immeuble\nAutre nom;1 quai;74000;${site?.city};Ascenseur A;Cabinet Martin;4512;IM-1`,
+      `Immeuble;Adresse;CP;Ville;Repère;Client;Code d'accès;Réf immeuble\nLe Lac;1 quai;74000;${site?.city};Ascenseur A;Cabinet Martin;4512;IM-1`,
     );
     const [run] = await runs();
     expect(run?.counts).toMatchObject({ sites: 0, units: 1, updated: 1 });

@@ -59,7 +59,7 @@ Lu dans le fichier : minimal, étendu et leurs synonymes courants. Une valeur no
 
 ### R6 — Contrat déjà enregistré
 
-Le même numéro désigne le même contrat. Il est **laissé tel quel** ; un écart de date, de type ou d'appareils est signalé, pas appliqué. Redéposer le même fichier ne crée et ne change rien. La mise à jour par réimport est L1.18.
+Le même numéro désigne le même contrat. Il est **laissé tel quel** ; un écart de date, de type ou d'appareils est signalé, pas appliqué. Redéposer le même fichier ne crée et ne change rien. **Remplacé par la [spec 018](018-reimport-comparaison.md)** : l'écart se compare et, au besoin, se tranche.
 
 ### R7 — Visites
 

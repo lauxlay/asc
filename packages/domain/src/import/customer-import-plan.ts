@@ -1,4 +1,4 @@
-import type { Contact, Customer, CustomerType } from "../entities.js";
+import type { Contact, Customer, CustomerType, Id } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
 import { cellOf, type ImportIssue, readCustomerType, readPhone } from "./cells.js";
 import { ContactCollector, type PlannedContact } from "./contact-collector.js";
@@ -14,6 +14,13 @@ import {
   CustomerMatcher,
   type PlannedCustomer,
 } from "./customer-matcher.js";
+import {
+  type ComparisonContext,
+  type ComparisonResult,
+  ImportComparison,
+  NO_COMPARISON,
+  NOTHING_COMPARED,
+} from "./import-comparison.js";
 
 /**
  * Plan d'import des clients et contacts (spec 015). Fonction pure, comme le
@@ -32,6 +39,9 @@ export const NO_CUSTOMER_ANSWERS: CustomerAnswers = { decisions: {}, defaultCust
 export interface CustomerImportPlan {
   readonly customers: readonly PlannedCustomer[];
   readonly contacts: readonly PlannedContact[];
+  /** Contacts déjà enregistrés, avec leurs nouvelles valeurs (spec 018). */
+  readonly updatedContacts: readonly Contact[];
+  readonly comparison: ComparisonResult;
   readonly matches: readonly CustomerMatch[];
   /** Vide = exécutable. Sinon rien ne doit être écrit. */
   readonly issues: readonly ImportIssue[];
@@ -50,6 +60,7 @@ export function buildCustomerImportPlan(
   existingCustomers: readonly Customer[],
   existingContacts: readonly Contact[],
   answers: CustomerAnswers,
+  comparisonContext: ComparisonContext = NO_COMPARISON,
 ): CustomerImportPlan {
   const issues: ImportIssue[] = [];
   const notices: ImportIssue[] = [];
@@ -73,6 +84,8 @@ export function buildCustomerImportPlan(
     return {
       customers: [],
       contacts: [],
+      updatedContacts: [],
+      comparison: NOTHING_COMPARED,
       matches: [],
       issues,
       notices,
@@ -89,7 +102,10 @@ export function buildCustomerImportPlan(
   }));
   const matcher = new CustomerMatcher(existingCustomers, answers.decisions, mentions);
   const collector = new ContactCollector(existingContacts);
-  const renamed = new Set<string>();
+  const comparison = new ImportComparison(comparisonContext);
+  const customerById = new Map(existingCustomers.map((customer) => [customer.id, customer]));
+  /** Ce que les lignes disent des clients déjà enregistrés. */
+  const writtenById = new Map<Id, WrittenCustomer>();
 
   for (const mention of mentions) {
     const { row, lineNumber } = mention;
@@ -113,7 +129,22 @@ export function buildCustomerImportPlan(
       continue;
     }
     const { key } = resolution;
-    noticeOtherName(resolution.nameDiffers, mention, notices, renamed);
+    const existingId = matcher.existingIdOf(key);
+    if (existingId !== null) {
+      const written = writtenById.get(existingId) ?? { lineNumber, names: [], types: [] };
+      writtenById.set(existingId, written);
+      const sameName =
+        normalizeSearchText(mention.name) === normalizeSearchText(matcher.nameOf(key));
+      if (sameName || resolution.nameDiffers !== null) {
+        written.names.push({ name: mention.name });
+      } else {
+        // Rapproché par l'utilisateur : il sait déjà que les noms diffèrent.
+        comparison.keep(existingId, { name: mention.name });
+      }
+      if (type !== null) {
+        written.types.push({ type });
+      }
+    }
 
     if (type !== null && !matcher.setType(key, type)) {
       issues.push({
@@ -130,36 +161,81 @@ export function buildCustomerImportPlan(
       continue;
     }
     const role = cellOf(row, mapping.contactRole);
-    const { issue, notice } = collector.add(
+    const issue = collector.add(
       { customerKey: key, customerId: matcher.existingIdOf(key), siteKey: null, siteId: null },
       {
         // Des coordonnées sans personne sont celles du client lui-même (R6.4).
         name: contactName === "" ? matcher.nameOf(key) : contactName,
+        writtenRole: role === "" ? null : role,
         role: role !== "" ? role : contactName === "" ? UNNAMED_CONTACT_ROLE : DEFAULT_CONTACT_ROLE,
         email: email === "" ? null : email,
         phone,
       },
       lineNumber,
     );
-    if (issue !== undefined) {
+    if (issue !== null) {
       issues.push(issue);
-    }
-    if (notice !== undefined) {
-      notices.push(notice);
     }
   }
 
-  issues.push(...openCustomerQuestions(matcher, answers.defaultCustomerType));
+  const customers = matcher.customers(answers.defaultCustomerType).map((planned) => {
+    const known = planned.existingId === null ? undefined : customerById.get(planned.existingId);
+    const written = known === undefined ? undefined : writtenById.get(known.id);
+    if (known === undefined || written === undefined) {
+      return planned;
+    }
+    const about = { subject: known.name, lineNumber: written.lineNumber };
+    const changes = {
+      ...comparison.resolve(
+        known,
+        written.names,
+        { ...about, field: "customerName" },
+        ({ name }) => name ?? null,
+      ),
+      ...comparison.resolve(
+        known,
+        written.types,
+        { ...about, field: "customerType" },
+        ({ type }) => type ?? null,
+      ),
+    };
+    return Object.keys(changes).length === 0 ? planned : { ...planned, ...changes, changed: true };
+  });
+  const customerNameOf = (contact: Contact) =>
+    customerById.get(contact.customerId)?.name ?? "client inconnu";
+  const contactLabelOf = (contact: Contact) => `${contact.name} (${customerNameOf(contact)})`;
+  const updatedContacts = collector.compared(comparison, contactLabelOf);
+  comparison.noteMissing(
+    "customers",
+    existingCustomers,
+    new Set(customers.flatMap(({ existingId }) => existingId ?? [])),
+    ({ name }) => name,
+  );
+  if (mapping.contactName !== null) {
+    comparison.noteMissing("customers", existingContacts, collector.knownIds, contactLabelOf);
+  }
+  issues.push(
+    ...openCustomerQuestions(matcher, answers.defaultCustomerType),
+    ...comparison.openQuestions(),
+  );
 
   return {
-    customers: matcher.customers(answers.defaultCustomerType),
+    customers,
     contacts: collector.contacts(),
+    updatedContacts,
+    comparison: comparison.result(),
     matches: matcher.matches(),
     issues,
     notices,
     untypedCustomerCount: matcher.untypedCount(),
-    keptContactCount: collector.keptCount,
+    keptContactCount: collector.knownIds.size,
   };
+}
+
+interface WrittenCustomer {
+  readonly lineNumber: number;
+  readonly names: { readonly name: string }[];
+  readonly types: { readonly type: CustomerType }[];
 }
 
 /** Questions sans réponse : elles bloquent comme des erreurs (R3.3, R5.2). */

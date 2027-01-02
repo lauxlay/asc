@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MAX_CSV_ROWS } from "@asc/contracts";
+import { type ImportComparisonResponse, MAX_COMPARISON_ROWS, MAX_CSV_ROWS } from "@asc/contracts";
 import {
+  type ComparisonResult,
   type Contact,
   type Customer,
   DomainError,
@@ -17,7 +18,7 @@ import { UnprocessableEntityException } from "@nestjs/common";
  */
 
 export interface CustomerRecords {
-  /** Clients nouveaux, et clients existants qui gagnent une référence. */
+  /** Clients nouveaux, et clients existants qui changent. */
   readonly toSave: readonly Customer[];
   readonly idOf: (key: string) => Id;
 }
@@ -36,7 +37,12 @@ export function customerRecordsOf(
     if (known !== undefined) {
       idByKey.set(customer.key, known.id);
       if (customer.changed) {
-        toSave.push({ ...known, originRefs: customer.originRefs });
+        toSave.push({
+          ...known,
+          name: customer.name,
+          type: customer.type ?? known.type,
+          originRefs: customer.originRefs,
+        });
       }
       continue;
     }
@@ -83,6 +89,21 @@ export function required(ids: ReadonlyMap<string, Id>, key: string, label: strin
     throw new DomainError(`${label} introuvable pour la clé ${key}`);
   }
   return id;
+}
+
+/** Toutes les questions, mais seulement le début des listes à lire (spec 018). */
+export function comparisonResponseOf({
+  differences,
+  missing,
+}: ComparisonResult): ImportComparisonResponse {
+  const updates = differences.filter(({ kind }) => kind === "update");
+  return {
+    questions: differences.filter(({ kind }) => kind === "question"),
+    updates: updates.slice(0, MAX_COMPARISON_ROWS),
+    updateCount: updates.length,
+    missing: missing.slice(0, MAX_COMPARISON_ROWS),
+    missingCount: missing.length,
+  };
 }
 
 export function assertRowCount(rowCount: number): void {

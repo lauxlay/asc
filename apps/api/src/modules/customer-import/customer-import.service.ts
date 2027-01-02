@@ -6,10 +6,12 @@ import type {
 } from "@asc/contracts";
 import {
   buildCustomerImportPlan,
+  type Contact,
   type Customer,
   type CustomerAnswers,
   type CustomerColumnMapping,
   type CustomerImportPlan,
+  type DifferenceChoices,
   DomainError,
   type Id,
   parseCsv,
@@ -23,6 +25,7 @@ import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import {
   assertExecutable,
   assertRowCount,
+  comparisonResponseOf,
   contactRecordsOf,
   customerRecordsOf,
 } from "./planned-records.js";
@@ -73,6 +76,7 @@ export class CustomerImportService {
         ...match,
         candidates: [...match.candidates],
       })),
+      comparison: comparisonResponseOf(plan.comparison),
       issues: [...plan.issues],
       notices: [...plan.notices],
       preview: plan.customers.slice(0, PREVIEW_SIZE).map((customer) => ({
@@ -95,21 +99,30 @@ export class CustomerImportService {
     const table = parseCsv(request.csv);
     assertRowCount(table.rows.length);
 
-    const { plan, existing } = await this.#plan(tenantId, table, request.mapping, request);
+    const { plan, before } = await this.#plan(tenantId, table, request.mapping, request);
     assertExecutable(plan.issues);
 
-    const records = customerRecordsOf(tenantId, plan.customers, existing);
-    const contacts = contactRecordsOf(tenantId, plan.contacts, records.idOf, (key) => {
-      throw new DomainError(`Contact d'immeuble inattendu : ${key}`);
-    });
+    const records = customerRecordsOf(tenantId, plan.customers, before.customers);
+    const contacts = [
+      ...contactRecordsOf(tenantId, plan.contacts, records.idOf, (key) => {
+        throw new DomainError(`Contact d'immeuble inattendu : ${key}`);
+      }),
+      ...plan.updatedContacts,
+    ];
     await this.journal.record(
       { tenantId, userId, kind: "customers", fileName: request.fileName },
       { customers: records.toSave, contacts },
-      { customers: existing, sites: [] },
+      before,
+      plan.comparison.kept,
     );
     await this.customers.saveMany(records.toSave);
     await this.contacts.saveMany(contacts);
-    return countsOf(plan);
+    return {
+      ...countsOf(plan),
+      updatedRecordCount:
+        plan.customers.filter(({ existingId, changed }) => existingId !== null && changed).length +
+        plan.updatedContacts.length,
+    };
   }
 
   /** Le plan se construit sur les seules fiches du tenant appelant (R10). */
@@ -117,20 +130,29 @@ export class CustomerImportService {
     tenantId: Id,
     table: ReturnType<typeof parseCsv>,
     mapping: CustomerColumnMapping,
-    answers: CustomerAnswers,
-  ): Promise<{ readonly plan: CustomerImportPlan; readonly existing: readonly Customer[] }> {
-    const [customers, contacts] = await Promise.all([
+    answers: CustomerAnswers & { readonly differenceChoices: DifferenceChoices },
+  ): Promise<{
+    readonly plan: CustomerImportPlan;
+    readonly before: {
+      readonly customers: readonly Customer[];
+      readonly contacts: readonly Contact[];
+    };
+  }> {
+    const [customers, contacts, comparison] = await Promise.all([
       this.customers.findAll(tenantId),
       this.contacts.findAll(tenantId),
+      this.journal.comparisonContext(tenantId, answers.differenceChoices),
     ]);
     return {
-      plan: buildCustomerImportPlan(table, mapping, customers, contacts, answers),
-      existing: customers,
+      plan: buildCustomerImportPlan(table, mapping, customers, contacts, answers, comparison),
+      before: { customers, contacts },
     };
   }
 }
 
-function countsOf(plan: CustomerImportPlan): CommitCustomerImportResponse {
+function countsOf(
+  plan: CustomerImportPlan,
+): Omit<CommitCustomerImportResponse, "updatedRecordCount"> {
   const created = plan.customers.filter((customer) => customer.existingId === null).length;
   return {
     createdCustomerCount: created,

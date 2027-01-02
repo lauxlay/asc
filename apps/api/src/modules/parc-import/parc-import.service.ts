@@ -9,8 +9,10 @@ import type {
 import {
   buildImportPlan,
   type ColumnMapping,
+  type Contact,
   type Customer,
   type CustomerAnswers,
+  type DifferenceChoices,
   DomainError,
   type Id,
   type ImportPlan,
@@ -28,9 +30,11 @@ import {
   UNIT_REPOSITORY,
 } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
+import { VisitRealignmentService } from "../contracts/visit-realignment.service.js";
 import {
   assertExecutable,
   assertRowCount,
+  comparisonResponseOf,
   contactRecordsOf,
   customerRecordsOf,
   required,
@@ -62,6 +66,7 @@ export class ParcImportService {
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
     @Inject(ImportJournalService) private readonly journal: ImportJournalService,
+    @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
   ) {}
 
   /** Analyse sans rien écrire : deux analyses laissent le parc identique. */
@@ -83,6 +88,7 @@ export class ParcImportService {
       createdSiteCount: plan.createdSiteCount,
       reusedSiteCount: plan.reusedSiteCount,
       unitCount: plan.units.length,
+      reusedUnitCount: plan.reusedUnitCount,
       createdCustomerCount: createdCustomerCountOf(plan),
       createdContactCount: plan.contacts.length,
       untypedCustomerCount: plan.untypedCustomerCount,
@@ -90,6 +96,7 @@ export class ParcImportService {
         ...match,
         candidates: [...match.candidates],
       })),
+      comparison: comparisonResponseOf(plan.comparison),
       issues: plan.issues.map((issue) => ({ ...issue })),
       notices: [...plan.notices],
       preview: plan.units.slice(0, PREVIEW_SIZE).map((unit): ImportPreviewRow => {
@@ -127,11 +134,11 @@ export class ParcImportService {
     const table = parseCsv(request.csv);
     assertRowCount(table.rows.length);
 
-    const { plan, customers, sites } = await this.#plan(tenantId, table, request.mapping, request);
+    const { plan, before } = await this.#plan(tenantId, table, request.mapping, request);
     assertExecutable(plan.issues);
 
-    const customerRecords = customerRecordsOf(tenantId, plan.customers, customers);
-    const existingSiteById = new Map(sites.map((site) => [site.id, site]));
+    const customerRecords = customerRecordsOf(tenantId, plan.customers, before.customers);
+    const existingSiteById = new Map(before.sites.map((site) => [site.id, site]));
     const siteIdByKey = new Map<string, Id>();
     const sitesToSave: Site[] = [];
     for (const planned of plan.sites) {
@@ -145,6 +152,10 @@ export class ParcImportService {
           sitesToSave.push({
             ...known,
             customerId,
+            name: planned.name,
+            addressLine: planned.addressLine,
+            postalCode: planned.postalCode,
+            city: planned.city,
             accessInfo: planned.accessInfo,
             originRefs: planned.originRefs,
           });
@@ -167,7 +178,7 @@ export class ParcImportService {
     }
 
     const siteIdOf = (key: string): Id => required(siteIdByKey, key, "Immeuble");
-    const unitsToSave = plan.units.map(
+    const createdUnits = plan.units.map(
       (planned): Unit => ({
         id: randomUUID(),
         tenantId,
@@ -180,14 +191,13 @@ export class ParcImportService {
         originRefs: planned.originRefs,
       }),
     );
-    const contactsToSave = contactRecordsOf(
-      tenantId,
-      plan.contacts,
-      customerRecords.idOf,
-      siteIdOf,
-    );
+    const unitsToSave = [...createdUnits, ...plan.updatedUnits];
+    const contactsToSave = [
+      ...contactRecordsOf(tenantId, plan.contacts, customerRecords.idOf, siteIdOf),
+      ...plan.updatedContacts,
+    ];
 
-    await this.journal.record(
+    const run = await this.journal.record(
       { tenantId, userId, kind: "parc", fileName: request.fileName },
       {
         customers: customerRecords.toSave,
@@ -195,7 +205,8 @@ export class ParcImportService {
         units: unitsToSave,
         contacts: contactsToSave,
       },
-      { customers, sites },
+      before,
+      plan.comparison.kept,
     );
     // Chaque fiche est écrite après celles qu'elle cite : une panne en cours de
     // route ne laisse aucun lien vers une fiche absente.
@@ -204,12 +215,32 @@ export class ParcImportService {
     await this.units.saveMany(unitsToSave);
     await this.contacts.saveMany(contactsToSave);
 
+    // Une dernière visite plus récente déplace les visites à venir (spec 018, R5.1).
+    const lastVisitById = new Map(
+      before.units.map((unit) => [unit.id, unit.lastVisitBeforeTakeoverOn]),
+    );
+    const movedVisits = await this.visits.realignManyQuietly(
+      tenantId,
+      plan.updatedUnits
+        .filter((unit) => unit.lastVisitBeforeTakeoverOn !== lastVisitById.get(unit.id))
+        .map((unit) => unit.id),
+    );
+    if (run !== null) {
+      await this.journal.addVisits(run, { movedVisits });
+    }
+
     return {
       createdSiteCount: plan.createdSiteCount,
       reusedSiteCount: plan.reusedSiteCount,
       createdUnitCount: plan.units.length,
       createdCustomerCount: createdCustomerCountOf(plan),
       createdContactCount: plan.contacts.length,
+      updatedRecordCount:
+        [...plan.customers, ...plan.sites].filter(
+          ({ existingId, changed }) => existingId !== null && changed,
+        ).length +
+        plan.updatedUnits.length +
+        plan.updatedContacts.length,
     };
   }
 
@@ -218,30 +249,35 @@ export class ParcImportService {
     tenantId: Id,
     table: Parameters<typeof buildImportPlan>[0],
     mapping: ColumnMapping,
-    answers: CustomerAnswers,
+    answers: CustomerAnswers & { readonly differenceChoices: DifferenceChoices },
   ): Promise<{
     readonly plan: ImportPlan;
-    readonly customers: readonly Customer[];
-    readonly sites: readonly Site[];
+    readonly before: {
+      readonly customers: readonly Customer[];
+      readonly contacts: readonly Contact[];
+      readonly sites: readonly Site[];
+      readonly units: readonly Unit[];
+    };
     readonly siteByKey: (plan: ImportPlan, key: string) => ImportPlan["sites"][number];
   }> {
-    const [sites, units, customers, contacts] = await Promise.all([
+    const [sites, units, customers, contacts, comparison] = await Promise.all([
       this.sites.findAll(tenantId),
       this.units.findAll(tenantId),
       this.customers.findAll(tenantId),
       this.contacts.findAll(tenantId),
+      this.journal.comparisonContext(tenantId, answers.differenceChoices),
     ]);
     const importedOn = isoDate(new Date().toISOString().slice(0, 10));
     const plan = buildImportPlan(table, mapping, sites, units, importedOn, {
       customers,
       contacts,
       answers,
+      comparison,
     });
 
     return {
       plan,
-      customers,
-      sites,
+      before: { customers, contacts, sites, units },
       siteByKey: (current, key) => {
         const site = current.sites.find((candidate) => candidate.key === key);
         if (site === undefined) {

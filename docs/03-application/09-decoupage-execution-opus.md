@@ -68,6 +68,7 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.17**, 1re moitié | Reprise des clients, contacts, gardiens et accès ([spec 015](../specs/015-reprise-clients-contacts.md)) | Importer les clients puis un parc déjà rattaché, rapprocher deux noms de syndic, lire un vieux fichier Windows | L1.2, L1.3, L1.9 |
 | **L1.17**, 2e moitié | Reprise des contrats, fichiers Excel ([spec 016](../specs/016-reprise-contrats-excel.md)) | Importer un parc complet en trois fichiers Excel, voir des échéances justes et aucun faux retard | L1.3, L1.4, L1.5, L1.8, L1.13 |
 | **L1.18**, 1re moitié | Journal des imports et annulation ([spec 017](../specs/017-journal-annulation-imports.md)) | Annuler un import inutilisé et retrouver le parc d'avant ; un import qui a servi refuse et dit pourquoi | L1.3, L1.8, L1.17 |
+| **L1.18**, 2e moitié | Réimport d'un fichier mis à jour, comparaison et conflits ([spec 018](../specs/018-reimport-comparaison.md)) | Importer, corriger une fiche à la main, redéposer le fichier mis à jour, trancher le conflit, ne plus être interrogé ensuite | L1.3, L1.13, L1.17 |
 
 ## Lots à venir
 
@@ -79,7 +80,7 @@ Affinés le 01/01/2027 d'après les concurrents (`../01-business/02-analyse-conc
 
 | Étape | Lots, dans l'ordre | Ce qu'on peut montrer à la fin |
 |---|---|---|
-| **1. Finir le bureau** | ~~L1.13~~, ~~L1.17~~ (faits) → L1.18 → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
+| **1. Finir le bureau** | ~~L1.13~~, ~~L1.17~~, ~~L1.18~~ (faits) → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
 | **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 → L2.13 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
 | **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.14 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
 | **4. Le client** | L4.1 → L4.2 → L4.3 → L4.4 → L4.5 → L4.7 → L4.6 → L4.8 | Le portail du syndic |
@@ -107,7 +108,7 @@ Cinq changements d'ordre à retenir :
 
 - **Pourquoi** : pendant quelques semaines, l'ancien outil continue de changer. Aujourd'hui, réimporter un appareil existant est une erreur (C3).
 - **Règles** : la référence d'origine reconnaît une fiche déjà reprise. La simulation montre ajouts, changements et fiches disparues du fichier. Une valeur modifiée chez nous n'est jamais écrasée sans choix explicite ; rien n'est supprimé automatiquement. Chaque import est daté, signé et **annulable** tant que ses fiches n'ont pas servi.
-- **Coupé en deux** : journal et annulation (**fait**, [spec 017](../specs/017-journal-annulation-imports.md)), puis réimport, comparaison et conflits.
+- **Coupé en deux** : journal et annulation (**fait**, [spec 017](../specs/017-journal-annulation-imports.md)), puis réimport, comparaison et conflits (**fait**, [spec 018](../specs/018-reimport-comparaison.md)).
 - **E2E** : importer, modifier une fiche à la main, réimporter un fichier mis à jour, trancher le conflit ; annuler un import inutilisé et retrouver le parc d'avant.
 - **Touche** : L1.3, L1.17.
 

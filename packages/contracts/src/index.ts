@@ -78,6 +78,11 @@ export {
   importIssueSchema,
 } from "./customer-matching.contract.js";
 export {
+  type ImportComparisonResponse,
+  type ImportDifferenceResponse,
+  MAX_COMPARISON_ROWS,
+} from "./import-comparison.contract.js";
+export {
   type ImportCancellationResponse,
   type ImportRunListResponse,
   type ImportRunResponse,

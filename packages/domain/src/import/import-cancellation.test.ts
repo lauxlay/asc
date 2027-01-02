@@ -108,10 +108,10 @@ function makeRun(
     ...overrides
   }: Partial<ImportRun> & {
     visitIds?: readonly string[];
-    before?: { customers?: readonly Customer[]; sites?: readonly Site[] };
+    before?: SavedRecords;
   } = {},
 ): ImportRun {
-  const noted = importChangesOf(saved, { customers: [], sites: [], ...before }, fingerprintOf);
+  const noted = importChangesOf(saved, before, [], fingerprintOf);
   const changes = { ...noted, created: { ...noted.created, visitIds } };
   return {
     id: "run",
@@ -156,6 +156,7 @@ describe("ce qu'un import a changé (R1)", () => {
       contracts: 0,
       visits: 0,
       updated: 1,
+      kept: 0,
     });
     // Seuls les champs changés, avec leur valeur d'avant.
     expect(run.changes.updated.sites[0]?.previous).toStrictEqual({
@@ -208,7 +209,7 @@ describe("annulation possible (R2)", () => {
     });
 
     expect(blockers).toStrictEqual([]);
-    expect(restored).toStrictEqual({
+    expect(restored).toMatchObject({
       customers: [customer],
       sites: [{ ...site, name: "Le Grand Lac" }],
     });
@@ -355,5 +356,58 @@ describe("imports suivants (R3.4)", () => {
 
     expect(cancellation.blockingRuns).toStrictEqual([]);
     expect(cancellation.removed.customerIds).toStrictEqual(["customer"]);
+  });
+});
+
+describe("annuler un réimport (spec 018, R6)", () => {
+  const changedUnit = { ...unit, lastVisitBeforeTakeoverOn: isoDate("2026-12-28") };
+  const moved = { ...visit, dueOn: isoDate("2027-02-08") };
+  const noted = makeRun({ units: [changedUnit] }, { before: { units: [unit] } });
+  const run: ImportRun = {
+    ...noted,
+    changes: {
+      ...noted.changes,
+      movedVisits: [{ id: "visit", from: isoDate("2027-02-01"), to: isoDate("2027-02-08") }],
+    },
+  };
+  const park = { ...FULL, units: [changedUnit], workOrders: [moved] };
+
+  it("remet la valeur et la date des visites recalées", () => {
+    const { blockers, restored } = plan(run, park);
+
+    expect(blockers).toStrictEqual([]);
+    expect(restored).toMatchObject({ units: [unit], visits: [visit] });
+  });
+
+  it("se reprend si elle a été interrompue, fiches déjà remises comme avant", () => {
+    expect(plan(run, { ...park, units: [unit], workOrders: [visit] })).toMatchObject({
+      blockers: [],
+      restored: { units: [unit], visits: [] },
+    });
+  });
+
+  it("laisse sa date à une visite planifiée depuis, sans bloquer", () => {
+    const planned = { ...moved, assignee: "tech", scheduledOn: isoDate("2027-02-05") };
+    const { blockers, restored } = plan(run, { ...park, workOrders: [planned] });
+
+    expect(blockers).toStrictEqual([]);
+    expect(restored.visits).toStrictEqual([]);
+  });
+
+  it("refuse si le contrat d'avant en chevauche un plus récent", () => {
+    const shortened = { ...contract, endsOn: isoDate("2026-12-31") };
+    const next = { ...contract, id: "c2", reference: "CT-2", startsOn: isoDate("2027-01-01") };
+    const shortening = makeRun({ contracts: [shortened] }, { before: { contracts: [contract] } });
+
+    expect(plan(shortening, { ...FULL, contracts: [shortened, next] }).blockers).toStrictEqual([
+      "Ajouté depuis : le contrat « CT-2 », sur la période d'avant de « CT-1 »",
+    ]);
+  });
+
+  it("refuse si une visite est née pour un appareil que le contrat perdrait", () => {
+    const before = { ...contract, unitIds: [] };
+    const widening = makeRun({ contracts: [contract] }, { before: { contracts: [before] } });
+
+    expect(plan(widening, FULL).blockers).toStrictEqual(["Ajouté depuis : la visite OT-2027-0001"]);
   });
 });

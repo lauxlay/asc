@@ -1,13 +1,15 @@
-import type { ImportIssue } from "@asc/contracts";
+import type { ImportComparisonResponse, ImportIssue } from "@asc/contracts";
+import type { DifferenceChoices } from "@asc/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { type ImportSheet, readImportFile } from "@/lib/read-import-file";
 
-/** Ce que les analyses d'import ont en commun (specs 004, 015 et 016). */
+/** Ce que les analyses d'import ont en commun (specs 004, 015, 016 et 018). */
 export interface ImportAnalysis<Mapping> {
   readonly headers: readonly string[];
   readonly mapping: Mapping;
+  readonly comparison: ImportComparisonResponse;
   readonly issues: ImportIssue[];
   readonly notices: ImportIssue[];
 }
@@ -16,6 +18,8 @@ export interface ImportAnalysis<Mapping> {
 export type ImportRequest<Mapping, Answers> = Answers & {
   readonly csv: string;
   readonly mapping: Mapping;
+  /** Valeurs gardées ou prises dans le fichier (spec 018). */
+  readonly differenceChoices: DifferenceChoices;
 };
 
 /** À la confirmation s'ajoute le nom du fichier, pour le journal (spec 017). */
@@ -31,6 +35,7 @@ export interface FileImport<Mapping, Answers, Analysis, Result> {
   readonly analysis: Analysis | null;
   readonly mapping: Mapping | null;
   readonly answers: Answers;
+  readonly differenceChoices: DifferenceChoices;
   readonly result: Result | null;
   readonly error: string | null;
   readonly canCommit: boolean;
@@ -39,6 +44,7 @@ export interface FileImport<Mapping, Answers, Analysis, Result> {
   readonly chooseSheet: (name: string) => void;
   readonly changeMapping: (mapping: Mapping) => void;
   readonly changeAnswers: (answers: Answers) => void;
+  readonly changeDifferenceChoices: (choices: DifferenceChoices) => void;
   readonly commit: () => void;
 }
 
@@ -75,6 +81,7 @@ export function useFileImport<
    */
   const [mapping, setMapping] = useState<Mapping | null>(null);
   const [answers, setAnswers] = useState<Answers>(noAnswers);
+  const [differenceChoices, setDifferenceChoices] = useState<DifferenceChoices>({});
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,7 +147,8 @@ export function useFileImport<
     setResult(null);
     setMapping(null);
     setAnswers(noAnswers);
-    analyzeWith({ ...noAnswers, csv: next.csv, mapping: null });
+    setDifferenceChoices({});
+    analyzeWith({ ...noAnswers, csv: next.csv, mapping: null, differenceChoices: {} });
   }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>): void {
@@ -181,6 +189,7 @@ export function useFileImport<
     analysis,
     mapping,
     answers,
+    differenceChoices,
     result,
     error,
     // Une analyse en vol laisserait confirmer un aperçu périmé : le bouton est
@@ -203,13 +212,19 @@ export function useFileImport<
     changeMapping: (next) => {
       if (sheet !== null) {
         setMapping(next);
-        analyzeWith({ ...answers, csv: sheet.csv, mapping: next });
+        analyzeWith({ ...answers, csv: sheet.csv, mapping: next, differenceChoices });
       }
     },
     changeAnswers: (next) => {
       if (sheet !== null) {
         setAnswers(next);
-        analyzeWith({ ...next, csv: sheet.csv, mapping });
+        analyzeWith({ ...next, csv: sheet.csv, mapping, differenceChoices });
+      }
+    },
+    changeDifferenceChoices: (next) => {
+      if (sheet !== null) {
+        setDifferenceChoices(next);
+        analyzeWith({ ...answers, csv: sheet.csv, mapping, differenceChoices: next });
       }
     },
     commit: () => {
@@ -219,6 +234,7 @@ export function useFileImport<
           ...answers,
           csv: sheet.csv,
           mapping,
+          differenceChoices,
           fileName: journalNameOf(fileName, sheets.length > 1 ? sheet.name : null),
         });
       }

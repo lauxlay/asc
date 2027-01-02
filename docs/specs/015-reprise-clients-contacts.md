@@ -82,7 +82,7 @@ La règle se trompe parfois, et c'est sans gravité : elle pose une question, el
 
 1. Plusieurs lignes du même client donnent plusieurs contacts.
 2. Le même nom chez le même client, pour le même immeuble, ne fait **qu'un** contact. Les coordonnées se complètent. Si elles se contredisent, c'est une erreur.
-3. Un contact déjà enregistré est **laissé tel quel**. Un écart avec le fichier est signalé, pas appliqué. Ce n'est pas bloquant : redéposer le même fichier ne crée et ne change rien.
+3. Un contact déjà enregistré est **laissé tel quel**. Un écart avec le fichier est signalé, pas appliqué. Ce n'est pas bloquant : redéposer le même fichier ne crée et ne change rien. **Remplacé par la [spec 018](018-reimport-comparaison.md)**, comme le nom (R3.1), le type (R5.4) et l'accès (R7.4) : l'écart se compare et, au besoin, se tranche.
 4. Coordonnées sans nom : le contact porte le nom du client, avec le rôle « Standard ».
 5. Rôle absent : « Contact ».
 6. Excel efface le zéro des numéros : neuf chiffres sans zéro en tête le retrouvent (`612345678` → `0612345678`).

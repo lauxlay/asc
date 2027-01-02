@@ -1,6 +1,7 @@
 import { type ContractAnswers, type ContractColumnMapping, PAST_END_MEANINGS } from "@asc/domain";
 import { z } from "zod";
 import { importIssueSchema } from "./customer-matching.contract.js";
+import { differenceChoicesShape, importComparisonSchema } from "./import-comparison.contract.js";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { contractTypeSchema } from "./maintenance-contract.contract.js";
 import { columnIndex, csvSchema, importFileNameSchema } from "./parc-import.contract.js";
@@ -36,6 +37,7 @@ export const analyzeContractImportRequestSchema = z.object({
   csv: csvSchema,
   mapping: contractColumnMappingSchema.nullable().default(null),
   ...contractAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const analyzeContractImportResponseSchema = z.object({
@@ -43,11 +45,12 @@ export const analyzeContractImportResponseSchema = z.object({
   mapping: contractColumnMappingSchema,
   rowCount: z.number().int().nonnegative(),
   createdContractCount: z.number().int().nonnegative(),
-  /** Contrats déjà enregistrés, laissés tels quels (R6). */
+  /** Contrats du fichier déjà enregistrés. */
   keptContractCount: z.number().int().nonnegative(),
   coveredUnitCount: z.number().int().nonnegative(),
   untypedContractCount: z.number().int().nonnegative(),
   pastEndContractCount: z.number().int().nonnegative(),
+  comparison: importComparisonSchema,
   issues: z.array(importIssueSchema),
   notices: z.array(importIssueSchema),
   preview: z.array(contractImportPreviewRowSchema),
@@ -58,9 +61,12 @@ export const commitContractImportRequestSchema = z.object({
   fileName: importFileNameSchema,
   mapping: contractColumnMappingSchema,
   ...contractAnswersSchema.shape,
+  ...differenceChoicesShape,
 });
 
 export const commitContractImportResponseSchema = z.object({
+  /** Fiches déjà là et mises à jour (spec 018). */
+  updatedRecordCount: z.number().int().nonnegative(),
   createdContractCount: z.number().int().nonnegative(),
   keptContractCount: z.number().int().nonnegative(),
   /** `null` = contrats enregistrés, mais visites à relancer (R7.4). */

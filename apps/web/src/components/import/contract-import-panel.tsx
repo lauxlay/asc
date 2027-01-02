@@ -14,6 +14,7 @@ import { analyzeContractImport, commitContractImport } from "@/lib/api-client";
 import { CONTRACT_TYPE_LABELS } from "@/lib/contract-labels";
 import { formatDate } from "@/lib/dates";
 import { ColumnMappingCard } from "./column-mapping-card";
+import { ComparisonCard, confirmLabelOf } from "./comparison-card";
 import { ContractQuestionsCard } from "./contract-questions-card";
 import { ImportFileField } from "./import-file-field";
 import { ImportMessages } from "./import-messages";
@@ -66,9 +67,8 @@ export function ContractImportPanel({ token }: { token: string }): React.JSX.Ele
             <CardTitle className="text-xl">Import terminé</CardTitle>
             <CardDescription data-testid="import-result">
               {result.createdContractCount} contrat(s) créé(s)
-              {result.keptContractCount > 0 &&
-                `, ${result.keptContractCount} déjà enregistré(s) et laissé(s) tel(s) quel(s)`}
-              .{" "}
+              {result.keptContractCount > 0 && `, ${result.keptContractCount} déjà enregistré(s)`}
+              {result.updatedRecordCount > 0 && `, ${result.updatedRecordCount} mis à jour`}.{" "}
               {result.createdVisitCount === null
                 ? "Les visites n'ont pas pu être créées : relancez-les depuis la fiche de chaque contrat."
                 : `${result.createdVisitCount} visite(s) à planifier.`}
@@ -98,6 +98,11 @@ export function ContractImportPanel({ token }: { token: string }): React.JSX.Ele
             answers={flow.answers}
             onChange={flow.changeAnswers}
           />
+          <ComparisonCard
+            comparison={analysis.comparison}
+            choices={flow.differenceChoices}
+            onChange={flow.changeDifferenceChoices}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Ce qui serait importé</CardTitle>
@@ -122,9 +127,12 @@ export function ContractImportPanel({ token }: { token: string }): React.JSX.Ele
   );
 }
 
-function commitLabelOf({ createdContractCount }: AnalyzeContractImportResponse): string {
+function commitLabelOf({
+  createdContractCount,
+  comparison,
+}: AnalyzeContractImportResponse): string {
   return createdContractCount === 0
-    ? "Confirmer, sans rien ajouter"
+    ? confirmLabelOf(comparison)
     : `Importer ${createdContractCount} contrat(s)`;
 }
 

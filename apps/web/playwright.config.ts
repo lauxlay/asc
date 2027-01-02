@@ -14,6 +14,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** Surchargeables : un autre projet peut déjà occuper ces ports sur le poste. */
 const API_PORT = Number(process.env.E2E_API_PORT ?? 3999);
+/** Faux service d'adresses : la suite n'appelle jamais l'extérieur. */
+const GEOCODER_PORT = Number(process.env.E2E_GEOCODER_PORT ?? API_PORT + 100);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 4173);
 const DATA_DIR = ".e2e-data";
 const JWT_SECRET = "secret-e2e-suffisamment-long-pour-passer-zod";
@@ -33,6 +35,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
+      command: "node e2e/support/fake-geocoder.mjs",
+      port: GEOCODER_PORT,
+      reuseExistingServer: false,
+      env: { PORT: String(GEOCODER_PORT) },
+    },
+    {
       command: "node ../../apps/api/dist/main.js",
       port: API_PORT,
       reuseExistingServer: false,
@@ -40,6 +48,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATA_DIR,
         JWT_SECRET,
+        GEOCODER_URL: `http://127.0.0.1:${GEOCODER_PORT}`,
       },
     },
     {

@@ -37,6 +37,7 @@ import {
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { ContractRepository } from "../contracts/contract.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
+import { LocationsService } from "../locations/locations.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { UserRepository } from "../users/user.repository.js";
@@ -68,6 +69,7 @@ export class ImportJournalService {
     @Inject(CONTRACT_REPOSITORY) private readonly contracts: ContractRepository,
     @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
 
   /** Ce que l'ancien logiciel disait, pour comparer un fichier redéposé (spec 018). */
@@ -202,6 +204,8 @@ export class ImportJournalService {
       changes: NO_IMPORT_CHANGES,
     };
     await this.runs.save(cancelled);
+    // Des immeubles sont partis, d'autres ont retrouvé leur ancienne adresse.
+    this.locations.searchPending(tenantId);
     return responseOf(cancelled, await this.#userNames(tenantId));
   }
 

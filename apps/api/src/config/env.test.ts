@@ -19,6 +19,11 @@ describe("loadConfig", () => {
     expect(config.JWT_EXPIRES_IN).toBe(900);
   });
 
+  it("coupe l'envoi d'adresses quand le service est vide", () => {
+    expect(loadConfig({ JWT_SECRET: VALID_SECRET }).GEOCODER_URL).toMatch(/^https:/);
+    expect(loadConfig({ JWT_SECRET: VALID_SECRET, GEOCODER_URL: "" }).GEOCODER_URL).toBeNull();
+  });
+
   it("refuse de démarrer sans secret de signature", () => {
     // Aucune valeur par défaut pour JWT_SECRET : un déploiement mal configuré
     // doit échouer au démarrage, pas signer des jetons avec un secret connu.

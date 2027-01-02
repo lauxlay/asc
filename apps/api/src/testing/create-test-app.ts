@@ -11,7 +11,9 @@ import {
   CONTACT_REPOSITORY,
   CONTRACT_REPOSITORY,
   CUSTOMER_REPOSITORY,
+  GEOCODER,
   IMPORT_RUN_REPOSITORY,
+  PLACEMENT_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -23,6 +25,8 @@ import { InMemoryContactRepository } from "../modules/contacts/in-memory-contact
 import { InMemoryContractRepository } from "../modules/contracts/in-memory-contract.repository.js";
 import { InMemoryCustomerRepository } from "../modules/customers/in-memory-customer.repository.js";
 import { InMemoryImportRunRepository } from "../modules/import-runs/in-memory-import-run.repository.js";
+import type { Geocoder } from "../modules/locations/geocoder.js";
+import { InMemoryPlacementRepository } from "../modules/locations/in-memory-placement.repository.js";
 import { InMemorySiteRepository } from "../modules/sites/in-memory-site.repository.js";
 import { InMemoryUnitRepository } from "../modules/units/in-memory-unit.repository.js";
 import { InMemoryUserRepository } from "../modules/users/in-memory-user.repository.js";
@@ -41,6 +45,7 @@ export const TEST_CONFIG: ApiConfig = {
   PORT: 0,
   DATA_DIR: "/inexistant-en-test",
   WEB_DIST_DIR: null,
+  GEOCODER_URL: null,
   JWT_SECRET: "secret-de-test-suffisamment-long-pour-zod",
   JWT_EXPIRES_IN: 3600,
 };
@@ -68,7 +73,12 @@ export interface TestApp {
   readonly close: () => Promise<void>;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+/** Sans `geocoder`, le service d'adresses est coupé : aucun test n'appelle l'extérieur. */
+export async function createTestApp({
+  geocoder = null,
+}: {
+  readonly geocoder?: Geocoder | null;
+} = {}): Promise<TestApp> {
   const users = new InMemoryUserRepository();
   await users.save({
     id: TEST_USER.id,
@@ -91,6 +101,10 @@ export async function createTestApp(): Promise<TestApp> {
     .useValue(new InMemoryCustomerRepository())
     .overrideProvider(IMPORT_RUN_REPOSITORY)
     .useValue(new InMemoryImportRunRepository())
+    .overrideProvider(PLACEMENT_REPOSITORY)
+    .useValue(new InMemoryPlacementRepository())
+    .overrideProvider(GEOCODER)
+    .useValue(geocoder)
     .overrideProvider(SITE_REPOSITORY)
     .useValue(new InMemorySiteRepository())
     .overrideProvider(UNIT_REPOSITORY)

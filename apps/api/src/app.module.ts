@@ -9,7 +9,9 @@ import {
   CONTACT_REPOSITORY,
   CONTRACT_REPOSITORY,
   CUSTOMER_REPOSITORY,
+  GEOCODER,
   IMPORT_RUN_REPOSITORY,
+  PLACEMENT_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -37,6 +39,10 @@ import { JsonCustomerRepository } from "./modules/customers/json-customer.reposi
 import { ImportJournalService } from "./modules/import-runs/import-journal.service.js";
 import { ImportRunsController } from "./modules/import-runs/import-runs.controller.js";
 import { JsonImportRunRepository } from "./modules/import-runs/json-import-run.repository.js";
+import { IgnGeocoder } from "./modules/locations/ign-geocoder.js";
+import { JsonPlacementRepository } from "./modules/locations/json-placement.repository.js";
+import { LocationsController } from "./modules/locations/locations.controller.js";
+import { LocationsService } from "./modules/locations/locations.service.js";
 import { ParcImportController } from "./modules/parc-import/parc-import.controller.js";
 import { ParcImportService } from "./modules/parc-import/parc-import.service.js";
 import { PlanningController } from "./modules/planning/planning.controller.js";
@@ -87,6 +93,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       CustomersController,
       HealthController,
       ImportRunsController,
+      LocationsController,
       ParcImportController,
       PlanningController,
       SearchController,
@@ -122,6 +129,16 @@ export function createAppModule(config: ApiConfig): DynamicModule {
         inject: [JsonCollectionStore],
       },
       {
+        provide: GEOCODER,
+        useFactory: () =>
+          config.GEOCODER_URL === null ? null : new IgnGeocoder(config.GEOCODER_URL),
+      },
+      {
+        provide: PLACEMENT_REPOSITORY,
+        useFactory: (store: JsonCollectionStore) => new JsonPlacementRepository(store),
+        inject: [JsonCollectionStore],
+      },
+      {
         provide: SITE_REPOSITORY,
         useFactory: (store: JsonCollectionStore) => new JsonSiteRepository(store),
         inject: [JsonCollectionStore],
@@ -149,6 +166,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       CustomerImportService,
       CustomersService,
       ImportJournalService,
+      LocationsService,
       ParcImportService,
       PlanningService,
       SearchService,

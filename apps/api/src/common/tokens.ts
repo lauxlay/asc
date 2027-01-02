@@ -10,7 +10,11 @@ export const CONTACT_REPOSITORY = Symbol("CONTACT_REPOSITORY");
 export const CONTRACT_REPOSITORY = Symbol("CONTRACT_REPOSITORY");
 export const CUSTOMER_REPOSITORY = Symbol("CUSTOMER_REPOSITORY");
 export const IMPORT_RUN_REPOSITORY = Symbol("IMPORT_RUN_REPOSITORY");
+export const PLACEMENT_REPOSITORY = Symbol("PLACEMENT_REPOSITORY");
 export const SITE_REPOSITORY = Symbol("SITE_REPOSITORY");
 export const UNIT_REPOSITORY = Symbol("UNIT_REPOSITORY");
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 export const WORK_ORDER_REPOSITORY = Symbol("WORK_ORDER_REPOSITORY");
+
+/** Service d'adresses (ADR-004), `null` s'il est coupé par la configuration. */
+export const GEOCODER = Symbol("GEOCODER");

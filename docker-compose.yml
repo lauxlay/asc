@@ -26,6 +26,8 @@ services:
       WEB_DIST_DIR: /app/apps/web/dist
       JWT_SECRET: ${JWT_SECRET:?renseigner JWT_SECRET dans .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-28800}
+      # Vide est une valeur : elle coupe l'envoi d'adresses (ADR-004).
+      GEOCODER_URL: ${GEOCODER_URL-https://data.geopf.fr/geocodage}
     volumes:
       # JSON et fichiers : le seul état de l'application (ADR-001).
       - asc-data:/data

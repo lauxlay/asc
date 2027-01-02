@@ -41,6 +41,7 @@ import {
 } from "../customer-import/planned-records.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
 import { ImportJournalService } from "../import-runs/import-journal.service.js";
+import { LocationsService } from "../locations/locations.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 
@@ -67,6 +68,7 @@ export class ParcImportService {
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
     @Inject(ImportJournalService) private readonly journal: ImportJournalService,
     @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
+    @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
 
   /** Analyse sans rien écrire : deux analyses laissent le parc identique. */
@@ -214,6 +216,7 @@ export class ParcImportService {
     await this.sites.saveMany(sitesToSave);
     await this.units.saveMany(unitsToSave);
     await this.contacts.saveMany(contactsToSave);
+    this.locations.searchPending(tenantId);
 
     // Une dernière visite plus récente déplace les visites à venir (spec 018, R5.1).
     const lastVisitById = new Map(

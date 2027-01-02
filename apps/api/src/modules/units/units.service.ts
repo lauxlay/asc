@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { SITE_REPOSITORY, UNIT_REPOSITORY } from "../../common/tokens.js";
 import { VisitRealignmentService } from "../contracts/visit-realignment.service.js";
+import { LocationsService } from "../locations/locations.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "./unit.repository.js";
 
@@ -26,6 +27,7 @@ export class UnitsService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
     @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
+    @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
 
   /** `siteId` restreint la liste aux appareils d'un immeuble. */
@@ -98,6 +100,7 @@ export class UnitsService {
     if (!(await this.units.deleteById(tenantId, id))) {
       throw new NotFoundException(`Appareil ${id} introuvable`);
     }
+    await this.locations.forget(tenantId, id);
   }
 
   /**

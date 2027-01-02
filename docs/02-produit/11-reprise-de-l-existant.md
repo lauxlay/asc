@@ -37,7 +37,7 @@ Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemp
 | Technicien habituel de chaque immeuble, tournées types | Oui : c'est ce que l'ancien planning a de plus précieux | L1.20 |
 | Véhicules, absences à venir | Oui | L1.20 |
 | Catalogue de pièces | Oui, sans les quantités en stock | L2.10 |
-| Position des immeubles | Recalculée d'après l'adresse, contrôlée à la main si le résultat est douteux | L1.19 |
+| Position des immeubles | Recalculée d'après l'adresse, contrôlée à la main si le résultat est douteux | L1.19 (**fait**) |
 | Comptes et mots de passe | **Non** : chaque compte est activé chez nous | L1.20 |
 | Réseau de téléalarme, lettres déjà envoyées | Oui, sinon le délai de six mois repart à zéro | L1.14 |
 | Pannes et travaux en cours | Oui, en petit nombre, contrôlés un par un | L3.6 |

@@ -69,6 +69,7 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.17**, 2e moitié | Reprise des contrats, fichiers Excel ([spec 016](../specs/016-reprise-contrats-excel.md)) | Importer un parc complet en trois fichiers Excel, voir des échéances justes et aucun faux retard | L1.3, L1.4, L1.5, L1.8, L1.13 |
 | **L1.18**, 1re moitié | Journal des imports et annulation ([spec 017](../specs/017-journal-annulation-imports.md)) | Annuler un import inutilisé et retrouver le parc d'avant ; un import qui a servi refuse et dit pourquoi | L1.3, L1.8, L1.17 |
 | **L1.18**, 2e moitié | Réimport d'un fichier mis à jour, comparaison et conflits ([spec 018](../specs/018-reimport-comparaison.md)) | Importer, corriger une fiche à la main, redéposer le fichier mis à jour, trancher le conflit, ne plus être interrogé ensuite | L1.3, L1.13, L1.17 |
+| **L1.19** | Carte des appareils, positions d'après l'adresse ou à la main ([spec 019](../specs/019-carte-appareils.md)) | Importer trois immeubles dont un introuvable, le placer à la main, filtrer les retards, ouvrir une fiche depuis la carte | L1.1, L1.3, L1.5, L1.18 |
 
 ## Lots à venir
 
@@ -80,7 +81,7 @@ Affinés le 01/01/2027 d'après les concurrents (`../01-business/02-analyse-conc
 
 | Étape | Lots, dans l'ordre | Ce qu'on peut montrer à la fin |
 |---|---|---|
-| **1. Finir le bureau** | ~~L1.13~~, ~~L1.17~~, ~~L1.18~~ (faits) → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
+| **1. Finir le bureau** | ~~L1.13~~, ~~L1.17~~, ~~L1.18~~, ~~L1.19~~ (faits) → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
 | **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 → L2.13 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
 | **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.14 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
 | **4. Le client** | L4.1 → L4.2 → L4.3 → L4.4 → L4.5 → L4.7 → L4.6 → L4.8 | Le portail du syndic |
@@ -118,7 +119,7 @@ Cinq changements d'ordre à retenir :
 - **Règles** : chaque immeuble est placé d'après son adresse, à la création comme à l'import. Trois états visibles : placé, **à vérifier** si le service d'adresses est peu sûr, introuvable. On déplace le repère à la main, et un réimport ne l'écrase jamais. Un portail peut avoir sa propre position, car son entrée est parfois dans une autre rue. Carte filtrable par équipement, échéance et client, appareils proches regroupés. La même information existe en liste, utilisable au clavier.
 - **Données** : seule l'adresse part vers le service, jamais le nom du client, un contact ou un code d'accès. Carte indisponible : le reste de l'application fonctionne.
 - **E2E** : importer trois immeubles dont un introuvable, le placer à la main, filtrer les retards, ouvrir une fiche depuis la carte. Le service d'adresses est simulé dans les tests.
-- **Touche** : L1.1, L1.3, L1.5, L1.17, L1.18. Les adresses du jeu de démonstration sont fictives : leur donner des positions. **Décision** : fond de carte et service d'adresses (A9).
+- **Touche** : L1.1, L1.3, L1.5, L1.17, L1.18. Les adresses du jeu de démonstration sont fictives : leur donner des positions. **Fait**, avec les services de l'IGN ([ADR-004](decisions/004-carte-et-adresses-ign.md)).
 
 ### L1.20 — Reprendre les ressources : équipe, secteurs, véhicules *(nouveau)*
 

@@ -87,6 +87,8 @@ export default defineConfig({
         // Des polices, seul l'alphabet latin sert hors ligne.
         globIgnores: [
           "presentation/**",
+          // Sans réseau il n'y a pas de fond de carte : la liste suffit.
+          "assets/maplibre*",
           "assets/presentation-*",
           "assets/sofia-sans-*{cyrillic,greek,vietnamese,latin-ext}*",
         ],

@@ -47,6 +47,7 @@ company (tenant)
 - `tenant_id` sur toutes les tables + RLS PostgreSQL.
 - `customer`, `site` et `unit` portent `origin_refs`, leurs numéros dans l'ancien logiciel ; `site.access_info` garde codes, clés et consignes (spec 015).
 - `import_run` : un import, son auteur, son fichier et ce qu'il a changé. Il garde l'empreinte de chaque champ, pas sa valeur, sauf la valeur **d'avant** des champs qu'il a mis à jour. Ces empreintes disent, au réimport, qui a changé quoi. Une fois annulé, il ne garde que ses nombres (specs 017 et 018).
+- `placement` : position d'un immeuble, ou d'un portail qui a la sienne. Elle garde l'adresse pour laquelle elle a été trouvée : si l'adresse change, la position est périmée (spec 019).
 - `logbook_entry` : INSERT only (trigger interdisant UPDATE/DELETE), hash chaîné optionnel pour valeur probante.
 - `compliance_deadline` recalculée par job à chaque clôture de `work_order` de type visite/inspection. En Phase 0, elle est calculée à chaque lecture, depuis `work_order.completed_on` et `unit.last_visit_before_takeover_on` (spec 014).
 - `work_order` porte un `offline_id` (UUID client) pour la déduplication à la sync mobile.

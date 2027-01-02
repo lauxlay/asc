@@ -22,7 +22,7 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | **A6** | SQLite ou PostgreSQL ? | Lot L3.13 | Avant L3.13 |
 | **A7** | Quelle plateforme de facture électronique ? | Lot L3.2 | **Début 2027** |
 | **A8** | Quel premier client, et quel export réel ? | Lot L3.6 | **Dès maintenant** |
-| **A9** | Quelle carte, quel calcul de tournée ? | Lots L1.19, L2.13 | Avant L1.19 |
+| **A9** | Quel calcul de tournée ? (la carte est tranchée) | Lot L2.13 | Avant L2.13 |
 | ~~B1~~ | ~~Le gardien : contact du client ou de l'immeuble ?~~ | Spec 003 | ✅ **Tranchée** — voir ci-dessous |
 | B2 | La liste des types de client est-elle complète ? | Spec 003 | Reprise de données si ça change |
 | B3 | Un immeuble peut-il avoir plusieurs clients ? | Spec 003 | Reprise de données si ça change |
@@ -118,11 +118,11 @@ Aucune documentation publique ne décrit les exports de Progilift. Sans vrai fic
 
 ### A9 — Quelle carte, quel calcul de tournée ?
 
-**Recommandation pour la carte** : les services publics de l'IGN (Géoplateforme), avec la bibliothèque libre MapLibre. Leurs conditions admettent un usage commercial. Le service d'adresses accepte 50 requêtes par seconde et des fichiers CSV, et donne un score de fiabilité ; testé le 01/01/2027. Limites : pas de garantie de disponibilité trouvée, licence propre à chaque donnée, France seulement. Google Maps est payant à l'usage.
+**La carte est tranchée** le 02/01/2027 par le propriétaire : les services publics de l'IGN (Géoplateforme), avec la bibliothèque libre MapLibre. Leurs conditions admettent un usage commercial. Le service d'adresses accepte 50 requêtes par seconde et des fichiers CSV, et donne un score de fiabilité ; testé le 01/01/2027. Limites : objectif de 99,5 % par an sans compensation, licence propre à chaque donnée, France seulement. Google Maps est payant à l'usage.
 
 **Recommandation pour le calcul** : essayer VROOM avec OSRM, libres et hébergés chez nous. VROOM gère les horaires et les compétences. Coût : un serveur plus gros et des données routières à mettre à jour. Le service d'itinéraire de l'IGN est l'autre piste, limité en nombre d'appels.
 
-À consigner dans un ADR : c'est la première fois que le produit enverrait des données, les adresses, à un service extérieur.
+La carte est consignée dans l'[ADR-004](../03-application/decisions/004-carte-et-adresses-ign.md), avec ce qui est envoyé. Le calcul des tournées reste à décider.
 
 Sources : [limites de la Géoplateforme](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/limites-d-usage/), [géocodage](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/), [conditions](https://cartes.gouv.fr/cgu/), [VROOM](https://github.com/VROOM-Project/vroom)
 

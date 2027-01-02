@@ -73,3 +73,19 @@ Les décisions d'architecture restent dans les [ADR](docs/03-application/decisio
 **Raison :** validé par le propriétaire en fusionnant la PR #22, où ces trois choix étaient posés.
 
 **Note :** [spec 017](docs/specs/017-journal-annulation-imports.md)
+
+## 2027-01-02 - Réimport d'un fichier : cinq règles
+
+**Décision :** une valeur saisie à la main et différente du fichier déclenche une question ; une valeur inchangée chez nous se met à jour sans question ; l'adresse se garde ou se remplace en un bloc ; les fiches absentes du fichier sont listées, sans action ; changer les appareils couverts par un contrat demande toujours un accord.
+
+**Raison :** validé par le propriétaire en fusionnant la PR #23, où ces cinq choix étaient posés.
+
+**Note :** [spec 018](docs/specs/018-reimport-comparaison.md)
+
+## 2027-01-02 - Carte et adresses : les services de l'IGN
+
+**Décision :** le fond de carte et la recherche d'adresses viennent de l'IGN. Notre serveur n'envoie que la voie, le code postal et la ville.
+
+**Raison :** choisie par le propriétaire face à Google Maps et au placement à la main : gratuit, sans clé, et les positions peuvent être gardées.
+
+**Note :** [ADR-004](docs/03-application/decisions/004-carte-et-adresses-ign.md)

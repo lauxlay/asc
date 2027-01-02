@@ -17,6 +17,7 @@ import {
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
 import { ImportJournalService } from "../import-runs/import-journal.service.js";
+import { LocationsService } from "../locations/locations.service.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { SiteRepository } from "./site.repository.js";
 
@@ -44,6 +45,7 @@ export class SitesService {
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
     @Inject(ImportJournalService) private readonly journal: ImportJournalService,
+    @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
 
   /**
@@ -85,6 +87,7 @@ export class SitesService {
       originRefs: [],
     };
     await this.sites.save(site);
+    this.locations.searchPending(tenantId);
     return site;
   }
 
@@ -106,6 +109,7 @@ export class SitesService {
       ...(changes.accessInfo === undefined ? {} : { accessInfo: changes.accessInfo }),
     };
     await this.sites.save(updated);
+    this.locations.searchPending(tenantId);
     return updated;
   }
 
@@ -137,6 +141,7 @@ export class SitesService {
       throw new NotFoundException(`Site ${id} introuvable`);
     }
     await this.journal.forget(tenantId, id);
+    await this.locations.forget(tenantId, id);
   }
 
   /**

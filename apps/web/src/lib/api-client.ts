@@ -43,6 +43,7 @@ import {
   customerListResponseSchema,
   customerResponseSchema,
   type GenerateVisitsResponse,
+  type GeoPointRequest,
   generateVisitsResponseSchema,
   type ImportCancellationResponse,
   type ImportIssue,
@@ -55,13 +56,17 @@ import {
   type LoginRequest,
   type LoginResponse,
   loginResponseSchema,
+  type MapResponse,
+  mapResponseSchema,
   type PlanningResponse,
   planningResponseSchema,
   type SearchResponse,
   type SiteListResponse,
+  type SiteLocationResponse,
   type SiteResponse,
   searchResponseSchema,
   siteListResponseSchema,
+  siteLocationResponseSchema,
   siteResponseSchema,
   type UnitListResponse,
   type UnitResponse,
@@ -274,6 +279,46 @@ export function updateSite(
 
 export function createSite(token: string, site: CreateSiteRequest): Promise<SiteResponse> {
   return request("/sites", siteResponseSchema, { method: "POST", body: site, token });
+}
+
+/** Tout le parc avec ses positions (spec 019). */
+export function getMap(token: string): Promise<MapResponse> {
+  return request("/map", mapResponseSchema, { token });
+}
+
+export function getSiteLocation(token: string, siteId: string): Promise<SiteLocationResponse> {
+  return request(`/sites/${encodeURIComponent(siteId)}/location`, siteLocationResponseSchema, {
+    token,
+  });
+}
+
+/** Ce qui porte une position : un immeuble, ou un portail placé à part. */
+export interface Placeable {
+  readonly kind: "sites" | "units";
+  readonly id: string;
+}
+
+export function setLocation(
+  token: string,
+  { kind, id }: Placeable,
+  point: GeoPointRequest,
+): Promise<SiteLocationResponse> {
+  return request(`/${kind}/${encodeURIComponent(id)}/location`, siteLocationResponseSchema, {
+    method: "PUT",
+    body: point,
+    token,
+  });
+}
+
+/** L'immeuble est cherché de nouveau ; le portail revient à la position de l'immeuble. */
+export function resetLocation(
+  token: string,
+  { kind, id }: Placeable,
+): Promise<SiteLocationResponse> {
+  return request(`/${kind}/${encodeURIComponent(id)}/location`, siteLocationResponseSchema, {
+    method: "DELETE",
+    token,
+  });
 }
 
 /** `siteId` restreint la liste aux appareils d'un immeuble. */

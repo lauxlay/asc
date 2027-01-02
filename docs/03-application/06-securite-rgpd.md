@@ -14,7 +14,7 @@
 |---|---|---|
 | Géolocalisation techniciens | Intérêt légitime / contrat de travail | Capturée uniquement au start/stop d'intervention, pas de tracking continu. Information des salariés, consultation CSE si applicable |
 | Point de départ, habilitations et absences des techniciens | Exécution du contrat de travail | Dépôt ou commune plutôt que domicile ; aucune absence motivée ; visible du bureau seulement |
-| Adresses envoyées au service de cartes | Intérêt légitime | L'adresse seule, sans nom, contact ni code d'accès |
+| Adresses envoyées au service de cartes | Intérêt légitime | La voie, le code postal et la ville, sans nom, contact ni code d'accès. Destinataire : l'IGN, qui ne dit pas ce qu'il garde des requêtes ([ADR-004](decisions/004-carte-et-adresses-ign.md)). Le fond de carte lui montre aussi la zone regardée et l'adresse IP du poste. Coupé par `GEOCODER_URL` vide pour les adresses |
 | Signalements usagers (QR cabine) | Intérêt légitime | Minimisation : pas de compte requis, téléphone optionnel |
 | Contacts clients | Exécution du contrat | Durées de conservation définies |
 | Codes d'accès des immeubles | Exécution du contrat | Jamais dans la recherche, ni dans un message d'import. Aujourd'hui visibles de tout utilisateur connecté : à limiter avec les droits (L1.15) |

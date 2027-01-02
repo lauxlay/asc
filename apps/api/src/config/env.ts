@@ -19,6 +19,14 @@ const envSchema = z.object({
     .nullable()
     .default(null)
     .transform((value) => (value === "" ? null : value)),
+  /**
+   * Service d'adresses de l'IGN (ADR-004). Vide = aucune adresse n'est envoyée,
+   * les immeubles se placent à la main.
+   */
+  GEOCODER_URL: z
+    .union([z.url(), z.literal("")])
+    .default("https://data.geopf.fr/geocodage")
+    .transform((value) => (value === "" ? null : value)),
   /** Secret de signature des jetons — aucune valeur par défaut, jamais. */
   JWT_SECRET: z.string().min(32, "JWT_SECRET doit faire au moins 32 caractères"),
   /** Durée de validité d'un jeton, en secondes. */

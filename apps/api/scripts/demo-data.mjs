@@ -47,11 +47,13 @@ function weekday(index) {
 
 /**
  * `age` = jours depuis la prise d'effet du contrat ; `null` = sans contrat.
+ * `location` = position donnée à la main : ces adresses n'existent pas.
  * `visited` = jours depuis la dernière visite avant reprise, si elle est connue.
  */
 const SITES = [
   {
     name: MARKER,
+    location: { latitude: 45.772, longitude: 4.853 },
     addressLine: "24 boulevard des Platanes",
     postalCode: "69006",
     city: "Lyon",
@@ -64,6 +66,7 @@ const SITES = [
   },
   {
     name: "Résidence Bellevue",
+    location: { latitude: 45.76, longitude: 4.819 },
     addressLine: "7 montée des Carmes",
     postalCode: "69005",
     city: "Lyon",
@@ -75,6 +78,7 @@ const SITES = [
   },
   {
     name: "Le Carré Montplaisir",
+    location: { latitude: 45.742, longitude: 4.87 },
     addressLine: "51 avenue des Frères",
     postalCode: "69008",
     city: "Lyon",
@@ -86,6 +90,7 @@ const SITES = [
   },
   {
     name: "Clinique des Alizés",
+    location: { latitude: 45.772, longitude: 4.886 },
     addressLine: "3 rue de l'Industrie",
     postalCode: "69100",
     city: "Villeurbanne",
@@ -99,6 +104,7 @@ const SITES = [
   {
     // Repris d'un autre logiciel : ancien contrat, mais bien suivi.
     name: "Résidence du Belvédère",
+    location: { latitude: 45.776, longitude: 4.829 },
     addressLine: "12 rue des Cordiers",
     postalCode: "69004",
     city: "Lyon",
@@ -111,6 +117,7 @@ const SITES = [
   },
   {
     name: "Villa Hortense",
+    location: { latitude: 45.775, longitude: 4.776 },
     addressLine: "18 chemin du Vallon",
     postalCode: "69130",
     city: "Écully",
@@ -149,8 +156,9 @@ const syndic = await call("POST", "/customers", {
   type: "managing_agent",
 });
 
-for (const [index, { age, visited, units, ...address }] of SITES.entries()) {
+for (const [index, { age, visited, units, location, ...address }] of SITES.entries()) {
   const site = await call("POST", "/sites", { ...address, customerId: syndic.id });
+  await call("PUT", `/sites/${site.id}/location`, location);
   const ids = [];
   for (const [equipmentType, reference, commissionedOn, lastStatutoryInspectionOn] of units) {
     const unit = await call("POST", "/units", {

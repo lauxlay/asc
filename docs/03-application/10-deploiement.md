@@ -37,6 +37,7 @@ Le développement au quotidien reste **hors Docker** (`pnpm dev`, rechargement �
 | `DATA_DIR` | non | `/data` | Racine du volume persistant |
 | `WEB_DIST_DIR` | non | `/app/apps/web/dist` | Back-office buildé. Vide → l'API sert uniquement `/api` |
 | `JWT_EXPIRES_IN` | non | `28800` | Validité d'un jeton, en secondes |
+| `GEOCODER_URL` | non | service de l'IGN | Recherche d'adresses pour la carte ([ADR-004](decisions/004-carte-et-adresses-ign.md)). Vide → aucune adresse envoyée |
 
 ## Staging sur VPS avec Dokploy
 

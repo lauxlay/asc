@@ -193,6 +193,31 @@ export {
   type SavedRecords,
   type UpdatedRecord,
 } from "./import/import-run.js";
+export { formatCoordinates, parseCoordinates } from "./map/coordinates.js";
+export {
+  groupNearbyPins,
+  MAP_STATUSES,
+  type MapPin,
+  type MapSite,
+  type MapStatus,
+  type MapUnit,
+  mapPinsOf,
+  type PinGroup,
+  worstMapStatus,
+} from "./map/map-pins.js";
+export {
+  type AddressMatch,
+  addressOf,
+  type GeoPoint,
+  LOCATION_STATUSES,
+  type LocationStatus,
+  locationOf,
+  manualPlacement,
+  needsLocating,
+  type Placement,
+  placementFromMatch,
+  type SiteLocation,
+} from "./map/placement.js";
 export {
   compareSearchResults,
   MATCH_QUALITIES,

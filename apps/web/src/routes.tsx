@@ -17,6 +17,7 @@ import { CustomerDetailPage } from "@/pages/customer-detail-page";
 import { CustomersPage } from "@/pages/customers-page";
 import { ImportPage } from "@/pages/import-page";
 import { LoginPage } from "@/pages/login-page";
+import { MapPage, readMapSearch } from "@/pages/map-page";
 import { PlanningPage } from "@/pages/planning-page";
 import { SiteDetailPage } from "@/pages/site-detail-page";
 import { SitesPage } from "@/pages/sites-page";
@@ -59,6 +60,7 @@ const authenticatedRoute = createRoute({
 
 const NAV_ITEMS = [
   { to: "/parc", label: "Parc" },
+  { to: "/carte", label: "Carte" },
   { to: "/clients", label: "Clients" },
   { to: "/contrats", label: "Contrats" },
   { to: "/ot", label: "OT" },
@@ -153,6 +155,17 @@ const sitesRoute = createRoute({
   component: SitesPage,
 });
 
+const mapRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/carte",
+  validateSearch: readMapSearch,
+  component: MapRoute,
+});
+
+function MapRoute(): React.JSX.Element {
+  return <MapPage search={mapRoute.useSearch()} />;
+}
+
 const siteDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/sites/$siteId",
@@ -238,6 +251,7 @@ const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
     planningRoute,
     sitesRoute,
+    mapRoute,
     siteDetailRoute,
     customersRoute,
     customerDetailRoute,

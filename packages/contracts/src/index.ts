@@ -114,6 +114,18 @@ export {
   updateContractRequestSchema,
 } from "./maintenance-contract.contract.js";
 export {
+  type GeoPointRequest,
+  geoPointSchema,
+  type MapResponse,
+  type MapSiteResponse,
+  mapResponseSchema,
+  mapSiteSchema,
+  mapUnitSchema,
+  type SiteLocationResponse,
+  siteLocationResponseSchema,
+  siteLocationSchema,
+} from "./map.contract.js";
+export {
   type AnalyzeImportRequest,
   type AnalyzeImportResponse,
   analyzeImportRequestSchema,

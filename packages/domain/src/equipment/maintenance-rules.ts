@@ -54,6 +54,8 @@ export interface MaintenanceRules {
   readonly inspection: { readonly intervalYears: number; readonly alertMonths: number } | null;
   /** Une personne peut-elle y être enfermée ? Commande la criticité P0. */
   readonly canTrapPeople: boolean;
+  /** Peut-il donner sur une autre rue que son immeuble ? (spec 019, R4) */
+  readonly canHaveOwnPosition: boolean;
 }
 
 const MAINTENANCE_RULES: Readonly<Record<EquipmentType, MaintenanceRules>> = {
@@ -64,6 +66,7 @@ const MAINTENANCE_RULES: Readonly<Record<EquipmentType, MaintenanceRules>> = {
     visitScheduleIntervalDays: VISIT_SCHEDULE_INTERVAL_DAYS,
     inspection: { intervalYears: INSPECTION_INTERVAL_YEARS, alertMonths: INSPECTION_ALERT_MONTHS },
     canTrapPeople: true,
+    canHaveOwnPosition: false,
   },
   gate: {
     visitKind: "visit_6m",
@@ -72,6 +75,7 @@ const MAINTENANCE_RULES: Readonly<Record<EquipmentType, MaintenanceRules>> = {
     visitScheduleIntervalDays: GATE_VISIT_SCHEDULE_INTERVAL_DAYS,
     inspection: null,
     canTrapPeople: false,
+    canHaveOwnPosition: true,
   },
 };
 

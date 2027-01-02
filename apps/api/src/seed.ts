@@ -1,10 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { type Contact, type Customer, isoDate, type Site, type Unit } from "@asc/domain";
+import {
+  type Contact,
+  type Customer,
+  type GeoPoint,
+  isoDate,
+  manualPlacement,
+  type Site,
+  type Unit,
+} from "@asc/domain";
 import { DEFAULT_TENANT_ID } from "./auth/auth.service.js";
 import { hashPassword } from "./auth/password.js";
 import { loadConfig } from "./config/env.js";
 import { JsonContactRepository } from "./modules/contacts/json-contact.repository.js";
 import { JsonCustomerRepository } from "./modules/customers/json-customer.repository.js";
+import { JsonPlacementRepository } from "./modules/locations/json-placement.repository.js";
 import { JsonSiteRepository } from "./modules/sites/json-site.repository.js";
 import { JsonUnitRepository } from "./modules/units/json-unit.repository.js";
 import { JsonUserRepository } from "./modules/users/json-user.repository.js";
@@ -82,6 +91,12 @@ const DEMO_SITES: readonly Site[] = [
   },
 ];
 
+/** Ces adresses n'existent pas : leur position est donnée, pas cherchée (spec 019). */
+const DEMO_POINTS: ReadonlyMap<string, GeoPoint> = new Map([
+  [DEMO_SITE_1_ID, { latitude: 45.7556, longitude: 4.869 }],
+  [DEMO_SITE_2_ID, { latitude: 45.7665, longitude: 4.88 }],
+]);
+
 const DEMO_CONTACTS: readonly Contact[] = [
   {
     id: DEMO_CONTACT_ID,
@@ -100,6 +115,7 @@ export async function seed(dataDir: string): Promise<void> {
   const users = new JsonUserRepository(store);
   const customers = new JsonCustomerRepository(store);
   const sites = new JsonSiteRepository(store);
+  const placements = new JsonPlacementRepository(store);
   const contacts = new JsonContactRepository(store);
   const units = new JsonUnitRepository(store);
 
@@ -131,6 +147,10 @@ export async function seed(dataDir: string): Promise<void> {
   }
   for (const site of DEMO_SITES) {
     await sites.save(site);
+    const point = DEMO_POINTS.get(site.id);
+    if (point !== undefined) {
+      await placements.save(manualPlacement(site, site.id, point));
+    }
   }
   for (const contact of DEMO_CONTACTS) {
     await contacts.save(contact);

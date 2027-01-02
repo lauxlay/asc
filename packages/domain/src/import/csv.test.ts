@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../errors.js";
-import { parseCsv } from "./csv.js";
+import { parseCsv, toCsv } from "./csv.js";
 
 /** Spec 004, R1 — lecture d'un CSV tel qu'Excel le produit. */
 
@@ -136,5 +136,25 @@ describe("parseCsv", () => {
       expect(table.rows).toHaveLength(1);
       expect(table.rows[0]?.lineNumber).toBe(3);
     });
+  });
+});
+
+/** Spec 016, R8 — un classeur suit le même chemin qu'un CSV. */
+describe("toCsv", () => {
+  it("se relit à l'identique, lignes vides comprises dans la numérotation", () => {
+    const rows = [
+      ["Nom", "Adresse, complète", 'Dit "le Lac"'],
+      ["", "", ""],
+      ["a;b", "deux\nlignes", '"'],
+    ];
+
+    const table = parseCsv(toCsv(rows));
+
+    expect(table.headers).toStrictEqual(rows[0]);
+    expect(table.rows).toStrictEqual([{ lineNumber: 3, cells: rows[2] }]);
+  });
+
+  it("n'est pas trompé par des virgules dans un en-tête", () => {
+    expect(parseCsv(toCsv([["a,b,c", "d"]])).headers).toStrictEqual(["a,b,c", "d"]);
   });
 });

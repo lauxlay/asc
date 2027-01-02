@@ -41,7 +41,7 @@ async function openImport(page: Page): Promise<void> {
 
 /** Dépose un CSV dans le champ fichier, sans passer par le disque. */
 async function chooseCsv(page: Page, name: string, csv: string): Promise<void> {
-  await page.getByLabel("Fichier CSV").setInputFiles({
+  await page.getByLabel("Fichier Excel ou CSV").setInputFiles({
     name,
     mimeType: "text/csv",
     buffer: Buffer.from(csv, "utf8"),

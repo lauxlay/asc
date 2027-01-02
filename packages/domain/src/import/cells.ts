@@ -1,3 +1,4 @@
+import { type IsoDate, isIsoDate, isoDate } from "../date/iso-date.js";
 import type { CustomerType } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
 import type { CsvRow } from "./csv.js";
@@ -12,6 +13,28 @@ export interface ImportIssue {
 
 export function cellOf(row: CsvRow, column: number | null): string {
   return column === null ? "" : (row.cells[column] ?? "");
+}
+
+const FRENCH_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+/**
+ * Lit une date de cellule (spec 004, R6).
+ *
+ * `undefined` signale une valeur invalide, à distinguer de `null` qui est une
+ * date légitimement inconnue.
+ */
+export function readDate(raw: string): IsoDate | null | undefined {
+  if (raw === "") {
+    return null;
+  }
+  const french = FRENCH_DATE.exec(raw);
+  const candidate = french === null ? raw : `${french[3]}-${french[2]}-${french[1]}`;
+  return isIsoDate(candidate) ? isoDate(candidate) : undefined;
+}
+
+/** Excel efface le zéro des départements 01 à 09 (spec 016, R9). */
+export function readPostalCode(raw: string): string {
+  return /^[1-9]\d{3}$/.test(raw) ? `0${raw}` : raw;
 }
 
 /** Désignations reconnues, déjà normalisées (spec 015, R5.1). */

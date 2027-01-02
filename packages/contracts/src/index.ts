@@ -39,6 +39,16 @@ export {
   updateContactRequestSchema,
 } from "./contact.contract.js";
 export {
+  type AnalyzeContractImportRequest,
+  type AnalyzeContractImportResponse,
+  analyzeContractImportRequestSchema,
+  analyzeContractImportResponseSchema,
+  type CommitContractImportRequest,
+  type CommitContractImportResponse,
+  commitContractImportRequestSchema,
+  commitContractImportResponseSchema,
+} from "./contract-import.contract.js";
+export {
   type CreateCustomerRequest,
   type CustomerListResponse,
   type CustomerResponse,

@@ -108,7 +108,24 @@ export {
   suggestColumnMapping,
 } from "./import/column-mapping.js";
 export type { PlannedContact } from "./import/contact-collector.js";
-export { type CsvRow, type CsvSeparator, type CsvTable, parseCsv } from "./import/csv.js";
+export {
+  buildContractImportPlan,
+  type ContractAnswers,
+  type ContractImportContext,
+  type ContractImportPlan,
+  NO_CONTRACT_ANSWERS,
+  PAST_END_MEANINGS,
+  type PastEndMeaning,
+  type PlannedContract,
+} from "./import/contract-import-plan.js";
+export {
+  CONTRACT_IMPORT_FIELDS,
+  type ContractColumnMapping,
+  type ContractImportField,
+  REQUIRED_CONTRACT_IMPORT_FIELDS,
+  suggestContractColumnMapping,
+} from "./import/contract-mapping.js";
+export { type CsvRow, type CsvSeparator, type CsvTable, parseCsv, toCsv } from "./import/csv.js";
 export {
   buildCustomerImportPlan,
   type CustomerAnswers,

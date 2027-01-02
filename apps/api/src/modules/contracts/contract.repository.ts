@@ -17,6 +17,9 @@ export interface ContractRepository {
   /** Insère ou remplace le contrat, selon son `id`. */
   save(contract: Contract): Promise<void>;
 
+  /** Comme `save`, en une seule écriture. Tous du même tenant. */
+  saveMany(contracts: readonly Contract[]): Promise<void>;
+
   /** `true` si un contrat a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

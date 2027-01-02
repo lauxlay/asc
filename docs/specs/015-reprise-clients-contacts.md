@@ -1,6 +1,6 @@
 # 015 — Reprendre les clients et les contacts
 
-> Lot **L1.17**, première moitié (`../03-application/09-decoupage-execution-opus.md`). La seconde moitié reprend les contrats et les fichiers Excel. · Périmètre : `packages/domain`, `packages/contracts`, `apps/api`, `apps/web`. Cycle complet 1→5.
+> Lot **L1.17**, première moitié (`../03-application/09-decoupage-execution-opus.md`). La seconde moitié est la [spec 016](016-reprise-contrats-excel.md). · Périmètre : `packages/domain`, `packages/contracts`, `apps/api`, `apps/web`. Cycle complet 1→5.
 > **Imbrications : L1.2** (clients, contacts), **L1.3** (import du parc), **L1.9** (recherche).
 
 ## Contexte
@@ -123,7 +123,7 @@ Clients, immeubles et contacts sont lus, comparés et écrits dans le seul tenan
 
 ## Hors scope
 
-- **Contrats et fichiers Excel** → seconde moitié de L1.17.
+- **Contrats et fichiers Excel** → [spec 016](016-reprise-contrats-excel.md).
 - **Mettre à jour des fiches par réimport, annuler un import** → L1.18.
 - **Fusionner deux clients déjà enregistrés** : la question est posée à l'import, pas après.
 - **Accès sur le téléphone du technicien** → L2.1.

@@ -75,6 +75,18 @@ describe("plan nominal", () => {
 
 /** R3 — regroupement des immeubles. */
 describe("regroupement des immeubles", () => {
+  it("rend au code postal le zéro qu'Excel efface (spec 016, R9)", () => {
+    const plan = planOf(
+      [
+        HEADER,
+        "Bresse;1 rue du Bois;1000;Bourg-en-Bresse;Ascenseur A;",
+        "Bresse;1 rue du Bois;01000;Bourg-en-Bresse;Ascenseur B;",
+      ].join("\n"),
+    );
+
+    expect(plan.sites.map((site) => site.postalCode)).toStrictEqual(["01000"]);
+  });
+
   it("ne crée qu'un immeuble pour plusieurs appareils à la même adresse", () => {
     const plan = planOf(
       [

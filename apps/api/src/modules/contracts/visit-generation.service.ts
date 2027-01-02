@@ -9,15 +9,18 @@ import {
   type ExistingVisit,
   type Id,
   type IsoDate,
+  isAfter,
   isDatedVisit,
   isoDate,
   lastCompletedVisitOn,
   missingVisits,
+  type ScheduledVisit,
   scheduleVisits,
   type Unit,
   type WorkOrder,
 } from "@asc/domain";
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { groupBy } from "../../common/group-by.js";
 import { UNIT_REPOSITORY, WORK_ORDER_REPOSITORY } from "../../common/tokens.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { WorkOrderDraft, WorkOrderRepository } from "../work-orders/work-order.repository.js";
@@ -42,16 +45,28 @@ export class VisitGenerationService {
   ) {}
 
   async generate(contract: Contract): Promise<GenerateVisitsResponse> {
+    return this.generateMany(contract.tenantId, [contract]);
+  }
+
+  /**
+   * Génération de plusieurs contrats en une lecture et une écriture (spec 016,
+   * R7). Les contrats se suivent : les visites de l'un comptent pour le suivant,
+   * exactement comme s'ils avaient été générés l'un après l'autre.
+   */
+  async generateMany(
+    tenantId: Id,
+    contracts: readonly Contract[],
+  ): Promise<GenerateVisitsResponse> {
     const generatedOn = today();
-    // Un appareil retiré du parc mais resté dans le contrat est ignoré, sans
-    // faire échouer le reste (R7.3).
-    const unitById = new Map(
-      (await this.units.findAll(contract.tenantId)).map((unit) => [unit.id, unit]),
+    const [units, workOrders] = await Promise.all([
+      this.units.findAll(tenantId),
+      this.workOrders.findAll(tenantId),
+    ]);
+    const unitById = new Map(units.map((unit) => [unit.id, unit]));
+    const workOrdersByUnit = groupBy(workOrders, (workOrder) => workOrder.unitId);
+    const existingByUnit = new Map<Id, readonly ExistingVisit[]>(
+      [...workOrdersByUnit].map(([unitId, ofUnit]) => [unitId, existingVisitsOf(ofUnit)]),
     );
-    const coveredContract = {
-      ...contract,
-      unitIds: contract.unitIds.filter((unitId) => unitById.has(unitId)),
-    };
     const unitOf = (unitId: Id): Unit => {
       const unit = unitById.get(unitId);
       if (unit === undefined) {
@@ -61,31 +76,47 @@ export class VisitGenerationService {
       return unit;
     };
     const equipmentTypeOf = (unitId: Id): EquipmentType => unitOf(unitId).equipmentType;
-
-    const workOrders = await this.workOrders.findAll(contract.tenantId);
     // La série repart de la dernière visite faite (spec 014, R4.1).
-    const lastVisitByUnit = new Map(
-      coveredContract.unitIds.map((unitId) => [
-        unitId,
-        lastCompletedVisitOn(completedVisitsOf(unitOf(unitId), workOrders), generatedOn),
-      ]),
-    );
-    const lastVisitOf = (unitId: Id) => lastVisitByUnit.get(unitId) ?? null;
+    const lastVisitOf = (unitId: Id): IsoDate | null =>
+      lastCompletedVisitOn(
+        completedVisitsOf(unitOf(unitId), workOrdersByUnit.get(unitId) ?? []),
+        generatedOn,
+      );
 
-    const planned = scheduleVisits(coveredContract, generatedOn, equipmentTypeOf, lastVisitOf);
-    const existing = existingVisitsOf(workOrders);
-    const missing = missingVisits(planned, existing, equipmentTypeOf);
-    // Un contrat repris en cours de route : la visite déjà exigible passe devant
-    // la grille (R8).
-    const toCreate = [
-      ...catchUpVisits(coveredContract, generatedOn, equipmentTypeOf, existing, lastVisitOf),
-      ...missing,
-    ];
+    const toCreate: ScheduledVisit[] = [];
+    let alreadyPlanned = 0;
+    let coveredUntil: IsoDate | null = null;
+    for (const contract of contracts) {
+      // Un appareil retiré du parc mais resté dans le contrat est ignoré, sans
+      // faire échouer le reste (R7.3).
+      const unitIds = contract.unitIds.filter((unitId) => unitById.has(unitId));
+      const covered = { ...contract, unitIds };
+      const existing = unitIds.flatMap((unitId) => existingByUnit.get(unitId) ?? []);
+
+      const planned = scheduleVisits(covered, generatedOn, equipmentTypeOf, lastVisitOf);
+      const missing = missingVisits(planned, existing, equipmentTypeOf);
+      // Un contrat repris en cours de route : la visite déjà exigible passe
+      // devant la grille (R8).
+      const visits = [
+        ...catchUpVisits(covered, generatedOn, equipmentTypeOf, existing, lastVisitOf),
+        ...missing,
+      ];
+      for (const visit of visits) {
+        const known = existingByUnit.get(visit.unitId) ?? [];
+        existingByUnit.set(visit.unitId, [...known, { ...visit, done: false }]);
+      }
+      toCreate.push(...visits);
+      alreadyPlanned += planned.length - missing.length;
+      const last = planned.at(-1)?.dueOn ?? null;
+      if (last !== null && (coveredUntil === null || isAfter(last, coveredUntil))) {
+        coveredUntil = last;
+      }
+    }
 
     const now = new Date().toISOString();
     const drafts: WorkOrderDraft[] = toCreate.map((visit) => ({
       id: randomUUID(),
-      tenantId: contract.tenantId,
+      tenantId,
       type: "visit",
       status: "new",
       // Une visite prévue n'est pas une urgence : elle passe après les pannes
@@ -113,8 +144,8 @@ export class VisitGenerationService {
 
     return {
       created: drafts.length,
-      alreadyPlanned: planned.length - missing.length,
-      coveredUntil: planned.at(-1)?.dueOn ?? null,
+      alreadyPlanned,
+      coveredUntil,
     };
   }
 
@@ -126,12 +157,18 @@ export class VisitGenerationService {
    * relancer la génération depuis la fiche.
    */
   async generateQuietly(contract: Contract): Promise<void> {
+    await this.generateManyQuietly(contract.tenantId, [contract]);
+  }
+
+  /** @returns le nombre de visites créées, `null` si la génération a échoué */
+  async generateManyQuietly(tenantId: Id, contracts: readonly Contract[]): Promise<number | null> {
     try {
-      await this.generate(contract);
+      return (await this.generateMany(tenantId, contracts)).created;
     } catch (error) {
       this.#logger.warn(
-        `Visites non générées pour le contrat ${contract.reference} : ${String(error)}`,
+        `Visites non générées pour ${contracts.length} contrat(s), dont ${contracts[0]?.reference ?? "aucun"} : ${String(error)}`,
       );
+      return null;
     }
   }
 }

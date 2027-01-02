@@ -1,7 +1,7 @@
-import { type IsoDate, isAfter, isIsoDate, isoDate } from "../date/iso-date.js";
+import { type IsoDate, isAfter } from "../date/iso-date.js";
 import type { Contact, Customer, EquipmentType, Id, Site, Unit } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
-import { cellOf, type ImportIssue, readPhone } from "./cells.js";
+import { cellOf, type ImportIssue, readDate, readPhone, readPostalCode } from "./cells.js";
 import {
   type ColumnMapping,
   duplicatedColumns,
@@ -132,8 +132,6 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   guardianPhone: "téléphone du gardien",
 };
 
-const FRENCH_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
-
 /**
  * Clé de regroupement d'un immeuble : son adresse, normalisée (R3.1).
  *
@@ -147,21 +145,6 @@ export function siteKeyOf(addressLine: string, postalCode: string, city: string)
 /** Clé de doublon d'un appareil : son repère dans son immeuble (R5). */
 function unitKeyOf(siteKey: string, reference: string): string {
   return `${siteKey} :: ${normalizeSearchText(reference)}`;
-}
-
-/**
- * Lit une date de cellule (R6).
- *
- * `undefined` signale une valeur invalide, à distinguer de `null` qui est une
- * date légitimement inconnue.
- */
-function readDate(raw: string): IsoDate | null | undefined {
-  if (raw === "") {
-    return null;
-  }
-  const french = FRENCH_DATE.exec(raw);
-  const candidate = french === null ? raw : `${french[3]}-${french[2]}-${french[1]}`;
-  return isIsoDate(candidate) ? isoDate(candidate) : undefined;
 }
 
 /** Désignations reconnues, déjà normalisées (spec 011, R5.2). */
@@ -271,7 +254,7 @@ export function buildImportPlan(
   for (const row of table.rows) {
     const name = cellOf(row, mapping.siteName);
     const addressLine = cellOf(row, mapping.addressLine);
-    const postalCode = cellOf(row, mapping.postalCode);
+    const postalCode = readPostalCode(cellOf(row, mapping.postalCode));
     const city = cellOf(row, mapping.city);
     const reference = cellOf(row, mapping.reference);
 

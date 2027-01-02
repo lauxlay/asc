@@ -102,7 +102,7 @@ describe("CRUD /contracts", () => {
       const response = await createContract({
         ...baseContract(),
         startsOn: "2026-01-01",
-        endsOn: "2027-01-01",
+        endsOn: "2026-12-31",
       });
 
       expect(response.statusCode).toBe(201);
@@ -112,7 +112,7 @@ describe("CRUD /contracts", () => {
       const response = await createContract({
         ...baseContract(),
         startsOn: "2026-01-01",
-        endsOn: "2026-12-31",
+        endsOn: "2026-12-30",
       });
 
       expect(response.statusCode).toBe(422);

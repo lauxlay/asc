@@ -1,4 +1,4 @@
-import { addYears, type IsoDate, isAfter, isBefore } from "../date/iso-date.js";
+import { addDays, addYears, type IsoDate, isAfter, isBefore } from "../date/iso-date.js";
 import type { Contract, Id } from "../entities.js";
 
 /**
@@ -24,14 +24,14 @@ export interface CoveragePeriod {
  * `true` si la période respecte la durée minimale légale (R2).
  *
  * Une période sans terme la respecte toujours : elle est ouverte, donc au moins
- * aussi longue qu'un an. La borne est **incluse** — du 1er janvier au 1er
- * janvier suivant fait exactement un an et convient.
+ * aussi longue qu'un an. `endsOn` est le dernier jour **couvert** : du 1er
+ * janvier au 31 décembre fait exactement un an et convient (spec 016, R4.2).
  */
 export function hasLegalDuration({ startsOn, endsOn }: CoveragePeriod): boolean {
   if (endsOn === null) {
     return true;
   }
-  return !isBefore(endsOn, addYears(startsOn, MINIMUM_CONTRACT_YEARS));
+  return !isBefore(endsOn, addDays(addYears(startsOn, MINIMUM_CONTRACT_YEARS), -1));
 }
 
 /**

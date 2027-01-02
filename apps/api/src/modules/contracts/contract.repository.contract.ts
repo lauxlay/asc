@@ -48,6 +48,30 @@ export function describeContractRepositoryContract(
       await harness.cleanup?.();
     });
 
+    describe("saveMany", () => {
+      it("ajoute et remplace en une fois, sans changer l'ordre", async () => {
+        await repository.save(makeContract({ id: "contract-1" }));
+        await repository.save(makeContract({ id: "contract-2" }));
+        const changed = makeContract({ id: "contract-1", reference: "Modifié" });
+
+        await repository.saveMany([makeContract({ id: "contract-3" }), changed]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          changed,
+          makeContract({ id: "contract-2" }),
+          makeContract({ id: "contract-3" }),
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.save(makeContract());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
+      });
+    });
+
     describe("findById", () => {
       it("rend null quand le contrat n'existe pas", async () => {
         expect(await repository.findById(TENANT_A, "inconnu")).toBeNull();

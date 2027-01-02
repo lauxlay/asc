@@ -33,8 +33,8 @@ L'entité `Contract` existe depuis L0.2 (`packages/domain/src/entities.ts`) et n
 
 ### R2 — Durée
 
-1. Un contrat d'entretien dure **au minimum un an** (loi SAE 2003). Si `endsOn` est renseigné, il doit tomber **au moins un an après** `startsOn`. Sinon, refus.
-2. La borne est **incluse** : un contrat du `2026-01-01` au `2027-01-01` fait exactement un an et est valide.
+1. Un contrat d'entretien dure **au minimum un an** (loi SAE 2003). Si `endsOn` est renseigné, la période doit couvrir **au moins un an**. Sinon, refus.
+2. `endsOn` est le **dernier jour couvert** : un contrat du `2026-01-01` au `2026-12-31` fait exactement un an et est valide (corrigé par la [spec 016](016-reprise-contrats-excel.md), R4.2 : le 31 décembre était refusé).
 3. `endsOn` absent (`null`) signifie **tacite reconduction** : le contrat court tant que personne ne le résilie. C'est le cas le plus fréquent.
 4. `endsOn` antérieur à `startsOn` est refusé — c'est le même refus que R2.1, en plus grossier.
 

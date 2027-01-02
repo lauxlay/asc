@@ -1,6 +1,6 @@
 # Contexte du projet
 
-Dernière mise à jour : 2027-01-01, par Claude
+Dernière mise à jour : 2027-01-02, par Claude
 
 Règles : [AGENTS.md](AGENTS.md). Choix déjà faits : [DECISIONS.md](DECISIONS.md). Détail par sujet : [index de la mémoire](Memoire/INDEX.md).
 
@@ -12,18 +12,19 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 
 ## État actuel
 
-**Sur `main`** (au 01/01/2027)
+**Sur `main`** (au 02/01/2027)
 - Phase 0 faite, sauf une mise en ligne vérifiée : rien n'indique dans le dépôt qu'un staging tourne.
 - Phase 1 faite : lots L1.1 à L1.9 (parc, clients, import CSV, contrats, conformité, OT, planning, visites générées, recherche).
 - Phases 2 à 4 (mobile, devis et factures, portail syndic) : pas commencées.
 
-**Ajouté le 01/01/2027** (lots L1.10 à L1.13, première moitié de L1.17)
+**Ajouté les 01 et 02/01/2027** (lots L1.10 à L1.13, L1.17)
 - Type d'équipement ascenseur ou portail ([spec 011](docs/specs/011-types-equipement-portails.md)).
 - Page de présentation sur `/presentation/` ([spec 012](docs/specs/012-page-presentation.md)).
 - Direction visuelle « Signalétique » et planning refait ([spec 013](docs/specs/013-direction-signaletique.md)).
 - Visite de rattrapage des contrats repris en cours de route ([spec 009, R8](docs/specs/009-visites-periodiques.md)).
 - Une visite clôturée remet la conformité à jour et recale les visites suivantes ; dernière visite avant reprise, saisie ou importée ([spec 014](docs/specs/014-visite-faite-conformite.md)).
-- Import des clients et contacts ; l'import du parc rattache au client, crée le gardien et garde l'accès ([spec 015](docs/specs/015-reprise-clients-contacts.md)). Branche `feat/l1-17-reprise-clients-contacts`, pas encore fusionnée.
+- Import des clients et contacts ; l'import du parc rattache au client, crée le gardien et garde l'accès ([spec 015](docs/specs/015-reprise-clients-contacts.md)).
+- Import des contrats, et fichiers Excel dans les trois imports ([spec 016](docs/specs/016-reprise-contrats-excel.md)). Branche `feat/l1-17-reprise-contrats-excel`, pas encore fusionnée.
 - Jeu de présentation (`pnpm --filter @asc/api demo`) et cette organisation des fichiers.
 
 **Bloqué par une décision du propriétaire**
@@ -37,7 +38,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Finir le bureau : seconde moitié de L1.17 (contrats, fichiers Excel) et L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
+- [ ] Finir le bureau : L1.18 ([reprise de l'existant](docs/02-produit/11-reprise-de-l-existant.md)), L1.19 (carte), L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
 - [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
 - [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 

@@ -137,7 +137,7 @@ test("un parc importé avec ses dernières visites n'a aucun faux retard", async
 
   await signInToApp(page);
   await page.getByRole("link", { name: "Import" }).click();
-  await page.getByLabel("Fichier CSV").setInputFiles({
+  await page.getByLabel("Fichier Excel ou CSV").setInputFiles({
     name: "parc.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(

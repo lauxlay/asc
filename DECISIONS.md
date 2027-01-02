@@ -49,3 +49,11 @@ Les décisions d'architecture restent dans les [ADR](docs/03-application/decisio
 **Raison :** le planning proposait une visite après la date limite affichée par la conformité.
 
 **Note :** [spec 009, R8](docs/specs/009-visites-periodiques.md)
+
+## 2027-01-02 - Reprise des clients : trois règles
+
+**Décision :** à l'import, un contact déjà enregistré n'est pas modifié, l'écart est signalé ; le type de client manquant se choisit une fois par import ; un téléphone à neuf chiffres retrouve le zéro effacé par Excel.
+
+**Raison :** validé par le propriétaire en fusionnant la PR #20, où ces trois choix étaient posés.
+
+**Note :** [spec 015](docs/specs/015-reprise-clients-contacts.md)

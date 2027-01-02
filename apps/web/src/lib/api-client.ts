@@ -1,11 +1,15 @@
 import {
+  type AnalyzeContractImportResponse,
   type AnalyzeCustomerImportResponse,
   type AnalyzeImportResponse,
   type AssignWorkOrderRequest,
+  type analyzeContractImportRequestSchema,
+  analyzeContractImportResponseSchema,
   type analyzeCustomerImportRequestSchema,
   analyzeCustomerImportResponseSchema,
   type analyzeImportRequestSchema,
   analyzeImportResponseSchema,
+  type CommitContractImportResponse,
   type CommitCustomerImportResponse,
   type CommitImportResponse,
   type ComplianceDeadlineListResponse,
@@ -24,6 +28,8 @@ import {
   type CreateWorkOrderRequest,
   type CustomerListResponse,
   type CustomerResponse,
+  type commitContractImportRequestSchema,
+  commitContractImportResponseSchema,
   type commitCustomerImportRequestSchema,
   commitCustomerImportResponseSchema,
   type commitImportRequestSchema,
@@ -511,6 +517,29 @@ export function commitCustomerImport(
   body: z.input<typeof commitCustomerImportRequestSchema>,
 ): Promise<CommitCustomerImportResponse> {
   return request("/customer-import", commitCustomerImportResponseSchema, {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Import des contrats (spec 016). */
+export function analyzeContractImport(
+  token: string,
+  body: z.input<typeof analyzeContractImportRequestSchema>,
+): Promise<AnalyzeContractImportResponse> {
+  return request("/contract-import/analyze", analyzeContractImportResponseSchema, {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+export function commitContractImport(
+  token: string,
+  body: z.input<typeof commitContractImportRequestSchema>,
+): Promise<CommitContractImportResponse> {
+  return request("/contract-import", commitContractImportResponseSchema, {
     method: "POST",
     body,
     token,

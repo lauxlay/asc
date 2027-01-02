@@ -16,13 +16,13 @@ Trois choses ne doivent jamais arriver :
 
 | Source | Ce qu'on sait | Conséquence |
 |---|---|---|
-| Excel, CSV | Cas le plus sûr, déjà pris en charge pour immeubles et appareils | Base de toutes les reprises |
+| Excel, CSV | Cas le plus sûr, pris en charge pour clients, immeubles, appareils et contrats | Base de toutes les reprises |
 | Progilift | **Aucune documentation publique d'export trouvée** | Obtenir un vrai fichier avant de coder |
 | Praxedo | API et connecteurs annoncés, détail non lu | Commencer par un export de fichiers |
 | Huoltu, Mainteny | Aucune information d'export trouvée | Passer par Excel |
 | Carnets papier, PDF | Toujours présents | Joindre le document, ne pas ressaisir |
 
-Deux fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemples/reprise-clients.csv) et [parc](../exemples/reprise-parc.csv). Une question est posée exprès : « Verdier SARL » ressemble à « Cabinet Verdier ».
+Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemples/reprise-clients.csv), [parc](../exemples/reprise-parc.csv) et [contrats](../exemples/reprise-contrats.csv). Les mêmes, en [un classeur Excel](../exemples/reprise-complete.xlsx) de trois feuilles. Une question est posée exprès : « Verdier SARL » ressemble à « Cabinet Verdier ». Deux contrats portent une date de fin passée, et un appareil reste sans contrat : l'import le signale.
 
 ## Ce qu'on reprend
 
@@ -31,7 +31,7 @@ Deux fichiers d'essai, fictifs, montrent le format attendu : [clients](../exempl
 | Immeubles, appareils, type d'équipement | Fait | L1.3, L1.10 |
 | Dernière visite, dernier contrôle quinquennal | Oui, **indispensable** aux échéances | L1.13, L1.3 |
 | Clients, contacts, gardiens, codes d'accès | Fait | L1.17 |
-| Contrats : numéro d'origine, dates, appareils couverts | Oui | L1.17 |
+| Contrats : numéro d'origine, dates, appareils couverts | Fait | L1.17 |
 | Techniciens, téléphones, secteurs, jours travaillés | Oui | L1.20 |
 | Habilitations et dates de fin | Oui, avec justificatif si disponible | L1.20 |
 | Technicien habituel de chaque immeuble, tournées types | Oui : c'est ce que l'ancien planning a de plus précieux | L1.20 |

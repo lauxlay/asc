@@ -21,6 +21,8 @@ import { ComplianceService } from "./modules/compliance/compliance.service.js";
 import { ContactsController } from "./modules/contacts/contacts.controller.js";
 import { ContactsService } from "./modules/contacts/contacts.service.js";
 import { JsonContactRepository } from "./modules/contacts/json-contact.repository.js";
+import { ContractImportController } from "./modules/contract-import/contract-import.controller.js";
+import { ContractImportService } from "./modules/contract-import/contract-import.service.js";
 import { ContractsController } from "./modules/contracts/contracts.controller.js";
 import { ContractsService } from "./modules/contracts/contracts.service.js";
 import { JsonContractRepository } from "./modules/contracts/json-contract.repository.js";
@@ -75,6 +77,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       AuthController,
       ComplianceController,
       ContactsController,
+      ContractImportController,
       ContractsController,
       CustomerImportController,
       CustomersController,
@@ -131,6 +134,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       AuthService,
       ComplianceService,
       ContactsService,
+      ContractImportService,
       ContractsService,
       CustomerImportService,
       CustomersService,

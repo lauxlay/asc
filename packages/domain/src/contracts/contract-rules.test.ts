@@ -30,12 +30,13 @@ function makeContract(overrides: Partial<Contract> = {}): Contract {
 
 /** R2 — durée minimale d'un an (loi SAE 2003). */
 describe("hasLegalDuration", () => {
-  it("accepte un contrat d'exactement un an, borne incluse", () => {
+  it("accepte du 1er janvier au 31 décembre : le dernier jour est couvert", () => {
+    expect(hasLegalDuration(period("2026-01-01", "2026-12-31"))).toBe(true);
     expect(hasLegalDuration(period("2026-01-01", "2027-01-01"))).toBe(true);
   });
 
   it("refuse un jour de moins qu'un an", () => {
-    expect(hasLegalDuration(period("2026-01-01", "2026-12-31"))).toBe(false);
+    expect(hasLegalDuration(period("2026-01-01", "2026-12-30"))).toBe(false);
   });
 
   it("accepte plus d'un an", () => {
@@ -52,8 +53,8 @@ describe("hasLegalDuration", () => {
 
   it("gère le 29 février, écrêté au 28", () => {
     // `addYears` écrête à la fin du mois : 2024-02-29 + 1 an = 2025-02-28.
-    expect(hasLegalDuration(period("2024-02-29", "2025-02-28"))).toBe(true);
-    expect(hasLegalDuration(period("2024-02-29", "2025-02-27"))).toBe(false);
+    expect(hasLegalDuration(period("2024-02-29", "2025-02-27"))).toBe(true);
+    expect(hasLegalDuration(period("2024-02-29", "2025-02-26"))).toBe(false);
   });
 });
 

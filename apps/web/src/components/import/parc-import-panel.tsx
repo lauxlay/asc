@@ -1,8 +1,10 @@
 import type { AnalyzeImportResponse, CommitImportResponse } from "@asc/contracts";
 import {
   type ColumnMapping,
+  type CustomerAnswers,
   IMPORT_FIELDS,
   type ImportField,
+  NO_CUSTOMER_ANSWERS,
   REQUIRED_IMPORT_FIELDS,
 } from "@asc/domain";
 import { Link } from "@tanstack/react-router";
@@ -12,10 +14,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { analyzeImport, commitImport } from "@/lib/api-client";
 import { formatDate } from "@/lib/dates";
 import { ColumnMappingCard } from "./column-mapping-card";
-import { CsvFileField } from "./csv-file-field";
 import { CustomerQuestionsCard } from "./customer-questions-card";
+import { ImportFileField } from "./import-file-field";
 import { ImportMessages } from "./import-messages";
-import { useCsvImport } from "./use-csv-import";
+import { useFileImport } from "./use-file-import";
 
 const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   siteName: "Nom de l'immeuble",
@@ -45,7 +47,13 @@ const FIELDS = IMPORT_FIELDS.map((field) => ({
 
 /** Import des immeubles et appareils (spec 004), avec leur client (spec 015). */
 export function ParcImportPanel({ token }: { token: string }): React.JSX.Element {
-  const flow = useCsvImport<ColumnMapping, AnalyzeImportResponse, CommitImportResponse>({
+  const flow = useFileImport<
+    ColumnMapping,
+    CustomerAnswers,
+    AnalyzeImportResponse,
+    CommitImportResponse
+  >({
+    noAnswers: NO_CUSTOMER_ANSWERS,
     analyze: (request) => analyzeImport(token, request),
     commit: (request) => commitImport(token, request),
   });
@@ -53,7 +61,14 @@ export function ParcImportPanel({ token }: { token: string }): React.JSX.Element
 
   return (
     <div className="space-y-6">
-      <CsvFileField fileName={flow.fileName} error={flow.error} onChange={flow.chooseFile} />
+      <ImportFileField
+        fileName={flow.fileName}
+        sheetNames={flow.sheetNames}
+        sheetName={flow.sheetName}
+        error={flow.error}
+        onChange={flow.chooseFile}
+        onSheetChange={flow.chooseSheet}
+      />
 
       {result !== null && (
         <Card>

@@ -157,3 +157,18 @@ export function parseCsv(text: string): CsvTable {
 
   return { separator, headers, rows };
 }
+
+/**
+ * Écrit un tableau en CSV, relu à l'identique par `parseCsv` (spec 016, R8).
+ *
+ * C'est ce qui permet à un classeur Excel de suivre le même chemin qu'un CSV.
+ * Une cellule qui contient l'un **ou l'autre** des séparateurs est protégée :
+ * la détection compte les deux.
+ */
+export function toCsv(rows: readonly (readonly string[])[]): string {
+  return rows.map((cells) => cells.map(escapeCell).join(SEPARATORS[0])).join("\n");
+}
+
+function escapeCell(value: string): string {
+  return /[;,"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}

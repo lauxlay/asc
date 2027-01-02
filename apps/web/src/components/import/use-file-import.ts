@@ -1,38 +1,39 @@
-import type { AnalyzeImportResponse, ImportIssue } from "@asc/contracts";
-import { type CustomerAnswers, NO_CUSTOMER_ANSWERS } from "@asc/domain";
+import type { ImportIssue } from "@asc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
-import { readCsvFile } from "@/lib/read-csv-file";
+import { type ImportSheet, readImportFile } from "@/lib/read-import-file";
 
-/** Ce que les deux analyses d'import ont en commun (specs 004 et 015). */
-export interface CsvAnalysis<Mapping> {
+/** Ce que les analyses d'import ont en commun (specs 004, 015 et 016). */
+export interface ImportAnalysis<Mapping> {
   readonly headers: readonly string[];
   readonly mapping: Mapping;
-  readonly customerMatches: AnalyzeImportResponse["customerMatches"];
-  readonly untypedCustomerCount: number;
   readonly issues: ImportIssue[];
   readonly notices: ImportIssue[];
 }
 
 /** Fichier, correspondance et réponses : tout ce que le serveur doit relire. */
-export interface ImportRequest<Mapping> extends CustomerAnswers {
+export type ImportRequest<Mapping, Answers> = Answers & {
   readonly csv: string;
   readonly mapping: Mapping;
-}
+};
 
-export interface CsvImport<Mapping, Analysis, Result> {
+export interface FileImport<Mapping, Answers, Analysis, Result> {
   readonly fileName: string | null;
+  /** Feuilles remplies du classeur ; une seule pour un CSV. */
+  readonly sheetNames: readonly string[];
+  readonly sheetName: string | null;
   readonly analysis: Analysis | null;
   readonly mapping: Mapping | null;
-  readonly answers: CustomerAnswers;
+  readonly answers: Answers;
   readonly result: Result | null;
   readonly error: string | null;
   readonly canCommit: boolean;
   readonly isCommitting: boolean;
   readonly chooseFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly chooseSheet: (name: string) => void;
   readonly changeMapping: (mapping: Mapping) => void;
-  readonly changeAnswers: (answers: CustomerAnswers) => void;
+  readonly changeAnswers: (answers: Answers) => void;
   readonly commit: () => void;
 }
 
@@ -41,16 +42,24 @@ export interface CsvImport<Mapping, Analysis, Result> {
  * Le fichier reste dans le navigateur entre les deux — le serveur ne garde
  * aucun état d'import.
  */
-export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Result>({
+export function useFileImport<
+  Mapping,
+  Answers extends object,
+  Analysis extends ImportAnalysis<Mapping>,
+  Result,
+>({
+  noAnswers,
   analyze,
   commit,
 }: {
-  analyze: (request: ImportRequest<Mapping | null>) => Promise<Analysis>;
-  commit: (request: ImportRequest<Mapping>) => Promise<Result>;
-}): CsvImport<Mapping, Analysis, Result> {
+  noAnswers: Answers;
+  analyze: (request: ImportRequest<Mapping | null, Answers>) => Promise<Analysis>;
+  commit: (request: ImportRequest<Mapping, Answers>) => Promise<Result>;
+}): FileImport<Mapping, Answers, Analysis, Result> {
   const queryClient = useQueryClient();
   const [fileName, setFileName] = useState<string | null>(null);
-  const [csv, setCsv] = useState<string | null>(null);
+  const [sheets, setSheets] = useState<readonly ImportSheet[]>([]);
+  const [sheet, setSheet] = useState<ImportSheet | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   /**
    * Correspondance et réponses en cours d'édition.
@@ -60,11 +69,11 @@ export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Res
    * et le premier serait perdu.
    */
   const [mapping, setMapping] = useState<Mapping | null>(null);
-  const [answers, setAnswers] = useState<CustomerAnswers>(NO_CUSTOMER_ANSWERS);
+  const [answers, setAnswers] = useState<Answers>(noAnswers);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  /** Rang de la dernière analyse demandée, pour ignorer les réponses dépassées. */
+  /** Rang de la dernière demande, pour ignorer les réponses dépassées. */
   const latestRequest = useRef(0);
 
   const analyzeMutation = useMutation({
@@ -72,7 +81,7 @@ export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Res
       request,
       requestId,
     }: {
-      request: ImportRequest<Mapping | null>;
+      request: ImportRequest<Mapping | null, Answers>;
       requestId: number;
     }) => ({ fresh: await analyze(request), requestId }),
     onSuccess: ({ fresh, requestId }) => {
@@ -85,13 +94,16 @@ export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Res
       setMapping(fresh.mapping);
       setError(null);
     },
-    onError: (cause: unknown) => {
+    onError: (cause: unknown, { requestId }) => {
+      if (requestId !== latestRequest.current) {
+        return;
+      }
       setAnalysis(null);
       setError(cause instanceof Error ? cause.message : "Analyse impossible");
     },
   });
 
-  function analyzeWith(request: ImportRequest<Mapping | null>): void {
+  function analyzeWith(request: ImportRequest<Mapping | null, Answers>): void {
     latestRequest.current += 1;
     analyzeMutation.mutate({ request, requestId: latestRequest.current });
   }
@@ -117,24 +129,50 @@ export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Res
     },
   });
 
+  function openSheet(next: ImportSheet): void {
+    setSheet(next);
+    setError(null);
+    setResult(null);
+    setMapping(null);
+    setAnswers(noAnswers);
+    analyzeWith({ ...noAnswers, csv: next.csv, mapping: null });
+  }
+
   function chooseFile(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
     if (file === undefined) {
       return;
     }
     setFileName(file.name);
+    setSheets([]);
+    setSheet(null);
+    setAnalysis(null);
     setError(null);
     setResult(null);
-    setMapping(null);
-    setAnswers(NO_CUSTOMER_ANSWERS);
-    void readCsvFile(file).then((text) => {
-      setCsv(text);
-      analyzeWith({ csv: text, mapping: null, ...NO_CUSTOMER_ANSWERS });
-    });
+    latestRequest.current += 1;
+    const requestId = latestRequest.current;
+    readImportFile(file).then(
+      (read) => {
+        const [first] = read;
+        // Un autre fichier a été choisi pendant la lecture de celui-ci.
+        if (requestId !== latestRequest.current || first === undefined) {
+          return;
+        }
+        setSheets(read);
+        openSheet(first);
+      },
+      (cause: unknown) => {
+        if (requestId === latestRequest.current) {
+          setError(cause instanceof Error ? cause.message : "Fichier illisible");
+        }
+      },
+    );
   }
 
   return {
     fileName,
+    sheetNames: sheets.map(({ name }) => name),
+    sheetName: sheet?.name ?? null,
     analysis,
     mapping,
     answers,
@@ -145,28 +183,34 @@ export function useCsvImport<Mapping, Analysis extends CsvAnalysis<Mapping>, Res
     canCommit:
       analysis !== null &&
       analysis.issues.length === 0 &&
-      csv !== null &&
+      sheet !== null &&
       mapping !== null &&
       !analyzeMutation.isPending &&
       !commitMutation.isPending,
     isCommitting: commitMutation.isPending,
     chooseFile,
+    chooseSheet: (name) => {
+      const next = sheets.find((candidate) => candidate.name === name);
+      if (next !== undefined) {
+        openSheet(next);
+      }
+    },
     changeMapping: (next) => {
-      if (csv !== null) {
+      if (sheet !== null) {
         setMapping(next);
-        analyzeWith({ csv, mapping: next, ...answers });
+        analyzeWith({ ...answers, csv: sheet.csv, mapping: next });
       }
     },
     changeAnswers: (next) => {
-      if (csv !== null) {
+      if (sheet !== null) {
         setAnswers(next);
-        analyzeWith({ csv, mapping, ...next });
+        analyzeWith({ ...next, csv: sheet.csv, mapping });
       }
     },
     commit: () => {
-      if (csv !== null && mapping !== null) {
+      if (sheet !== null && mapping !== null) {
         setError(null);
-        commitMutation.mutate({ csv, mapping, ...answers });
+        commitMutation.mutate({ ...answers, csv: sheet.csv, mapping });
       }
     },
   };

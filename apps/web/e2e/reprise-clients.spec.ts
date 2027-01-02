@@ -18,7 +18,7 @@ async function chooseCsv(
   lines: readonly string[],
   encoding: "utf8" | "latin1" = "utf8",
 ): Promise<void> {
-  await page.getByLabel("Fichier CSV").setInputFiles({
+  await page.getByLabel("Fichier Excel ou CSV").setInputFiles({
     name: "reprise.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(lines.join("\r\n"), encoding),

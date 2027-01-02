@@ -28,6 +28,7 @@ export const siteResponseSchema = z.object({
   postalCode: z.string(),
   city: z.string(),
   accessInfo: z.string().nullable(),
+  usualTechnicianId: z.string().nullable(),
   originRefs: z.array(z.string()).readonly(),
 }) satisfies z.ZodType<Site>;
 
@@ -55,6 +56,8 @@ export const updateSiteRequestSchema = z
     postalCode: addressField,
     city: addressField,
     accessInfo: accessInfoField,
+    /** Technicien habituel (spec 020, R4) ; `null` = aucun. */
+    usualTechnicianId: z.string().trim().min(1).nullable(),
   })
   .partial();
 

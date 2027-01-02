@@ -36,6 +36,14 @@ export const COMPARED_FIELDS = [
   "startsOn",
   "endsOn",
   "coveredUnits",
+  "usualTechnician",
+  "memberName",
+  "memberEmail",
+  "memberPhone",
+  "sectors",
+  "workingDays",
+  "startingPoint",
+  "qualifications",
 ] as const;
 export type ComparedField = (typeof COMPARED_FIELDS)[number];
 
@@ -102,6 +110,7 @@ export function importBaselineOf(runs: readonly ImportRun[]): ImportBaseline {
       ...changes.created.sites,
       ...changes.created.units,
       ...changes.created.contracts,
+      ...changes.created.members,
     ];
     const ids = created.get(kind) ?? new Set<Id>();
     created.set(kind, ids);
@@ -266,11 +275,15 @@ function isSameValue(left: unknown, right: unknown, normalize: (value: string) =
     return normalize(left) === normalize(right);
   }
   if (Array.isArray(left) && Array.isArray(right)) {
-    const known = new Set<unknown>(left);
-    return known.size === new Set<unknown>(right).size && right.every((item) => known.has(item));
+    const known = new Set(left.map(comparableOf));
+    const written = new Set(right.map(comparableOf));
+    return known.size === written.size && [...written].every((item) => known.has(item));
   }
   return left === right;
 }
+
+/** Deux habilitations égales sont deux objets distincts. */
+const comparableOf = (item: unknown): string => JSON.stringify(item);
 
 function isEmpty(value: unknown): boolean {
   return value === null || value === "" || (Array.isArray(value) && value.length === 0);

@@ -37,13 +37,14 @@ function unique(prefix: string): string {
 }
 
 async function createTechnician(page: Page, name: string): Promise<void> {
-  await page.getByRole("link", { name: "Utilisateurs" }).click();
-  await expect(page.getByRole("heading", { name: "Utilisateurs" })).toBeVisible();
+  await page.getByRole("link", { name: "Équipe", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Équipe" })).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter une personne" }).click();
 
   await page.getByLabel("Nom").fill(name);
   await page.getByLabel("Email").fill(`${name.toLowerCase()}@ascenseur.test`);
   await page.getByLabel("Mot de passe initial").fill(INITIAL_PASSWORD);
-  await page.getByRole("button", { name: "Créer l'utilisateur" }).click();
+  await page.getByRole("button", { name: "Créer la personne" }).click();
 
   await expect(page.getByRole("row", { name: new RegExp(name) })).toBeVisible();
 }
@@ -248,6 +249,49 @@ test("un OT planifié revient au backlog et redevient à traiter", async ({ page
   await expect(page.getByTestId("planning-backlog").getByText(reference)).toBeVisible();
 });
 
+test("au clavier, les flèches suivent les lignes une à une, même hors de l'écran", async ({
+  page,
+}) => {
+  await signInToApp(page);
+  for (const name of [unique("Haut"), unique("Milieu"), unique("Bas")]) {
+    await createTechnician(page, name);
+  }
+  const reference = await createWorkOrder(
+    page,
+    unique("Résidence Canal"),
+    unique("quai du Canal "),
+  );
+  // Une fenêtre basse : la grille dépasse, et la carte couvre plusieurs lignes.
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto(`/?semaine=${EMPTY_WEEK}`);
+  const target = card(page, reference);
+  const live = liveRegion(page);
+  await target.focus();
+  await target.press(" ");
+  await expect(live).toContainText("Sur la liste à planifier");
+  const names = await page
+    .getByRole("rowheader")
+    .evaluateAll((rows) => rows.map((row) => row.firstElementChild?.textContent ?? ""));
+
+  await target.press("ArrowRight");
+  await expect(live).not.toContainText("Sur la liste à planifier");
+  const entered = (await live.textContent()) ?? "";
+  const start = names.findIndex((name) => entered.startsWith(`Sur ${name},`));
+  for (const name of names.slice(0, start).reverse()) {
+    await target.press("ArrowUp");
+    await expect(live).toContainText(`Sur ${name},`);
+  }
+  for (const name of names.slice(1)) {
+    await target.press("ArrowDown");
+    await expect(live).toContainText(`Sur ${name},`);
+  }
+  // Sous la dernière ligne, il n'y a rien : surtout pas la liste « À placer ».
+  await target.press("ArrowDown");
+  await target.press("ArrowUp");
+  await expect(live).toContainText(`Sur ${names.at(-2)},`);
+  await target.press("Escape");
+});
+
 test("la semaine affichée vit dans l'URL et se navigue", async ({ page }) => {
   await signInToApp(page);
 
@@ -278,7 +322,7 @@ test("un technicien désactivé quitte le planning et ne peut plus se connecter"
   await page.goto(`/?semaine=${EMPTY_WEEK}`);
   await expect(rowOf(page, technician)).toBeVisible();
 
-  await page.getByRole("link", { name: "Utilisateurs" }).click();
+  await page.getByRole("link", { name: "Équipe", exact: true }).click();
   await page
     .getByRole("row", { name: new RegExp(technician) })
     .getByRole("button", { name: "Désactiver" })

@@ -14,6 +14,8 @@ export const importCountsSchema = z.object({
   units: count,
   contracts: count,
   visits: count,
+  sectors: count,
+  members: count,
   updated: count,
   kept: count,
 }) satisfies z.ZodType<ImportCounts>;

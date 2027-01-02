@@ -11,6 +11,7 @@ const KIND_LABELS: Readonly<Record<ImportKind, string>> = {
   customers: "Clients et contacts",
   parc: "Immeubles et appareils",
   contracts: "Contrats",
+  team: "Équipe",
 };
 
 const CREATED_LABELS: readonly (readonly [
@@ -23,6 +24,8 @@ const CREATED_LABELS: readonly (readonly [
   ["units", "appareil(s)"],
   ["contracts", "contrat(s)"],
   ["visits", "visite(s)"],
+  ["members", "personne(s)"],
+  ["sectors", "secteur(s)"],
 ];
 
 /** Journal des imports, et leur annulation (spec 017). */

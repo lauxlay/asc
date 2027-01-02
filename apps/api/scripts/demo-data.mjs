@@ -126,6 +126,33 @@ const SITES = [
   },
 ];
 
+const SECTORS = [
+  ["Lyon nord", ["69004", "69006", "69100"]],
+  ["Lyon sud et ouest", ["69003", "69005", "69008", "69130"]],
+];
+
+/** Une habilitation périmée et une à renouveler, pour montrer les deux alertes. */
+const TEAM = {
+  "Claire Dupont": { isFieldWorker: false },
+  "Marc Vidal": {
+    phone: "06 00 00 00 41",
+    sectors: ["Lyon nord"],
+    workingDays: [1, 2, 3, 4, 5],
+    startingPoint: "Dépôt de Villeurbanne",
+    qualifications: [
+      { name: "B2V", expiresOn: day(400) },
+      { name: "H1V", expiresOn: day(35) },
+    ],
+  },
+  "Sofia Mercier": {
+    phone: "06 00 00 00 42",
+    sectors: ["Lyon sud et ouest"],
+    workingDays: [1, 2, 3, 4],
+    startingPoint: "Dépôt de Villeurbanne",
+    qualifications: [{ name: "B2V", expiresOn: day(-12) }],
+  },
+};
+
 const BREAKDOWNS = [
   // [immeuble, appareil, description, criticité, technicien (null = à planifier), jour]
   [MARKER, "Ascenseur B", "Arrêt entre le 2e et le 3e", "entrapment", 0, 0],
@@ -140,6 +167,8 @@ const session = await call("POST", "/auth/login", {
   password: "ascenseur-demo-2026",
 });
 token = session.accessToken;
+
+await setUpTeam();
 
 const existing = await call("GET", "/sites");
 if (existing.items.some((site) => site.name === MARKER)) {
@@ -204,6 +233,27 @@ for (const [index, visit] of visits.entries()) {
 process.stdout.write(
   `Jeu de présentation créé : ${SITES.length} immeubles, ${unitIds.size} appareils.\n`,
 );
+
+/** Secteurs et fiches ; sans effet si des secteurs existent déjà. */
+async function setUpTeam() {
+  if ((await call("GET", "/sectors")).items.length > 0) {
+    return;
+  }
+  const sectorIds = new Map();
+  for (const [name, postalCodes] of SECTORS) {
+    sectorIds.set(name, (await call("POST", "/sectors", { name, postalCodes })).id);
+  }
+  for (const user of (await call("GET", "/users")).items) {
+    const profile = TEAM[user.name];
+    if (profile !== undefined) {
+      const { sectors = [], ...fields } = profile;
+      await call("PATCH", `/users/${user.id}`, {
+        ...fields,
+        sectorIds: sectors.map((name) => sectorIds.get(name)),
+      });
+    }
+  }
+}
 
 async function assign(id, technician, dayIndex) {
   await call("PATCH", `/work-orders/${id}/assignment`, {

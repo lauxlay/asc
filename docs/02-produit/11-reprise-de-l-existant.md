@@ -22,7 +22,7 @@ Trois choses ne doivent jamais arriver :
 | Huoltu, Mainteny | Aucune information d'export trouvée | Passer par Excel |
 | Carnets papier, PDF | Toujours présents | Joindre le document, ne pas ressaisir |
 
-Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemples/reprise-clients.csv), [parc](../exemples/reprise-parc.csv) et [contrats](../exemples/reprise-contrats.csv). Les mêmes, en [un classeur Excel](../exemples/reprise-complete.xlsx) de trois feuilles. Une question est posée exprès : « Verdier SARL » ressemble à « Cabinet Verdier ». Deux contrats portent une date de fin passée, et un appareil reste sans contrat : l'import le signale.
+Quatre fichiers d'essai, fictifs, montrent le format attendu : [équipe](../exemples/reprise-equipe.csv), à importer en premier, [clients](../exemples/reprise-clients.csv), [parc](../exemples/reprise-parc.csv) et [contrats](../exemples/reprise-contrats.csv). Les mêmes, en [un classeur Excel](../exemples/reprise-complete.xlsx) de quatre feuilles. Une question est posée exprès : « Verdier SARL » ressemble à « Cabinet Verdier ». Deux contrats portent une date de fin passée, et un appareil reste sans contrat : l'import le signale. Une habilitation est périmée.
 
 ## Ce qu'on reprend
 
@@ -32,13 +32,14 @@ Trois fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemp
 | Dernière visite, dernier contrôle quinquennal | Oui, **indispensable** aux échéances | L1.13, L1.3 |
 | Clients, contacts, gardiens, codes d'accès | Fait | L1.17 |
 | Contrats : numéro d'origine, dates, appareils couverts | Fait | L1.17 |
-| Techniciens, téléphones, secteurs, jours travaillés | Oui | L1.20 |
-| Habilitations et dates de fin | Oui, avec justificatif si disponible | L1.20 |
-| Technicien habituel de chaque immeuble, tournées types | Oui : c'est ce que l'ancien planning a de plus précieux | L1.20 |
+| Techniciens, téléphones, secteurs, jours travaillés | Fait | L1.20 |
+| Habilitations et dates de fin | Fait ; le justificatif attend le stockage de fichiers | L1.20, L2.11 |
+| Technicien habituel de chaque immeuble | Fait : c'est ce que l'ancien planning a de plus précieux | L1.20 |
+| Tournées types | Oui | L1.21 |
 | Véhicules, absences à venir | Oui | L1.20 |
 | Catalogue de pièces | Oui, sans les quantités en stock | L2.10 |
 | Position des immeubles | Recalculée d'après l'adresse, contrôlée à la main si le résultat est douteux | L1.19 (**fait**) |
-| Comptes et mots de passe | **Non** : chaque compte est activé chez nous | L1.20 |
+| Comptes et mots de passe | **Non** : chaque compte est activé chez nous (**fait**) | L1.20 |
 | Réseau de téléalarme, lettres déjà envoyées | Oui, sinon le délai de six mois repart à zéro | L1.14 |
 | Pannes et travaux en cours | Oui, en petit nombre, contrôlés un par un | L3.6 |
 | Visites et pannes passées | Oui, marquées « reprises » | L2.11 |

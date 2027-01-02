@@ -1,10 +1,15 @@
-import type { PlanningCard as PlanningCardData, PlanningResponse } from "@asc/contracts";
+import type {
+  PlanningCard as PlanningCardData,
+  PlanningResponse,
+  PlanningRow,
+} from "@asc/contracts";
 import {
   addDays,
   dayOfWeek,
   type IsoDate,
   isAfter,
   isBacklogDueSoon,
+  isDayOff,
   isIsoDate,
   isoDate,
   startOfWeek,
@@ -16,6 +21,7 @@ import {
   type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
+  pointerWithin,
   rectIntersection,
   useDraggable,
   useDroppable,
@@ -46,8 +52,11 @@ import { planningKeyboardCoordinates } from "@/lib/planning-keyboard";
 const BACKLOG_ID = "backlog";
 
 /**
- * Zone survolée : **ce que la carte recouvre**, et seulement à défaut la plus
- * proche.
+ * Zone survolée : **celle où se trouve le centre de la carte**, sinon ce qu'elle
+ * recouvre, et seulement à défaut la plus proche.
+ *
+ * Le centre d'abord : une carte haute recouvre en entier plusieurs lignes
+ * courtes, à égalité, et la mauvaise pouvait être désignée.
  *
  * `closestCenter` seul compare des centres, et le backlog est une colonne qui
  * s'allonge à chaque visite générée. Une carte prise en haut d'un backlog de
@@ -56,7 +65,13 @@ const BACKLOG_ID = "backlog";
  * mouvement, et un dépôt sans déplacement affecterait l'OT à un technicien
  * qu'on n'a pas choisi.
  */
-const overlapFirst: CollisionDetection = (args) => {
+const centerFirst: CollisionDetection = (args) => {
+  const { left, top, width, height } = args.collisionRect;
+  const center = { x: left + width / 2, y: top + height / 2 };
+  const underCenter = pointerWithin({ ...args, pointerCoordinates: center });
+  if (underCenter.length > 0) {
+    return underCenter;
+  }
   const overlapping = rectIntersection(args);
   return overlapping.length > 0 ? overlapping : closestCenter(args);
 };
@@ -247,7 +262,7 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={overlapFirst}
+          collisionDetection={centerFirst}
           onDragEnd={handleDragEnd}
           accessibility={{
             screenReaderInstructions: {
@@ -282,7 +297,10 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
                 <colgroup>
                   <col className="w-32" />
                   {days.map((day) => (
-                    <col key={day} className={isQuietWeekend(day, rows) ? "w-14" : undefined} />
+                    <col
+                      key={day}
+                      className={day !== today && isQuietWeekend(day, rows) ? "w-14" : undefined}
+                    />
                   ))}
                 </colgroup>
                 <thead>
@@ -321,9 +339,9 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
                         <span className="block font-display text-xl leading-tight font-bold">
                           {row.user.name}
                         </span>
-                        {!row.user.active && (
+                        {(!row.user.active || !row.isFieldWorker) && (
                           <span className="text-xs text-[var(--color-muted-foreground)]">
-                            Compte désactivé
+                            {row.user.active ? "N’intervient plus sur le terrain" : "Désactivé"}
                           </span>
                         )}
                       </th>
@@ -331,7 +349,8 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
                         <PlanningCell
                           key={day}
                           id={cellId(row.user.id, day)}
-                          label={`${row.user.name}, ${formatDay(day)}`}
+                          label={cellLabel(row, day)}
+                          dayKind={dayKindOf(row, day)}
                           cards={row.cards.filter((card) => card.workOrder.scheduledOn === day)}
                           day={day}
                           today={today}
@@ -344,8 +363,8 @@ export function PlanningPage({ week }: { week: string | undefined }): React.JSX.
 
               {rows.length === 0 && (
                 <p className="p-4 text-sm text-[var(--color-muted-foreground)]">
-                  Aucun utilisateur actif.{" "}
-                  <Link to="/utilisateurs" className="underline">
+                  Personne n'intervient sur le terrain.{" "}
+                  <Link to="/equipe" className="underline">
                     Créez un technicien
                   </Link>{" "}
                   pour commencer à planifier.
@@ -424,12 +443,14 @@ function Backlog({
 function PlanningCell({
   id,
   label,
+  dayKind,
   cards,
   day,
   today,
 }: {
   id: string;
   label: string;
+  dayKind: DayKind;
   cards: readonly PlanningCardData[];
   day: IsoDate;
   today: IsoDate;
@@ -441,8 +462,11 @@ function PlanningCell({
       ref={setNodeRef}
       data-testid={id}
       aria-label={label}
-      className={`border-t-2 border-[var(--color-ink)] p-1 ${cellBackground(day, today, isOver)}`}
+      className={`border-t-2 border-[var(--color-ink)] p-1 ${cellBackground(dayKind, day === today, isOver)}`}
     >
+      {dayKind === "off" && cards.length > 0 && (
+        <p className="px-2 pt-1 text-xs text-[var(--color-muted-foreground)]">Jour non travaillé</p>
+      )}
       {cards.map((card) => (
         <WorkOrderCard key={card.workOrder.id} card={card} today={today} />
       ))}
@@ -450,21 +474,41 @@ function PlanningCell({
   );
 }
 
-const isWeekend = (day: IsoDate) => dayOfWeek(day) >= 6;
+/** `off` : la fiche dit que la personne ne travaille pas ce jour-là (spec 020, R5.3). */
+type DayKind = "worked" | "off" | "weekend";
 
-/** Un week-end sans OT ne prend que la place de sa date. */
-const isQuietWeekend = (day: IsoDate, rows: PlanningResponse["rows"]) =>
-  isWeekend(day) &&
-  rows.every((row) => row.cards.every((card) => card.workOrder.scheduledOn !== day));
+function dayKindOf({ workingDays }: Pick<PlanningRow, "workingDays">, day: IsoDate): DayKind {
+  if (isDayOff(workingDays, day)) {
+    return "off";
+  }
+  // Jours non renseignés : le week-end reste gris, sans rien affirmer.
+  return workingDays.length === 0 && dayOfWeek(day) >= 6 ? "weekend" : "worked";
+}
 
-function cellBackground(day: IsoDate, today: IsoDate, isOver: boolean): string {
+const cellLabel = (row: PlanningRow, day: IsoDate) =>
+  `${row.user.name}, ${formatDay(day)}${dayKindOf(row, day) === "off" ? ", jour non travaillé" : ""}`;
+
+/** Un week-end sans OT, et où personne ne travaille, ne prend que la place de sa date. */
+const isQuietWeekend = (day: IsoDate, rows: readonly PlanningRow[]) =>
+  dayOfWeek(day) >= 6 &&
+  rows.every(
+    (row) =>
+      dayKindOf(row, day) !== "worked" &&
+      row.cards.every((card) => card.workOrder.scheduledOn !== day),
+  );
+
+function cellBackground(dayKind: DayKind, isToday: boolean, isOver: boolean): string {
   if (isOver) {
     return "bg-[var(--color-accent)]";
   }
-  if (day === today) {
+  // Une absence passe avant le repère du jour, que l'en-tête donne déjà.
+  if (dayKind === "off") {
+    return "bg-[var(--color-muted)]";
+  }
+  if (isToday) {
     return "bg-[var(--color-tint)]";
   }
-  return isWeekend(day) ? "bg-[var(--color-muted)]" : "";
+  return dayKind === "weekend" ? "bg-[var(--color-muted)]" : "";
 }
 
 /** Carte déplaçable — souris et clavier (R7.1). */
@@ -510,9 +554,9 @@ function describeDroppable(droppableId: string, planning: PlanningResponse | und
   if (assignment === null || assignment.assignee === null || assignment.scheduledOn === null) {
     return "une case inconnue";
   }
-  const name =
-    planning?.rows.find((row) => row.user.id === assignment.assignee)?.user.name ?? "un technicien";
-  return `${name}, ${formatDay(assignment.scheduledOn)}`;
+  const row = planning?.rows.find(({ user }) => user.id === assignment.assignee);
+  const day = isoDate(assignment.scheduledOn);
+  return row === undefined ? `un technicien, ${formatDay(day)}` : cellLabel(row, day);
 }
 
 function findCard(
@@ -552,6 +596,8 @@ function moveCard(
 
   const moved: PlanningCardData = {
     ...card,
+    // La proposition ne vaut que pour une carte à placer ; le serveur la rend.
+    suggestedTechnicianName: null,
     workOrder: {
       ...card.workOrder,
       assignee: assignment.assignee,

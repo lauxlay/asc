@@ -2,6 +2,7 @@ import {
   type AnalyzeContractImportResponse,
   type AnalyzeCustomerImportResponse,
   type AnalyzeImportResponse,
+  type AnalyzeTeamImportResponse,
   type AssignWorkOrderRequest,
   type analyzeContractImportRequestSchema,
   analyzeContractImportResponseSchema,
@@ -9,9 +10,12 @@ import {
   analyzeCustomerImportResponseSchema,
   type analyzeImportRequestSchema,
   analyzeImportResponseSchema,
+  type analyzeTeamImportRequestSchema,
+  analyzeTeamImportResponseSchema,
   type CommitContractImportResponse,
   type CommitCustomerImportResponse,
   type CommitImportResponse,
+  type CommitTeamImportResponse,
   type ComplianceDeadlineListResponse,
   type ComplianceQuery,
   type ComplianceResponse,
@@ -22,6 +26,7 @@ import {
   type CreateContactRequest,
   type CreateContractRequest,
   type CreateCustomerRequest,
+  type CreateSectorRequest,
   type CreateSiteRequest,
   type CreateUnitRequest,
   type CreateUserRequest,
@@ -34,6 +39,8 @@ import {
   commitCustomerImportResponseSchema,
   type commitImportRequestSchema,
   commitImportResponseSchema,
+  type commitTeamImportRequestSchema,
+  commitTeamImportResponseSchema,
   complianceDeadlineListResponseSchema,
   complianceResponseSchema,
   contactListResponseSchema,
@@ -58,18 +65,24 @@ import {
   loginResponseSchema,
   type MapResponse,
   mapResponseSchema,
+  type OpenAccountRequest,
   type PlanningResponse,
   planningResponseSchema,
   type SearchResponse,
+  type SectorListResponse,
+  type SectorResponse,
   type SiteListResponse,
   type SiteLocationResponse,
   type SiteResponse,
   searchResponseSchema,
+  sectorListResponseSchema,
+  sectorResponseSchema,
   siteListResponseSchema,
   siteLocationResponseSchema,
   siteResponseSchema,
   type UnitListResponse,
   type UnitResponse,
+  type UpdateSectorRequest,
   type UpdateSiteRequest,
   type UpdateUnitRequest,
   type UpdateUserRequest,
@@ -130,8 +143,21 @@ interface RequestOptions {
 async function request<T>(
   path: string,
   schema: ZodType<T>,
-  { method = "GET", body, token }: RequestOptions = {},
+  options: RequestOptions = {},
 ): Promise<T> {
+  const response = await send(path, options);
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new ApiError(response.status, "Réponse inattendue du serveur");
+  }
+  return parsed.data;
+}
+
+/** Envoie la demande et rend la réponse si elle est bonne ; son corps reste à lire. */
+async function send(
+  path: string,
+  { method = "GET", body, token }: RequestOptions,
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -151,12 +177,7 @@ async function request<T>(
     const { message, issues } = await errorPayload(response);
     throw new ApiError(response.status, message, issues);
   }
-
-  const parsed = schema.safeParse(await response.json());
-  if (!parsed.success) {
-    throw new ApiError(response.status, "Réponse inattendue du serveur");
-  }
-  return parsed.data;
+  return response;
 }
 
 async function errorPayload(
@@ -496,7 +517,7 @@ export function createUser(token: string, user: CreateUserRequest): Promise<User
   return request("/users", userResponseSchema, { method: "POST", body: user, token });
 }
 
-/** Désactive, réactive, corrige un nom (spec 008, R1.3). */
+/** Désactive, réactive, tient la fiche d'équipe (specs 008 et 020). */
 export function updateUser(
   token: string,
   id: string,
@@ -507,6 +528,44 @@ export function updateUser(
     body: changes,
     token,
   });
+}
+
+/** Ouvre le compte d'une personne reprise d'un fichier (spec 020, R2.2). */
+export function openAccount(
+  token: string,
+  id: string,
+  account: OpenAccountRequest,
+): Promise<UserResponse> {
+  return request(`/users/${encodeURIComponent(id)}/account`, userResponseSchema, {
+    method: "POST",
+    body: account,
+    token,
+  });
+}
+
+/** Secteurs (spec 020, R3). */
+export function listSectors(token: string): Promise<SectorListResponse> {
+  return request("/sectors", sectorListResponseSchema, { token });
+}
+
+export function createSector(token: string, sector: CreateSectorRequest): Promise<SectorResponse> {
+  return request("/sectors", sectorResponseSchema, { method: "POST", body: sector, token });
+}
+
+export function updateSector(
+  token: string,
+  id: string,
+  changes: UpdateSectorRequest,
+): Promise<SectorResponse> {
+  return request(`/sectors/${encodeURIComponent(id)}`, sectorResponseSchema, {
+    method: "PATCH",
+    body: changes,
+    token,
+  });
+}
+
+export async function deleteSector(token: string, id: string): Promise<void> {
+  await send(`/sectors/${encodeURIComponent(id)}`, { method: "DELETE", token });
 }
 
 /**
@@ -595,6 +654,25 @@ export function commitContractImport(
     body,
     token,
   });
+}
+
+/** Import de l'équipe (spec 020). */
+export function analyzeTeamImport(
+  token: string,
+  body: z.input<typeof analyzeTeamImportRequestSchema>,
+): Promise<AnalyzeTeamImportResponse> {
+  return request("/team-import/analyze", analyzeTeamImportResponseSchema, {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+export function commitTeamImport(
+  token: string,
+  body: z.input<typeof commitTeamImportRequestSchema>,
+): Promise<CommitTeamImportResponse> {
+  return request("/team-import", commitTeamImportResponseSchema, { method: "POST", body, token });
 }
 
 /** Journal des imports, du plus récent au plus ancien (spec 017). */

@@ -17,7 +17,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - Phase 1 faite : lots L1.1 à L1.9 (parc, clients, import CSV, contrats, conformité, OT, planning, visites générées, recherche).
 - Phases 2 à 4 (mobile, devis et factures, portail syndic) : pas commencées.
 
-**Ajouté les 01 et 02/01/2027** (lots L1.10 à L1.13, L1.17 à L1.19)
+**Ajouté les 01 et 02/01/2027** (lots L1.10 à L1.13, L1.17 à L1.20)
 - Type d'équipement ascenseur ou portail ([spec 011](docs/specs/011-types-equipement-portails.md)).
 - Page de présentation sur `/presentation/` ([spec 012](docs/specs/012-page-presentation.md)).
 - Direction visuelle « Signalétique » et planning refait ([spec 013](docs/specs/013-direction-signaletique.md)).
@@ -27,7 +27,8 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - Import des contrats, et fichiers Excel dans les trois imports ([spec 016](docs/specs/016-reprise-contrats-excel.md)).
 - Journal des imports, et annulation tant que rien n'a servi ([spec 017](docs/specs/017-journal-annulation-imports.md)).
 - Réimport d'un fichier mis à jour : comparaison avec le parc, conflits tranchés à l'écran ([spec 018](docs/specs/018-reimport-comparaison.md)).
-- Carte des appareils, positions trouvées d'après l'adresse ou placées à la main ([spec 019](docs/specs/019-carte-appareils.md)). Branche `feat/l1-19-carte-appareils`, pas encore fusionnée.
+- Carte des appareils, positions trouvées d'après l'adresse ou placées à la main ([spec 019](docs/specs/019-carte-appareils.md)).
+- Équipe, secteurs et technicien habituel, saisis ou importés ([spec 020](docs/specs/020-equipe-secteurs.md)). Première moitié de L1.20, branche `feat/l1-20-equipe-secteurs`, pas encore fusionnée.
 - Jeu de présentation (`pnpm --filter @asc/api demo`) et cette organisation des fichiers.
 
 **Bloqué par une décision du propriétaire**
@@ -41,7 +42,7 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - [ ] Trancher B8 et B9 (cadence et contrats des portails) avec un professionnel.
 
 **Ensuite**
-- [ ] Finir le bureau : L1.20 (équipe et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
+- [ ] Finir le bureau : L1.20, seconde moitié (absences et véhicules), L1.14 (téléalarme 2G/3G), L1.16 (chronologie des pannes), L1.15 (droits, décision A2), L1.21 (tournée sur la carte).
 - [ ] Puis le terrain, à partir de L2.1. Ordre complet dans le [découpage](docs/03-application/09-decoupage-execution-opus.md).
 - [ ] Choisir la plateforme de facture électronique début 2027 (A7).
 
@@ -55,6 +56,8 @@ Monorepo pnpm en TypeScript : `apps/api` (NestJS), `apps/web` (back-office React
 - **Comparer un fichier et une fiche** passe par `ImportComparison` (`packages/domain`). Un nouveau champ importé s'y ajoute, et sa valeur d'avant dans `import-run.schema.ts` : sans cela, l'annulation ne la remettrait pas.
 - **Seul `IgnGeocoder` envoie des données à l'extérieur** : voie, code postal, ville ([ADR-004](docs/03-application/decisions/004-carte-et-adresses-ign.md)). Ne pas retirer la marque d'encodage en tête de son fichier : sans elle, le service lit mal les accents et place ailleurs.
 - **Les positions vivent à part** (`placements`), jamais dans la fiche de l'immeuble. Pour savoir où est un immeuble, passer par `locationOf` (`packages/domain`).
+- **Qui peut recevoir un OT** : `canBeAssigned`. **Qui proposer pour un immeuble** : `technicianSuggester` (`packages/domain`). Ne jamais filtrer sur le rôle.
+- **Une personne importée n'a pas de compte** (`passwordHash` nul) : son e-mail peut manquer, et elle ne peut pas se connecter.
 - **Codes d'accès** (`site.accessInfo`) : jamais dans la recherche ni dans un message. Tout utilisateur connecté les voit encore (A2).
 - Les rôles sont déclaratifs : tout utilisateur connecté peut tout faire (A2).
 - Le réglementaire est à faire valider par un juriste avant toute vente, ascenseurs compris.

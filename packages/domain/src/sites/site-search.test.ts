@@ -14,6 +14,7 @@ function makeSite(overrides: Partial<Site> = {}): Site {
     postalCode: "69003",
     city: "Lyon",
     accessInfo: null,
+    usualTechnicianId: null,
     originRefs: [],
     ...overrides,
   };

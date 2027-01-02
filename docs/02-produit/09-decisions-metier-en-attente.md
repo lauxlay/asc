@@ -37,7 +37,7 @@ Ce document rassemble ceux qui **méritent une vraie décision métier**, pour q
 | C3 | Réimport : erreur ou mise à jour ? | Spec 004 | À revoir avec l'usage |
 | C4 | Suppressions : refus ou cascade ? | Specs 002, 003, 005 | À revoir avec l'usage |
 | C5 | Transfert de contrat : refus ou reprise automatique ? | Spec 005 | À revoir avec l'usage |
-| C6 | Le planning doit-il ne montrer que les techniciens ? | Spec 008 | À revoir avec l'usage |
+| C6 | Le planning doit-il ne montrer que les techniciens ? | Specs 008 et 020 | Réponse en place, à revoir avec l'usage |
 | C7 | Peut-on dater une intervention sans savoir qui la fera ? | Spec 008 | À revoir avec l'usage |
 
 ---
@@ -261,9 +261,9 @@ Lier un appareil déjà couvert est refusé (voir B4). Le produit **ne clôt pas
 
 ### C6 — Le planning doit-il ne montrer que les techniciens ?
 
-Le planning affiche **une ligne par utilisateur actif, quel que soit son rôle**, et n'importe lequel peut recevoir un OT. Raison : dans une PME de six personnes, le patron et le dispatcher interviennent aussi, et un utilisateur a **un seul rôle** — filtrer sur `technician` rendrait le patron non affectable.
+Depuis L1.20, **chaque fiche dit si la personne intervient sur le terrain**, quel que soit son rôle ([spec 020](../specs/020-equipe-secteurs.md), R1 et R5). Elle seule décide qui a une ligne au planning et peut recevoir un OT. Raison : dans une PME de six personnes, le patron et le dispatcher interviennent aussi, et un utilisateur a **un seul rôle** — filtrer sur `technician` rendrait le patron non affectable.
 
-**À surveiller** : chez un ascensoriste de trente personnes dont un comptable et deux commerciaux, le planning affichera trois lignes toujours vides. Le jour où ça gêne, la réponse n'est pas forcément le filtre par rôle — plutôt un indicateur « intervient sur le terrain » porté par l'utilisateur, indépendant de son rôle applicatif.
+Le marqueur est coché d'office pour un technicien, décoché pour les autres. Les comptes créés avant gardent leur ligne : à décocher sur leur fiche.
 
 ### C7 — Peut-on dater une intervention sans savoir qui la fera ?
 

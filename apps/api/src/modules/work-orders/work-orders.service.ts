@@ -263,6 +263,11 @@ export class WorkOrdersService {
         `${user.name} est désactivé : réactivez le compte ou choisissez un autre technicien`,
       );
     }
+    if (!user.isFieldWorker) {
+      throw new BadRequestException(
+        `${user.name} n'intervient pas sur le terrain : changez sa fiche ou choisissez un technicien`,
+      );
+    }
   }
 
   /** L'appareil d'un autre tenant est traité comme inconnu (spec 007, R7.2). */

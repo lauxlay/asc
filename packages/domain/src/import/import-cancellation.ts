@@ -1,5 +1,15 @@
 import { conflictingUnitIds } from "../contracts/contract-rules.js";
-import type { Contact, Contract, Customer, Id, Site, Unit, WorkOrder } from "../entities.js";
+import type {
+  Contact,
+  Contract,
+  Customer,
+  Id,
+  Sector,
+  Site,
+  TeamMember,
+  Unit,
+  WorkOrder,
+} from "../entities.js";
 import { isTerminalStatus } from "../work-orders/status-transitions.js";
 import {
   type FingerprintOf,
@@ -19,6 +29,8 @@ export interface ParkRecords {
   readonly sites: readonly Site[];
   readonly units: readonly Unit[];
   readonly contracts: readonly Contract[];
+  readonly sectors: readonly Sector[];
+  readonly members: readonly TeamMember[];
   readonly workOrders: readonly WorkOrder[];
 }
 
@@ -33,6 +45,8 @@ export interface ImportCancellation {
     readonly siteIds: readonly Id[];
     readonly unitIds: readonly Id[];
     readonly contractIds: readonly Id[];
+    readonly sectorIds: readonly Id[];
+    readonly memberIds: readonly Id[];
     readonly visitIds: readonly Id[];
   };
   /** Fiches remises comme avant (R2.2). */
@@ -42,6 +56,7 @@ export interface ImportCancellation {
     readonly sites: readonly Site[];
     readonly units: readonly Unit[];
     readonly contracts: readonly Contract[];
+    readonly members: readonly TeamMember[];
     /** Visites recalées par l'import, à leur date d'avant (spec 018, R6). */
     readonly visits: readonly WorkOrder[];
   };
@@ -85,6 +100,8 @@ export function planImportCancellation(
     unit: ({ reference, siteId }: Unit) =>
       `l'appareil « ${reference} » (${siteNames.get(siteId) ?? "immeuble inconnu"})`,
     contract: ({ reference }: Contract) => `le contrat « ${reference} »`,
+    sector: ({ name }: Sector) => `le secteur « ${name} »`,
+    member: ({ name }: TeamMember) => `la fiche de ${name}`,
     workOrder: ({ reference, type }: WorkOrder) =>
       `${type === "visit" ? "la visite" : "l'OT"} ${reference}`,
   };
@@ -116,6 +133,8 @@ export function planImportCancellation(
   const sites = stillThere(created.sites, park.sites, label.site);
   const units = stillThere(created.units, park.units, label.unit);
   const contracts = stillThere(created.contracts, park.contracts, label.contract);
+  const sectors = stillThere(created.sectors, park.sectors, label.sector);
+  const members = stillThere(created.members, park.members, label.member);
 
   /** Fiches mises à jour, telles qu'elles étaient avant (R2.2). */
   const restoredOf = <Item extends { readonly id: Id }>(
@@ -143,6 +162,7 @@ export function planImportCancellation(
   const restoredSites = restoredOf(updated.sites, park.sites, label.site);
   const restoredUnits = restoredOf(updated.units, park.units, label.unit);
   const restoredContracts = restoredOf(updated.contracts, park.contracts, label.contract);
+  const restoredMembers = restoredOf(updated.members, park.members, label.member);
 
   const generatedVisitIds = new Set(created.visitIds);
   const visits = new Map<Id, WorkOrder>();
@@ -173,9 +193,22 @@ export function planImportCancellation(
     }
   }
   for (const site of park.sites) {
-    const { customerId } = restoredSites.get(site.id) ?? site;
-    if (!sites.has(site.id) && customerId !== null && customers.has(customerId)) {
+    const { customerId, usualTechnicianId } = restoredSites.get(site.id) ?? site;
+    if (sites.has(site.id)) {
+      continue;
+    }
+    if (customerId !== null && customers.has(customerId)) {
       dependsOn(site.id, `${label.site(site)}, rattaché à un client de l'import`);
+    }
+    const technician = members.get(usualTechnicianId ?? "");
+    if (technician !== undefined) {
+      dependsOn(site.id, `${label.site(site)}, dont ${technician.name} est le technicien habituel`);
+    }
+  }
+  for (const member of park.members) {
+    const { sectorIds } = restoredMembers.get(member.id) ?? member;
+    if (!members.has(member.id) && sectorIds.some((sectorId) => sectors.has(sectorId))) {
+      dependsOn(member.id, `${label.member(member)}, sur un secteur de l'import`);
     }
   }
   for (const unit of park.units) {
@@ -215,6 +248,10 @@ export function planImportCancellation(
     if (visits.has(workOrder.id)) {
       continue;
     }
+    const assignee = members.get(workOrder.assignee ?? "");
+    if (assignee !== undefined) {
+      dependsOn(workOrder.id, `${label.workOrder(workOrder)}, confié à ${assignee.name}`);
+    }
     // Une visite générée plus tard pour un contrat qui disparaîtrait.
     const isOrphanVisit =
       workOrder.type === "visit" &&
@@ -239,6 +276,8 @@ export function planImportCancellation(
       siteIds: [...sites.keys()],
       unitIds: [...units.keys()],
       contractIds: [...contracts.keys()],
+      sectorIds: [...sectors.keys()],
+      memberIds: [...members.keys()],
       visitIds: [...visits.keys()],
     },
     restored: {
@@ -247,6 +286,7 @@ export function planImportCancellation(
       sites: [...restoredSites.values()],
       units: [...restoredUnits.values()],
       contracts: [...restoredContracts.values()],
+      members: [...restoredMembers.values()],
       visits: restoredVisits(run, park.workOrders, visits),
     },
   };
@@ -291,6 +331,8 @@ function indexLaterRuns(laterRuns: readonly ImportRun[]): ReadonlyMap<Id, Import
       ...created.sites,
       ...created.units,
       ...created.contracts,
+      ...created.sectors,
+      ...created.members,
       ...Object.values(updated).flat(),
     ]) {
       index.set(id, run);

@@ -11,10 +11,12 @@ import {
   type IsoDate,
   isIsoDate,
   type Site,
+  type TeamMember,
   type Unit,
   type UpdatedRecord,
 } from "@asc/domain";
 import { z } from "zod";
+import { persistedUserSchema } from "../users/user.schema.js";
 
 /** Schéma de **persistance** du journal des imports (spec 017). */
 
@@ -59,6 +61,7 @@ const updatedSiteSchema = imprintedRecordSchema.extend({
     postalCode: z.string().optional(),
     city: z.string().optional(),
     accessInfo: z.string().nullable().optional(),
+    usualTechnicianId: id.nullable().optional(),
     originRefs: refsSchema.optional(),
   }),
 }) satisfies z.ZodType<UpdatedRecord<Site>>;
@@ -83,6 +86,22 @@ const updatedContractSchema = imprintedRecordSchema.extend({
   }),
 }) satisfies z.ZodType<UpdatedRecord<Contract>>;
 
+const profile = persistedUserSchema.shape;
+
+/** `removeDefault` : une valeur d'avant absente doit le rester. */
+const updatedMemberSchema = imprintedRecordSchema.extend({
+  previous: z.object({
+    name: z.string().optional(),
+    email: z.string().nullable().optional(),
+    phone: profile.phone.removeDefault().optional(),
+    sectorIds: profile.sectorIds.removeDefault().optional(),
+    workingDays: profile.workingDays.removeDefault().optional(),
+    startingPoint: profile.startingPoint.removeDefault().optional(),
+    qualifications: profile.qualifications.removeDefault().optional(),
+    originRefs: refsSchema.optional(),
+  }),
+}) satisfies z.ZodType<UpdatedRecord<TeamMember>>;
+
 export const importRunSchema = z.object({
   id,
   tenantId: id,
@@ -99,6 +118,9 @@ export const importRunSchema = z.object({
     units: count,
     contracts: count,
     visits: count,
+    /** Ajoutés par la spec 020, comme les listes vides par défaut plus bas. */
+    sectors: count.default(0),
+    members: count.default(0),
     updated: count,
     /** Ajouté par la spec 018, comme les trois listes vides par défaut plus bas. */
     kept: count.default(0),
@@ -110,6 +132,8 @@ export const importRunSchema = z.object({
       sites: z.array(imprintedRecordSchema).readonly(),
       units: z.array(imprintedRecordSchema).readonly(),
       contracts: z.array(imprintedRecordSchema).readonly(),
+      sectors: z.array(imprintedRecordSchema).readonly().default([]),
+      members: z.array(imprintedRecordSchema).readonly().default([]),
       visitIds: z.array(id).readonly(),
     }),
     updated: z.object({
@@ -118,6 +142,7 @@ export const importRunSchema = z.object({
       sites: z.array(updatedSiteSchema).readonly(),
       units: z.array(updatedUnitSchema).readonly().default([]),
       contracts: z.array(updatedContractSchema).readonly().default([]),
+      members: z.array(updatedMemberSchema).readonly().default([]),
     }),
     movedVisits: z
       .array(z.object({ id, from: isoDaySchema, to: isoDaySchema }))

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { equipmentTypeSchema } from "./unit.contract.js";
-import { userResponseSchema } from "./user.contract.js";
+import { userIdentitySchema, userResponseSchema } from "./user.contract.js";
 import { workOrderResponseSchema } from "./work-order.contract.js";
 
 /**
@@ -26,6 +26,8 @@ export const planningCardSchema = z.object({
   equipmentType: equipmentTypeSchema.nullable(),
   siteId: z.string(),
   siteName: z.string(),
+  /** Nom du technicien proposé (spec 020, R4.4). Cartes à placer seulement. */
+  suggestedTechnicianName: z.string().nullable(),
 });
 
 /**
@@ -36,7 +38,11 @@ export const planningCardSchema = z.object({
  * être vues pour être redistribuées. Son état se lit dans `user.active`.
  */
 export const planningRowSchema = z.object({
-  user: userResponseSchema,
+  user: userIdentitySchema,
+  /** `false` : plus sur le terrain, mais porte encore des OT cette semaine. */
+  isFieldWorker: z.boolean(),
+  /** Vide = non renseigné (spec 020, R5.3). */
+  workingDays: userResponseSchema.shape.workingDays,
   /** Cartes de la semaine, ordonnées par criticité puis ancienneté. */
   cards: z.array(planningCardSchema),
 });

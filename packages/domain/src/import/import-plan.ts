@@ -1,6 +1,7 @@
 import { type IsoDate, isAfter } from "../date/iso-date.js";
-import type { Contact, Customer, EquipmentType, Id, Site, Unit } from "../entities.js";
+import type { Contact, Customer, EquipmentType, Id, Site, TeamMember, Unit } from "../entities.js";
 import { normalizeSearchText } from "../sites/site-search.js";
+import { TechnicianFinder } from "../team/person-names.js";
 import { cellOf, type ImportIssue, readDate, readPhone, readPostalCode } from "./cells.js";
 import {
   type ColumnMapping,
@@ -46,6 +47,7 @@ export interface PlannedSite {
   /** Client du plan, ou `null` si le fichier n'en donne pas. */
   readonly customerKey: string | null;
   readonly accessInfo: string | null;
+  readonly usualTechnicianId: Id | null;
   readonly originRefs: readonly string[];
   /** `true` si un immeuble déjà au parc change. */
   readonly changed: boolean;
@@ -68,6 +70,8 @@ export interface ParcCustomerContext {
   readonly customers: readonly Customer[];
   readonly contacts: readonly Contact[];
   readonly answers: CustomerAnswers;
+  /** Équipe, pour reconnaître le technicien habituel (spec 020, R7). */
+  readonly team?: readonly TeamMember[];
   readonly comparison?: ComparisonContext;
 }
 
@@ -116,6 +120,8 @@ interface SiteDraft {
   customerPending: boolean;
   /** Accès du fichier, sans répétition (R7.4). */
   readonly accessNotes: string[];
+  /** Techniciens reconnus, sans répétition (spec 020, R7). */
+  readonly technicianIds: Id[];
   readonly newRefs: string[];
   /** Première ligne qui cite l'immeuble, et les noms qu'elles lui donnent. */
   readonly lineNumber: number;
@@ -152,6 +158,7 @@ const FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   accessInfo: "accès",
   guardianName: "gardien",
   guardianPhone: "téléphone du gardien",
+  usualTechnician: "technicien habituel",
 };
 
 /**
@@ -256,6 +263,11 @@ export function buildImportPlan(
   );
   const collector = new ContactCollector(customerContext.contacts);
   const comparison = new ImportComparison(customerContext.comparison ?? NO_COMPARISON);
+  const team = customerContext.team ?? [];
+  const technicians = new TechnicianFinder(team);
+  const technicianNames = new Map(team.map(({ id, name }) => [id, name]));
+  /** Un technicien inconnu revient à chaque ligne : on ne le dit qu'une fois. */
+  const unknownTechnicians = new Set<string>();
   const renamed = new Set<string>();
   const drafts = new Map<string, SiteDraft>();
   const guardians: GuardianMention[] = [];
@@ -382,6 +394,7 @@ export function buildImportPlan(
             : matcher.use(existing.customerId),
         customerPending: false,
         accessNotes: [],
+        technicianIds: [],
         newRefs: [],
         lineNumber: row.lineNumber,
         writtenNames: [],
@@ -397,6 +410,7 @@ export function buildImportPlan(
       lineNumber: row.lineNumber,
     });
     collectAccess(draft, cellOf(row, mapping.accessInfo));
+    collectTechnician(draft, cellOf(row, mapping.usualTechnician), row.lineNumber);
     if (siteRef !== "" && !refsOf(draft).includes(siteRef)) {
       draft.newRefs.push(siteRef);
     }
@@ -474,7 +488,9 @@ export function buildImportPlan(
     });
   }
 
-  const sites = [...drafts].map(([key, draft]) => plannedSiteOf(key, draft, comparison));
+  const sites = [...drafts].map(([key, draft]) =>
+    plannedSiteOf(key, draft, comparison, technicianNames),
+  );
   issues.push(...renamingConflicts(existingUnits, updatedUnitById, units, drafts));
   const siteNameById = new Map(existingSites.map((site) => [site.id, site.name]));
   const contactLabelOf = ({ name, siteId }: Contact) =>
@@ -591,6 +607,32 @@ export function buildImportPlan(
     }
   }
 
+  /** Un technicien non reconnu ne retient pas le parc (spec 020, R7). */
+  function collectTechnician(draft: SiteDraft, written: string, lineNumber: number): void {
+    if (written === "") {
+      return;
+    }
+    const found = technicians.find(written);
+    if (found.id === null) {
+      if (!unknownTechnicians.has(found.problem)) {
+        unknownTechnicians.add(found.problem);
+        notices.push({ lineNumber, message: found.problem });
+      }
+      return;
+    }
+    if (draft.technicianIds.includes(found.id)) {
+      return;
+    }
+    draft.technicianIds.push(found.id);
+    const [first] = draft.technicianIds;
+    if (draft.existing === null && draft.technicianIds.length === 2 && first !== undefined) {
+      notices.push({
+        lineNumber,
+        message: `« ${draft.name} » a plusieurs techniciens dans le fichier : ${technicianNames.get(first)} est retenu`,
+      });
+    }
+  }
+
   /** Le gardien est un contact de l'immeuble, chez son client (spec 015, R7.3). */
   function collectGuardian({ siteKey, draft, ...guardian }: GuardianMention): void {
     // Client en attente de réponse : inutile d'ajouter une seconde erreur.
@@ -630,7 +672,12 @@ function refsOf(draft: SiteDraft): readonly string[] {
   return [...(draft.existing?.originRefs ?? []), ...draft.newRefs];
 }
 
-function plannedSiteOf(key: string, draft: SiteDraft, comparison: ImportComparison): PlannedSite {
+function plannedSiteOf(
+  key: string,
+  draft: SiteDraft,
+  comparison: ImportComparison,
+  technicianNames: ReadonlyMap<Id, string>,
+): PlannedSite {
   const { existing } = draft;
   const planned: PlannedSite = {
     key,
@@ -641,16 +688,18 @@ function plannedSiteOf(key: string, draft: SiteDraft, comparison: ImportComparis
     city: draft.city,
     customerKey: draft.customerKey,
     accessInfo: draft.accessNotes.length === 0 ? null : draft.accessNotes.join("\n"),
+    usualTechnicianId: draft.technicianIds[0] ?? null,
     originRefs: refsOf(draft),
     changed: false,
   };
   if (existing === null) {
     return planned;
   }
-  const changes = comparedSite(existing, draft, comparison);
+  const changes = comparedSite(existing, draft, comparison, technicianNames);
   return {
     ...planned,
     accessInfo: existing.accessInfo,
+    usualTechnicianId: existing.usualTechnicianId,
     ...changes,
     changed:
       Object.keys(changes).length > 0 ||
@@ -659,16 +708,19 @@ function plannedSiteOf(key: string, draft: SiteDraft, comparison: ImportComparis
   };
 }
 
-/** Nom, adresse et accès d'un immeuble déjà au parc (spec 018). */
+/** Nom, adresse, accès et technicien d'un immeuble déjà au parc (spec 018). */
 function comparedSite(
   existing: Site,
-  { lineNumber, writtenNames, writtenAddress, accessNotes }: SiteDraft,
+  { lineNumber, writtenNames, writtenAddress, accessNotes, technicianIds }: SiteDraft,
   comparison: ImportComparison,
-): Partial<Pick<Site, "name" | "addressLine" | "postalCode" | "city" | "accessInfo">> {
+  technicianNames: ReadonlyMap<Id, string>,
+): Partial<
+  Pick<Site, "name" | "addressLine" | "postalCode" | "city" | "accessInfo" | "usualTechnicianId">
+> {
   const about = { subject: existing.name, lineNumber };
   // Un des accès du fichier est déjà le nôtre : l'autre n'est pas un écart.
   const isKnownAccess = accessNotes.includes(existing.accessInfo ?? "");
-  const { name, addressLine, postalCode, city, accessInfo } = {
+  const { name, addressLine, postalCode, city, accessInfo, usualTechnicianId } = {
     ...comparison.resolve<Site>(
       existing,
       writtenNames.map((written) => ({ name: written })),
@@ -688,6 +740,12 @@ function comparedSite(
       // Un code d'accès ne s'affiche pas dans un message d'import (R3.5).
       () => null,
     ),
+    ...comparison.resolve<Site>(
+      existing,
+      technicianIds.map((id) => ({ usualTechnicianId: id })),
+      { ...about, field: "usualTechnician" },
+      (shown) => technicianNames.get(shown.usualTechnicianId ?? "") ?? null,
+    ),
   };
   return {
     ...(name === undefined ? {} : { name }),
@@ -695,6 +753,7 @@ function comparedSite(
     ...(postalCode === undefined ? {} : { postalCode }),
     ...(city === undefined ? {} : { city }),
     ...(accessInfo === undefined ? {} : { accessInfo }),
+    ...(usualTechnicianId === undefined ? {} : { usualTechnicianId }),
   };
 }
 

@@ -1,8 +1,8 @@
-Réf. immeuble;Immeuble;Adresse;CP;Ville;Repère;Code appareil;Type d'appareil;Mise en service;Dernière visite;Code client;Client;Gardien;Tél. gardien;Code d'accès
-IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Ascenseur A;AP-1001;Ascenseur;12/03/2009;08/12/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne
-IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Ascenseur B;AP-1002;Ascenseur;12/03/2009;08/12/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne
-IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Portail parking;AP-1003;Portail;04/09/2017;02/10/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne
-IM-02;Le Clos Saint-Roch;3 rue Saint-Roch;74000;Annecy;Ascenseur;AP-1004;Ascenseur;21/06/2014;;CL-119;Verdier SARL;;;Digicode 77A21
-IM-03;Les Érables;27 avenue du Semnoz;74600;Seynod;Ascenseur;AP-1005;Ascenseur;05/11/1998;15/12/2026;CL-103;SDC Les Érables;;;
-IM-04;Hôtel des Quais;2 quai de la Tournette;74000;Annecy;Ascenseur clients;AP-1006;Ascenseur;30/04/2011;19/12/2026;CL-104;Hôtel des Quais;;;Réception ouverte jour et nuit
-IM-05;Tour Bellecombe;60 route de Genève;74370;Argonay;Ascenseur nord;AP-1007;Ascenseur;17/02/2003;10/12/2026;CL-102;Agence Bellecombe;Paul Henry;600000202;Badge à demander au PC sécurité
+Réf. immeuble;Immeuble;Adresse;CP;Ville;Repère;Code appareil;Type d'appareil;Mise en service;Dernière visite;Code client;Client;Gardien;Tél. gardien;Code d'accès;Technicien habituel
+IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Ascenseur A;AP-1001;Ascenseur;12/03/2009;08/12/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne;PERRIN Hugo
+IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Ascenseur B;AP-1002;Ascenseur;12/03/2009;08/12/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne;PERRIN Hugo
+IM-01;Résidence du Lac;14 quai des Cygnes;74000;Annecy;Portail parking;AP-1003;Portail;04/09/2017;02/10/2026;CL-101;Cabinet Verdier;Rosa Lopes;600000201;Portail 4512, clé machinerie chez la gardienne;PERRIN Hugo
+IM-02;Le Clos Saint-Roch;3 rue Saint-Roch;74000;Annecy;Ascenseur;AP-1004;Ascenseur;21/06/2014;;CL-119;Verdier SARL;;;Digicode 77A21;Garnier Lina
+IM-03;Les Érables;27 avenue du Semnoz;74600;Seynod;Ascenseur;AP-1005;Ascenseur;05/11/1998;15/12/2026;CL-103;SDC Les Érables;;;;Garnier Lina
+IM-04;Hôtel des Quais;2 quai de la Tournette;74000;Annecy;Ascenseur clients;AP-1006;Ascenseur;30/04/2011;19/12/2026;CL-104;Hôtel des Quais;;;Réception ouverte jour et nuit;
+IM-05;Tour Bellecombe;60 route de Genève;74370;Argonay;Ascenseur nord;AP-1007;Ascenseur;17/02/2003;10/12/2026;CL-102;Agence Bellecombe;Paul Henry;600000202;Badge à demander au PC sécurité;Blanc Yanis

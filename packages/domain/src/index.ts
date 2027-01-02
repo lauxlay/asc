@@ -69,11 +69,15 @@ export {
   type EquipmentType,
   type Id,
   type MaintenanceVisit,
+  type Qualification,
+  type Sector,
   type Site,
+  type TeamMember,
   type Unit,
   USER_ROLES,
   type User,
   type UserRole,
+  type Weekday,
   WORK_ORDER_PRIORITIES,
   WORK_ORDER_STATUSES,
   WORK_ORDER_TYPES,
@@ -193,6 +197,19 @@ export {
   type SavedRecords,
   type UpdatedRecord,
 } from "./import/import-run.js";
+export {
+  buildTeamImportPlan,
+  type PlannedMember,
+  type PlannedSector,
+  type TeamImportPlan,
+} from "./import/team-import-plan.js";
+export {
+  REQUIRED_TEAM_IMPORT_FIELDS,
+  suggestTeamColumnMapping,
+  TEAM_IMPORT_FIELDS,
+  type TeamColumnMapping,
+  type TeamImportField,
+} from "./import/team-mapping.js";
 export { formatCoordinates, parseCoordinates } from "./map/coordinates.js";
 export {
   groupNearbyPins,
@@ -231,6 +248,20 @@ export {
   type SearchKind,
 } from "./search/global-search.js";
 export { normalizeSearchText, siteMatchesQuery } from "./sites/site-search.js";
+export {
+  QUALIFICATION_ALERT_DAYS,
+  type QualificationStatus,
+  qualificationStatusOf,
+} from "./team/qualifications.js";
+export {
+  type Assignable,
+  canBeAssigned,
+  postalCodesWithoutSector,
+  sectorOf,
+  type TechnicianSuggestion,
+  technicianSuggester,
+} from "./team/technicians.js";
+export { isDayOff, WEEKDAYS, workingDaysLabel } from "./team/working-days.js";
 export {
   type AssignmentRefusal,
   assignmentRefusal,

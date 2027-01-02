@@ -1,22 +1,26 @@
 import type { PlanningCard, PlanningQuery, PlanningResponse, PlanningRow } from "@asc/contracts";
 import {
+  canBeAssigned,
   type Id,
   type IsoDate,
   isoDate,
   isTerminalStatus,
   sortByUrgency,
   startOfWeek,
+  technicianSuggester,
   type User,
   type WorkOrder,
   weekDays,
 } from "@asc/domain";
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  SECTOR_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
   WORK_ORDER_REPOSITORY,
 } from "../../common/tokens.js";
+import type { SectorRepository } from "../sectors/sector.repository.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 import type { PersistedUser, UserRepository } from "../users/user.repository.js";
@@ -37,6 +41,7 @@ export class PlanningService {
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
+    @Inject(SECTOR_REPOSITORY) private readonly sectors: SectorRepository,
   ) {}
 
   async week(tenantId: Id, query: PlanningQuery): Promise<PlanningResponse> {
@@ -46,11 +51,12 @@ export class PlanningService {
     const days = weekDays(reference);
     const inWeek = new Set<string>(days);
 
-    const [workOrders, users, units, sites] = await Promise.all([
+    const [workOrders, users, units, sites, sectors] = await Promise.all([
       this.workOrders.findAll(tenantId),
       this.users.findAll(tenantId),
       this.units.findAll(tenantId),
       this.sites.findAll(tenantId),
+      this.sectors.findAll(tenantId),
     ]);
 
     const siteById = new Map(sites.map((site) => [site.id, site]));
@@ -64,6 +70,19 @@ export class PlanningService {
         equipmentType: unit?.equipmentType ?? null,
         siteId: unit?.siteId ?? "",
         siteName: site?.name ?? "Immeuble inconnu",
+        suggestedTechnicianName: null,
+      };
+    };
+    const suggest = technicianSuggester(users, sectors);
+    const userNames = new Map(users.map((user) => [user.id, user.name]));
+    /** Seul un OT à placer attend une proposition (spec 020, R4.4). */
+    const toBacklogCard = (workOrder: WorkOrder): PlanningCard => {
+      const card = toCard(workOrder);
+      const site = siteById.get(card.siteId);
+      const suggestion = site === undefined ? null : suggest(site);
+      return {
+        ...card,
+        suggestedTechnicianName: userNames.get(suggestion?.technicianId ?? "") ?? null,
       };
     };
 
@@ -86,13 +105,13 @@ export class PlanningService {
         workOrders.filter(
           (workOrder) => workOrder.assignee === null && !isTerminalStatus(workOrder.status),
         ),
-      ).map(toCard),
+      ).map(toBacklogCard),
     };
   }
 
   /**
-   * Une ligne par utilisateur actif, plus les **désactivés qui portent des OT
-   * dans la semaine** (R5.3).
+   * Une ligne par personne active sur le terrain (spec 020, R5), plus **celles
+   * qui portent encore des OT dans la semaine** (R5.3).
    *
    * Rien ne disparaît en silence : les interventions d'un compte fermé doivent
    * être vues pour être redistribuées.
@@ -116,9 +135,11 @@ export class PlanningService {
     }
 
     return users
-      .filter((user) => user.active || byAssignee.has(user.id))
+      .filter((user) => canBeAssigned(user) || byAssignee.has(user.id))
       .map((user) => ({
         user: toPublicUser(user),
+        isFieldWorker: user.isFieldWorker,
+        workingDays: user.workingDays,
         cards: sortByUrgency(byAssignee.get(user.id) ?? []).map(toCard),
       }));
   }

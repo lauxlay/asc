@@ -25,7 +25,8 @@ export type UserRole = (typeof USER_ROLES)[number];
 export interface User {
   readonly id: Id;
   readonly tenantId: Id;
-  readonly email: string;
+  /** `null` = personne reprise d'un fichier, sans compte ouvert (spec 020, R2). */
+  readonly email: string | null;
   /** Nom affiché — en tête de colonne du planning. Un email n'est pas un nom. */
   readonly name: string;
   readonly role: UserRole;
@@ -36,6 +37,47 @@ export interface User {
    * mois doit rester lisible.
    */
   readonly active: boolean;
+}
+
+/** Jour de la semaine, 1 = lundi … 7 = dimanche, comme `dayOfWeek`. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** Habilitation ou compétence. `expiresOn` à `null` = sans date connue. */
+export interface Qualification {
+  readonly name: string;
+  readonly expiresOn: IsoDate | null;
+}
+
+/**
+ * Fiche d'équipe d'un utilisateur (spec 020, R1).
+ *
+ * Seulement ce qui sert au planning : ni adresse personnelle, ni paie, ni santé.
+ */
+export interface TeamMember extends User {
+  /** `false` = n'a pas de mot de passe, et ne peut pas se connecter. */
+  readonly hasAccount: boolean;
+  /** A une ligne au planning et reçoit des OT, quel que soit son rôle. */
+  readonly isFieldWorker: boolean;
+  readonly phone: string | null;
+  /** Triés, pour que deux listes égales aient la même empreinte d'import. */
+  readonly sectorIds: readonly Id[];
+  /** Vide = non renseigné, jamais « ne travaille pas ». */
+  readonly workingDays: readonly Weekday[];
+  /** Un dépôt ou une commune, jamais un domicile. */
+  readonly startingPoint: string | null;
+  readonly qualifications: readonly Qualification[];
+  /** Matricules dans l'ancien logiciel (spec 015). */
+  readonly originRefs: readonly string[];
+}
+
+/** Secteur : les immeubles de ses codes postaux (spec 020, R3). */
+export interface Sector {
+  readonly id: Id;
+  readonly tenantId: Id;
+  readonly name: string;
+  readonly postalCodes: readonly string[];
+  /** Noms dans l'ancien logiciel : un secteur renommé chez nous reste reconnu. */
+  readonly originRefs: readonly string[];
 }
 
 /**
@@ -102,6 +144,8 @@ export interface Site {
   readonly city: string;
   /** Codes d'accès, clés, consignes d'arrivée. Jamais cherchable (spec 015, R9). */
   readonly accessInfo: string | null;
+  /** Celui qui vient d'habitude (spec 020, R4). `null` = non renseigné. */
+  readonly usualTechnicianId: Id | null;
   /** Références dans l'ancien logiciel (spec 015). */
   readonly originRefs: readonly string[];
 }

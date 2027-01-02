@@ -6,8 +6,8 @@ import { persistedUserSchema } from "./user.schema.js";
 const COLLECTION = "users";
 
 /** Un email se compare sans casse ni espaces de bord — ici comme à la recherche. */
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+function normalizeEmail(email: string | null): string | null {
+  return email === null ? null : email.trim().toLowerCase();
 }
 
 /** Adaptateur JSON du port `UserRepository` — implémentation Phase 0 (ADR-001). */
@@ -23,7 +23,9 @@ export class JsonUserRepository implements UserRepository {
    * opération que l'écriture : deux créations simultanées ne peuvent pas
    * constater toutes les deux que l'email est libre.
    */
-  async createIfEmailFree(user: PersistedUser): Promise<PersistedUser | null> {
+  async createIfEmailFree(
+    user: PersistedUser & { readonly email: string },
+  ): Promise<PersistedUser | null> {
     const normalized = normalizeEmail(user.email);
     let taken = false;
 
@@ -68,6 +70,50 @@ export class JsonUserRepository implements UserRepository {
         }
         return users.map((candidate, position) => (position === index ? user : candidate));
       },
+    );
+  }
+
+  async saveMany(users: readonly PersistedUser[]): Promise<void> {
+    const [first] = users;
+    if (first === undefined) {
+      return;
+    }
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      persistedUserSchema,
+      (existing) => [...new Map([...existing, ...users].map((item) => [item.id, item])).values()],
+    );
+  }
+
+  async openAccount(
+    tenantId: Id,
+    id: Id,
+    account: { readonly email: string; readonly passwordHash: string },
+  ): Promise<PersistedUser | null> {
+    const normalized = normalizeEmail(account.email);
+    let opened: PersistedUser | null = null;
+    await this.#store.update({ tenantId, collection: COLLECTION }, persistedUserSchema, (users) => {
+      const current = users.find((user) => user.id === id);
+      const isTaken = users.some(
+        (user) => user.id !== id && normalizeEmail(user.email) === normalized,
+      );
+      if (current === undefined || isTaken) {
+        return users;
+      }
+      const next = { ...current, ...account };
+      opened = next;
+      return users.map((user) => (user.id === id ? next : user));
+    });
+    return opened;
+  }
+
+  async deleteMany(tenantId: Id, ids: readonly Id[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const removed = new Set(ids);
+    await this.#store.update({ tenantId, collection: COLLECTION }, persistedUserSchema, (users) =>
+      users.filter((user) => !removed.has(user.id)),
     );
   }
 

@@ -22,6 +22,7 @@ import {
   NO_IMPORT_CHANGES,
   planImportCancellation,
   type SavedRecords,
+  type TeamMember,
 } from "@asc/domain";
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import {
@@ -29,6 +30,7 @@ import {
   CONTRACT_REPOSITORY,
   CUSTOMER_REPOSITORY,
   IMPORT_RUN_REPOSITORY,
+  SECTOR_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
   USER_REPOSITORY,
@@ -38,9 +40,10 @@ import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { ContractRepository } from "../contracts/contract.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
 import { LocationsService } from "../locations/locations.service.js";
+import type { SectorRepository } from "../sectors/sector.repository.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
-import type { UserRepository } from "../users/user.repository.js";
+import { toTeamMember, type UserRepository } from "../users/user.repository.js";
 import type { WorkOrderRepository } from "../work-orders/work-order.repository.js";
 import type { ImportRunRepository } from "./import-run.repository.js";
 
@@ -69,6 +72,7 @@ export class ImportJournalService {
     @Inject(CONTRACT_REPOSITORY) private readonly contracts: ContractRepository,
     @Inject(WORK_ORDER_REPOSITORY) private readonly workOrders: WorkOrderRepository,
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(SECTOR_REPOSITORY) private readonly sectors: SectorRepository,
     @Inject(LocationsService) private readonly locations: LocationsService,
   ) {}
 
@@ -195,6 +199,9 @@ export class ImportJournalService {
     await this.sites.saveMany(restored.sites);
     await this.customers.deleteMany(tenantId, removed.customerIds);
     await this.customers.saveMany(restored.customers);
+    await this.users.deleteMany(tenantId, removed.memberIds);
+    await this.#restoreMembers(tenantId, restored.members);
+    await this.sectors.deleteMany(tenantId, removed.sectorIds);
 
     const cancelled: ImportRun = {
       ...run,
@@ -207,6 +214,17 @@ export class ImportJournalService {
     // Des immeubles sont partis, d'autres ont retrouvé leur ancienne adresse.
     this.locations.searchPending(tenantId);
     return responseOf(cancelled, await this.#userNames(tenantId));
+  }
+
+  /** Le plan ne connaît pas les mots de passe : chaque compte garde le sien. */
+  async #restoreMembers(tenantId: Id, members: readonly TeamMember[]): Promise<void> {
+    const userById = new Map((await this.users.findAll(tenantId)).map((user) => [user.id, user]));
+    await this.users.saveMany(
+      members.flatMap(({ hasAccount: _hasAccount, ...member }) => {
+        const user = userById.get(member.id);
+        return user === undefined ? [] : [{ ...user, ...member }];
+      }),
+    );
   }
 
   async #plan(
@@ -222,20 +240,32 @@ export class ImportJournalService {
     if (run.cancelledAt !== null) {
       throw new ConflictException("Cet import est déjà annulé");
     }
-    const [customers, contacts, sites, units, contracts, workOrders] = await Promise.all([
-      this.customers.findAll(tenantId),
-      this.contacts.findAll(tenantId),
-      this.sites.findAll(tenantId),
-      this.units.findAll(tenantId),
-      this.contracts.findAll(tenantId),
-      this.workOrders.findAll(tenantId),
-    ]);
+    const [customers, contacts, sites, units, contracts, workOrders, users, sectors] =
+      await Promise.all([
+        this.customers.findAll(tenantId),
+        this.contacts.findAll(tenantId),
+        this.sites.findAll(tenantId),
+        this.units.findAll(tenantId),
+        this.contracts.findAll(tenantId),
+        this.workOrders.findAll(tenantId),
+        this.users.findAll(tenantId),
+        this.sectors.findAll(tenantId),
+      ]);
     return {
       run,
       cancellation: planImportCancellation(
         run,
         runs.slice(position + 1),
-        { customers, contacts, sites, units, contracts, workOrders },
+        {
+          customers,
+          contacts,
+          sites,
+          units,
+          contracts,
+          sectors,
+          members: users.map(toTeamMember),
+          workOrders,
+        },
         fingerprintOf,
       ),
     };
@@ -268,12 +298,15 @@ function countsOf({ removed, restored }: ImportCancellation, run: ImportRun): Im
     units: removed.unitIds.length,
     contracts: removed.contractIds.length,
     visits: removed.visitIds.length,
+    sectors: removed.sectorIds.length,
+    members: removed.memberIds.length,
     updated:
       restored.customers.length +
       restored.contacts.length +
       restored.sites.length +
       restored.units.length +
-      restored.contracts.length,
+      restored.contracts.length +
+      restored.members.length,
     kept: run.changes.kept.length,
   };
 }

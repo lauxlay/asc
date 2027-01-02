@@ -28,6 +28,7 @@ import {
   CUSTOMER_REPOSITORY,
   SITE_REPOSITORY,
   UNIT_REPOSITORY,
+  USER_REPOSITORY,
 } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import { VisitRealignmentService } from "../contracts/visit-realignment.service.js";
@@ -44,6 +45,7 @@ import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import { LocationsService } from "../locations/locations.service.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
+import { toTeamMember, type UserRepository } from "../users/user.repository.js";
 
 /** Nombre de lignes d'aperçu : de quoi vérifier la correspondance, pas de quoi relire le fichier. */
 const PREVIEW_SIZE = 5;
@@ -66,6 +68,7 @@ export class ParcImportService {
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(ImportJournalService) private readonly journal: ImportJournalService,
     @Inject(VisitRealignmentService) private readonly visits: VisitRealignmentService,
     @Inject(LocationsService) private readonly locations: LocationsService,
@@ -159,6 +162,7 @@ export class ParcImportService {
             postalCode: planned.postalCode,
             city: planned.city,
             accessInfo: planned.accessInfo,
+            usualTechnicianId: planned.usualTechnicianId,
             originRefs: planned.originRefs,
           });
         }
@@ -175,6 +179,7 @@ export class ParcImportService {
         postalCode: planned.postalCode,
         city: planned.city,
         accessInfo: planned.accessInfo,
+        usualTechnicianId: planned.usualTechnicianId,
         originRefs: planned.originRefs,
       });
     }
@@ -263,11 +268,12 @@ export class ParcImportService {
     };
     readonly siteByKey: (plan: ImportPlan, key: string) => ImportPlan["sites"][number];
   }> {
-    const [sites, units, customers, contacts, comparison] = await Promise.all([
+    const [sites, units, customers, contacts, users, comparison] = await Promise.all([
       this.sites.findAll(tenantId),
       this.units.findAll(tenantId),
       this.customers.findAll(tenantId),
       this.contacts.findAll(tenantId),
+      this.users.findAll(tenantId),
       this.journal.comparisonContext(tenantId, answers.differenceChoices),
     ]);
     const importedOn = isoDate(new Date().toISOString().slice(0, 10));
@@ -275,6 +281,7 @@ export class ParcImportService {
       customers,
       contacts,
       answers,
+      team: users.map(toTeamMember),
       comparison,
     });
 

@@ -17,6 +17,7 @@ const site: Site = {
   postalCode: "69001",
   city: "Lyon",
   accessInfo: "Code 1234",
+  usualTechnicianId: null,
   originRefs: [],
 };
 

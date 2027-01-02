@@ -34,6 +34,12 @@ export class InMemoryContactRepository implements ContactRepository {
     });
   }
 
+  async saveMany(contacts: readonly Contact[]): Promise<void> {
+    for (const contact of contacts) {
+      await this.save(contact);
+    }
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     return this.#contacts.delete(InMemoryContactRepository.#keyOf(tenantId, id));
   }

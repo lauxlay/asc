@@ -49,6 +49,24 @@ export {
   type UpdateCustomerRequest,
   updateCustomerRequestSchema,
 } from "./customer.contract.js";
+export {
+  type AnalyzeCustomerImportRequest,
+  type AnalyzeCustomerImportResponse,
+  analyzeCustomerImportRequestSchema,
+  analyzeCustomerImportResponseSchema,
+  type CommitCustomerImportRequest,
+  type CommitCustomerImportResponse,
+  commitCustomerImportRequestSchema,
+  commitCustomerImportResponseSchema,
+  customerColumnMappingSchema,
+} from "./customer-import.contract.js";
+export {
+  customerAnswersSchema,
+  customerDecisionSchema,
+  customerMatchSchema,
+  type ImportIssue,
+  importIssueSchema,
+} from "./customer-matching.contract.js";
 export { isoDateSchema } from "./iso-date.schema.js";
 export {
   type ComplianceDeadlineListResponse,
@@ -81,9 +99,7 @@ export {
   columnMappingSchema,
   commitImportRequestSchema,
   commitImportResponseSchema,
-  type ImportIssue,
   type ImportPreviewRow,
-  importIssueSchema,
   importPreviewRowSchema,
   MAX_CSV_LENGTH,
   MAX_CSV_ROWS,

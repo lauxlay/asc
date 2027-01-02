@@ -8,6 +8,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { EquipmentLabel } from "@/components/equipment-label";
+import { OriginRefs } from "@/components/origin-refs";
+import { SiteAccess } from "@/components/site-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -134,7 +136,10 @@ export function SiteDetailPage(): React.JSX.Element {
             )}
           </p>
         )}
+        {site.data !== undefined && <OriginRefs refs={site.data.originRefs} />}
       </div>
+
+      {site.data !== undefined && <SiteAccess site={site.data} token={token} />}
 
       <div className="flex items-center justify-between gap-4">
         <h2>Appareils</h2>
@@ -261,6 +266,7 @@ export function SiteDetailPage(): React.JSX.Element {
                       </p>
                     )}
                     <TakeoverVisit unit={unit} token={token} />
+                    <OriginRefs refs={unit.originRefs} />
                   </CardContent>
                 </Card>
               </li>

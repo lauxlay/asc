@@ -15,6 +15,7 @@ const UNIT: Unit = {
   commissionedOn: null,
   lastStatutoryInspectionOn: null,
   lastVisitBeforeTakeoverOn: null,
+  originRefs: [],
 };
 
 function makeVisit(overrides: Partial<WorkOrder> = {}): WorkOrder {

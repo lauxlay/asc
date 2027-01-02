@@ -65,6 +65,7 @@ Chaque lot = cycle complet 1→5. « Imbrications » = zones à re-tester.
 | **L1.11** | Page de présentation publique | La lire, rejoindre l'application, y accéder avec la PWA installée | L0.5, L0.6 |
 | **L1.12** | Direction visuelle « Signalétique », planning lisible | Repérer aujourd'hui, déplier les visites lointaines, utiliser le menu à 390 px | L1.5, L1.7, L1.8, L1.11 |
 | **L1.13** | Une visite faite remet la conformité à jour, dernière visite avant reprise ([spec 014](../specs/014-visite-faite-conformite.md)) | Clôturer une visite en retard, voir l'appareil repasser à jour ; importer un parc avec ses dernières visites, n'y voir aucun faux retard | L1.3, L1.5, L1.6, L1.8 |
+| **L1.17**, 1re moitié | Reprise des clients, contacts, gardiens et accès ([spec 015](../specs/015-reprise-clients-contacts.md)) | Importer les clients puis un parc déjà rattaché, rapprocher deux noms de syndic, lire un vieux fichier Windows | L1.2, L1.3, L1.9 |
 
 ## Lots à venir
 
@@ -76,7 +77,7 @@ Affinés le 01/01/2027 d'après les concurrents (`../01-business/02-analyse-conc
 
 | Étape | Lots, dans l'ordre | Ce qu'on peut montrer à la fin |
 |---|---|---|
-| **1. Finir le bureau** | ~~L1.13~~ (fait) → L1.17 → L1.18 → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
+| **1. Finir le bureau** | ~~L1.13~~ (fait) → L1.17 (clients et contacts faits, contrats à faire) → L1.18 → L1.19 → L1.20 → L1.14 → L1.16 → L1.15 → L1.21 | Un parc et une équipe réels repris, la carte des appareils en retard, une tournée composée sur la carte |
 | **2. Le terrain** | L2.1 → L2.2 → L2.5 → L2.3 → L2.4 → L2.8 → L2.6 → L2.7 → L2.10 → L2.9 → L2.11 → L2.12 → L3.6 → L2.13 | Une journée de technicien sans réseau, puis un premier client qui quitte son ancien outil |
 | **3. Vendre et facturer** | L3.13 → L3.8 → L3.5 → L3.4 → L3.7 → L3.1 → L3.2 → L3.3 → L3.14 → L3.12 → L3.9 → L3.10 → L3.11 | De la panne à la facture, et le rapport annuel |
 | **4. Le client** | L4.1 → L4.2 → L4.3 → L4.4 → L4.5 → L4.7 → L4.6 → L4.8 | Le portail du syndic |
@@ -96,7 +97,7 @@ Cinq changements d'ordre à retenir :
 
 - **Pourquoi** : l'import actuel s'arrête aux immeubles et appareils. Sans contrat, aucune échéance de visite n'existe.
 - **Règles** : un fichier unique ou plusieurs, reliés par la **référence d'origine** de l'ancien outil, conservée sur chaque fiche et trouvable par la recherche. Un nom de syndic proche d'un client existant est proposé, jamais fusionné sans accord. Le contrat garde son numéro et sa vraie date de début. Les visites ne sont générées qu'à partir de la reprise. Fichiers Excel et CSV, y compris les accents des anciens exports Windows.
-- **À couper en deux** : clients et contacts, puis contrats.
+- **Coupé en deux** : clients et contacts (**fait**, [spec 015](../specs/015-reprise-clients-contacts.md)), puis contrats et fichiers Excel.
 - **E2E** : importer un parc complet en trois fichiers, rapprocher deux noms de syndic, voir des échéances justes et aucun faux retard.
 - **Touche** : L1.2, L1.3, L1.4, L1.8, L1.9, L1.13.
 

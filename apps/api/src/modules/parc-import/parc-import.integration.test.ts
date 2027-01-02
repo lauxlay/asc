@@ -165,6 +165,8 @@ describe("import de parc", () => {
         createdSiteCount: 2,
         reusedSiteCount: 0,
         createdUnitCount: 3,
+        createdCustomerCount: 0,
+        createdContactCount: 0,
       });
 
       expect((await listSites()).json<{ items: unknown[] }>().items).toHaveLength(2);
@@ -233,6 +235,8 @@ describe("import de parc", () => {
         createdSiteCount: 0,
         reusedSiteCount: 1,
         createdUnitCount: 1,
+        createdCustomerCount: 0,
+        createdContactCount: 0,
       });
       expect((await listSites()).json<{ items: unknown[] }>().items).toHaveLength(1);
       expect((await listUnits()).json<{ items: unknown[] }>().items).toHaveLength(2);

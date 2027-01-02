@@ -58,6 +58,11 @@ export interface Customer {
   readonly tenantId: Id;
   readonly name: string;
   readonly type: CustomerType;
+  /**
+   * Références de cette fiche dans l'ancien logiciel (spec 015). Plusieurs
+   * quand deux anciennes fiches n'en font plus qu'une ; vide si saisie ici.
+   */
+  readonly originRefs: readonly string[];
 }
 
 /**
@@ -95,6 +100,10 @@ export interface Site {
   readonly addressLine: string;
   readonly postalCode: string;
   readonly city: string;
+  /** Codes d'accès, clés, consignes d'arrivée. Jamais cherchable (spec 015, R9). */
+  readonly accessInfo: string | null;
+  /** Références dans l'ancien logiciel (spec 015). */
+  readonly originRefs: readonly string[];
 }
 
 /**
@@ -126,6 +135,8 @@ export interface Unit {
    * inconnue.
    */
   readonly lastVisitBeforeTakeoverOn: IsoDate | null;
+  /** Références dans l'ancien logiciel (spec 015). */
+  readonly originRefs: readonly string[];
 }
 
 /**

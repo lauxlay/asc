@@ -18,6 +18,12 @@ export interface ContactRepository {
   /** Insère ou remplace le contact, selon son `id`. */
   save(contact: Contact): Promise<void>;
 
+  /**
+   * Comme `save`, pour toute une liste **du même tenant** et en une seule
+   * écriture : un import n'est jamais à moitié enregistré.
+   */
+  saveMany(contacts: readonly Contact[]): Promise<void>;
+
   /** `true` si un contact a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

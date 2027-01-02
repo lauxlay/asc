@@ -284,6 +284,7 @@ describe("catchUpVisits", () => {
       commissionedOn: null,
       lastStatutoryInspectionOn: null,
       lastVisitBeforeTakeoverOn: null,
+      originRefs: [],
     };
     const deadline = computeDeadlines(unit, contract, [], reference).find(
       ({ kind }) => kind === "visit_6w",
@@ -453,6 +454,7 @@ describe("realignVisits", () => {
           commissionedOn: null,
           lastStatutoryInspectionOn: null,
           lastVisitBeforeTakeoverOn: null,
+          originRefs: [],
         },
         makeContract(),
         [{ id: "v", tenantId: "tenant-a", unitId: "unit-1", completedOn: isoDate(on) }],

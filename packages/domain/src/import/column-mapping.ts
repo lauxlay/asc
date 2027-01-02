@@ -1,4 +1,9 @@
-import { normalizeSearchText } from "../sites/site-search.js";
+import {
+  columnsUsedTwice,
+  type FieldMapping,
+  type FieldSynonyms,
+  suggestFieldMapping,
+} from "./field-mapping.js";
 
 /**
  * Correspondance assistée entre les colonnes d'un fichier et les champs du
@@ -20,6 +25,14 @@ export const IMPORT_FIELDS = [
   "commissionedOn",
   "lastStatutoryInspectionOn",
   "lastVisitBeforeTakeoverOn",
+  // Ajoutés par la spec 015, R2 : client, gardien et accès de l'immeuble.
+  "siteOriginRef",
+  "unitOriginRef",
+  "customerOriginRef",
+  "customerName",
+  "accessInfo",
+  "guardianName",
+  "guardianPhone",
 ] as const;
 
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -37,7 +50,7 @@ export const REQUIRED_IMPORT_FIELDS = [
  * Correspondance : pour chaque champ, l'index de la colonne du fichier qui
  * l'alimente, ou `null` si aucune.
  */
-export type ColumnMapping = Readonly<Record<ImportField, number | null>>;
+export type ColumnMapping = FieldMapping<ImportField>;
 
 /**
  * Noms reconnus par champ (spec 004, R2.2), comparés après normalisation —
@@ -46,7 +59,7 @@ export type ColumnMapping = Readonly<Record<ImportField, number | null>>;
  * L'ordre compte : le premier synonyme trouvé gagne, donc les intitulés les
  * plus spécifiques passent avant les plus vagues (`nom` en dernier recours).
  */
-const SYNONYMS: Readonly<Record<ImportField, readonly string[]>> = {
+const SYNONYMS: FieldSynonyms<ImportField> = {
   siteName: ["immeuble", "residence", "site", "batiment", "nom de l'immeuble", "nom"],
   addressLine: ["adresse", "voie", "rue", "numero et voie", "n° et voie"],
   postalCode: ["code postal", "cp", "codepostal", "code post"],
@@ -86,44 +99,61 @@ const SYNONYMS: Readonly<Record<ImportField, readonly string[]>> = {
     "date dernier entretien",
     "dernier passage",
   ],
+  siteOriginRef: [
+    "reference immeuble",
+    "reference de l'immeuble",
+    "ref immeuble",
+    "ref. immeuble",
+    "code immeuble",
+    "numero immeuble",
+    "n° immeuble",
+    "code site",
+    "reference site",
+    "ref site",
+  ],
+  // « N° appareil » n'arrive ici que si une autre colonne porte déjà le repère.
+  unitOriginRef: [
+    "reference d'origine",
+    "reference appareil",
+    "ref appareil",
+    "ref. appareil",
+    "code appareil",
+    "id appareil",
+    "numero appareil",
+    "n° appareil",
+  ],
+  customerOriginRef: [
+    "reference client",
+    "ref client",
+    "ref. client",
+    "code client",
+    "numero client",
+    "n° client",
+    "code syndic",
+  ],
+  customerName: ["nom du client", "nom client", "client", "syndic", "donneur d'ordre"],
+  accessInfo: [
+    "code d'acces",
+    "codes d'acces",
+    "code acces",
+    "acces",
+    "digicode",
+    "code porte",
+    "consignes d'acces",
+  ],
+  guardianName: ["gardien", "nom du gardien", "gardienne", "concierge"],
+  guardianPhone: [
+    "telephone gardien",
+    "telephone du gardien",
+    "tel gardien",
+    "tel. gardien",
+    "portable gardien",
+  ],
 };
 
-/**
- * Devine la correspondance à partir des noms de colonnes.
- *
- * Une colonne ne peut alimenter qu'un seul champ (R2.4) : dès qu'elle est
- * prise, elle n'est plus proposée. Les champs sont traités dans l'ordre de
- * `IMPORT_FIELDS`, ce qui rend le résultat déterministe.
- */
+/** Devine la correspondance à partir des noms de colonnes (R2.1 à R2.4). */
 export function suggestColumnMapping(headers: readonly string[]): ColumnMapping {
-  const normalized = headers.map((header) => normalizeSearchText(header));
-  const taken = new Set<number>();
-  const mapping: Record<ImportField, number | null> = {
-    siteName: null,
-    addressLine: null,
-    postalCode: null,
-    city: null,
-    reference: null,
-    equipmentType: null,
-    commissionedOn: null,
-    lastStatutoryInspectionOn: null,
-    lastVisitBeforeTakeoverOn: null,
-  };
-
-  for (const field of IMPORT_FIELDS) {
-    for (const synonym of SYNONYMS[field]) {
-      const wanted = normalizeSearchText(synonym);
-      const index = normalized.findIndex(
-        (header, position) => !taken.has(position) && header === wanted,
-      );
-      if (index !== -1) {
-        mapping[field] = index;
-        taken.add(index);
-        break;
-      }
-    }
-  }
-  return mapping;
+  return suggestFieldMapping(headers, IMPORT_FIELDS, SYNONYMS);
 }
 
 /** Champs obligatoires laissés sans colonne (R2.5). */
@@ -133,18 +163,5 @@ export function missingRequiredFields(mapping: ColumnMapping): readonly ImportFi
 
 /** Colonnes affectées à plus d'un champ (R2.4). */
 export function duplicatedColumns(mapping: ColumnMapping): readonly number[] {
-  const seen = new Set<number>();
-  const duplicated = new Set<number>();
-
-  for (const field of IMPORT_FIELDS) {
-    const column = mapping[field];
-    if (column === null) {
-      continue;
-    }
-    if (seen.has(column)) {
-      duplicated.add(column);
-    }
-    seen.add(column);
-  }
-  return [...duplicated].sort((left, right) => left - right);
+  return columnsUsedTwice(mapping, IMPORT_FIELDS);
 }

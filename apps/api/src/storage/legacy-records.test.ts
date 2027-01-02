@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { JsonCustomerRepository } from "../modules/customers/json-customer.repository.js";
 import { JsonSiteRepository } from "../modules/sites/json-site.repository.js";
 import { JsonUnitRepository } from "../modules/units/json-unit.repository.js";
 import { JsonUserRepository } from "../modules/users/json-user.repository.js";
@@ -58,6 +59,32 @@ describe("sites écrits avant le lot L1.2", () => {
 
     expect(site?.customerId).toBeNull();
     expect(site?.name).toBe("Résidence Les Tilleuls");
+  });
+});
+
+describe("fiches écrites avant le lot L1.17", () => {
+  it("se lisent sans référence d'origine ni accès", async () => {
+    await writeLegacyCollection("customers", [
+      { id: "customer-1", tenantId: TENANT, name: "Cabinet Dupont", type: "managing_agent" },
+    ]);
+    await writeLegacyCollection("sites", [
+      {
+        id: "site-1",
+        tenantId: TENANT,
+        customerId: "customer-1",
+        name: "Résidence Les Tilleuls",
+        addressLine: "12 rue des Lilas",
+        postalCode: "69003",
+        city: "Lyon",
+      },
+    ]);
+
+    const customer = await new JsonCustomerRepository(store).findById(TENANT, "customer-1");
+    const site = await new JsonSiteRepository(store).findById(TENANT, "site-1");
+
+    expect(customer?.originRefs).toStrictEqual([]);
+    expect(site?.originRefs).toStrictEqual([]);
+    expect(site?.accessInfo).toBeNull();
   });
 });
 

@@ -41,6 +41,20 @@ export class JsonUnitRepository implements UnitRepository {
     );
   }
 
+  async saveMany(units: readonly Unit[]): Promise<void> {
+    const [first] = units;
+    if (first === undefined) {
+      return;
+    }
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      unitSchema,
+      // Une `Map` garde la place d'une clé déjà connue et ajoute les autres à
+      // la fin : exactement l'ordre d'insertion promis par le port.
+      (existing) => [...new Map([...existing, ...units].map((item) => [item.id, item])).values()],
+    );
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     let deleted = false;
     await this.#store.update({ tenantId, collection: COLLECTION }, unitSchema, (units) => {

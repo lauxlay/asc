@@ -41,6 +41,22 @@ export class JsonCustomerRepository implements CustomerRepository {
     );
   }
 
+  async saveMany(customers: readonly Customer[]): Promise<void> {
+    const [first] = customers;
+    if (first === undefined) {
+      return;
+    }
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      customerSchema,
+      // Une `Map` garde la place d'une clé déjà connue et ajoute les autres à
+      // la fin : exactement l'ordre d'insertion promis par le port.
+      (existing) => [
+        ...new Map([...existing, ...customers].map((item) => [item.id, item])).values(),
+      ],
+    );
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     let deleted = false;
     await this.#store.update({ tenantId, collection: COLLECTION }, customerSchema, (customers) => {

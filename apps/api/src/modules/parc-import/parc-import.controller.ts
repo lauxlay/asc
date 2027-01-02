@@ -31,7 +31,7 @@ export class ParcImportController {
     @CurrentUser() user: JwtPayload,
     @Body(new ZodValidationPipe(analyzeImportRequestSchema)) body: AnalyzeImportRequest,
   ): Promise<AnalyzeImportResponse> {
-    return this.parcImport.analyze(user.tenantId, body.csv, body.mapping);
+    return this.parcImport.analyze(user.tenantId, body);
   }
 
   @Post()
@@ -40,6 +40,6 @@ export class ParcImportController {
     @CurrentUser() user: JwtPayload,
     @Body(new ZodValidationPipe(commitImportRequestSchema)) body: CommitImportRequest,
   ): Promise<CommitImportResponse> {
-    return this.parcImport.commit(user.tenantId, body.csv, body.mapping);
+    return this.parcImport.commit(user.tenantId, body);
   }
 }

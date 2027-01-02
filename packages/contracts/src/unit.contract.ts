@@ -21,6 +21,7 @@ export const unitResponseSchema = z.object({
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
   lastVisitBeforeTakeoverOn: isoDateSchema.nullable(),
+  originRefs: z.array(z.string()).readonly(),
 }) satisfies z.ZodType<Unit>;
 
 export const createUnitRequestSchema = z.object({

@@ -1,5 +1,10 @@
 import type { ColumnMapping } from "@asc/domain";
 import { z } from "zod";
+import {
+  customerAnswersSchema,
+  customerMatchSchema,
+  importIssueSchema,
+} from "./customer-matching.contract.js";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { equipmentTypeSchema } from "./unit.contract.js";
 
@@ -22,13 +27,13 @@ import { equipmentTypeSchema } from "./unit.contract.js";
 export const MAX_CSV_LENGTH = 800_000;
 export const MAX_CSV_ROWS = 5_000;
 
-const csvSchema = z
+export const csvSchema = z
   .string()
   .min(1, "Le fichier est vide")
   .max(MAX_CSV_LENGTH, `Le fichier dépasse ${MAX_CSV_LENGTH} caractères`);
 
 /** Index de colonne, ou `null` quand le champ n'est alimenté par aucune. */
-const columnIndex = z.number().int().nonnegative().nullable();
+export const columnIndex = z.number().int().nonnegative().nullable();
 
 export const columnMappingSchema = z.object({
   siteName: columnIndex,
@@ -42,13 +47,15 @@ export const columnMappingSchema = z.object({
   lastStatutoryInspectionOn: columnIndex,
   /** Ajouté par la spec 014 : facultatif, comme le type d'appareil. */
   lastVisitBeforeTakeoverOn: columnIndex.default(null),
+  /** Ajoutés par la spec 015 : tous facultatifs. */
+  siteOriginRef: columnIndex.default(null),
+  unitOriginRef: columnIndex.default(null),
+  customerOriginRef: columnIndex.default(null),
+  customerName: columnIndex.default(null),
+  accessInfo: columnIndex.default(null),
+  guardianName: columnIndex.default(null),
+  guardianPhone: columnIndex.default(null),
 }) satisfies z.ZodType<ColumnMapping>;
-
-export const importIssueSchema = z.object({
-  /** `null` pour une erreur portant sur le fichier entier. */
-  lineNumber: z.number().int().positive().nullable(),
-  message: z.string(),
-});
 
 /** Ligne d'aperçu : ce que l'import créerait, tel qu'il l'a compris. */
 export const importPreviewRowSchema = z.object({
@@ -62,6 +69,8 @@ export const importPreviewRowSchema = z.object({
   commissionedOn: isoDateSchema.nullable(),
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
   lastVisitBeforeTakeoverOn: isoDateSchema.nullable(),
+  /** Nom du client, ou `null` si la ligne n'en donne pas. */
+  customerName: z.string().nullable(),
   /** `false` = l'appareil rejoint un immeuble déjà au parc. */
   siteIsNew: z.boolean(),
 });
@@ -70,6 +79,7 @@ export const importPreviewRowSchema = z.object({
 export const analyzeImportRequestSchema = z.object({
   csv: csvSchema,
   mapping: columnMappingSchema.nullable().default(null),
+  ...customerAnswersSchema.shape,
 });
 
 export const analyzeImportResponseSchema = z.object({
@@ -83,22 +93,31 @@ export const analyzeImportResponseSchema = z.object({
   createdSiteCount: z.number().int().nonnegative(),
   reusedSiteCount: z.number().int().nonnegative(),
   unitCount: z.number().int().nonnegative(),
+  createdCustomerCount: z.number().int().nonnegative(),
+  createdContactCount: z.number().int().nonnegative(),
+  /** Clients à créer dont le fichier ne dit pas le type (spec 015, R5). */
+  untypedCustomerCount: z.number().int().nonnegative(),
+  customerMatches: z.array(customerMatchSchema),
   issues: z.array(importIssueSchema),
+  /** À savoir, sans bloquer l'import. */
+  notices: z.array(importIssueSchema),
   preview: z.array(importPreviewRowSchema),
 });
 
 export const commitImportRequestSchema = z.object({
   csv: csvSchema,
   mapping: columnMappingSchema,
+  ...customerAnswersSchema.shape,
 });
 
 export const commitImportResponseSchema = z.object({
   createdSiteCount: z.number().int().nonnegative(),
   reusedSiteCount: z.number().int().nonnegative(),
   createdUnitCount: z.number().int().nonnegative(),
+  createdCustomerCount: z.number().int().nonnegative(),
+  createdContactCount: z.number().int().nonnegative(),
 });
 
-export type ImportIssue = z.infer<typeof importIssueSchema>;
 export type ImportPreviewRow = z.infer<typeof importPreviewRowSchema>;
 export type AnalyzeImportRequest = z.infer<typeof analyzeImportRequestSchema>;
 export type AnalyzeImportResponse = z.infer<typeof analyzeImportResponseSchema>;

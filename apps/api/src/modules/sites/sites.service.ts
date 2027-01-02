@@ -79,6 +79,8 @@ export class SitesService {
       addressLine: input.addressLine,
       postalCode: input.postalCode,
       city: input.city,
+      accessInfo: input.accessInfo,
+      originRefs: [],
     };
     await this.sites.save(site);
     return site;
@@ -99,6 +101,7 @@ export class SitesService {
       ...(changes.addressLine === undefined ? {} : { addressLine: changes.addressLine }),
       ...(changes.postalCode === undefined ? {} : { postalCode: changes.postalCode }),
       ...(changes.city === undefined ? {} : { city: changes.city }),
+      ...(changes.accessInfo === undefined ? {} : { accessInfo: changes.accessInfo }),
     };
     await this.sites.save(updated);
     return updated;

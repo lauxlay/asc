@@ -12,6 +12,13 @@ import { z } from "zod";
 /** Champ d'adresse : non vide une fois les espaces de bord retirés. */
 const addressField = z.string().trim().min(1);
 
+/** Codes, clés, consignes : vide vaut `null`, jamais `""` (spec 015). */
+const accessInfoField = z
+  .string()
+  .trim()
+  .nullable()
+  .transform((value) => (value === "" ? null : value));
+
 export const siteResponseSchema = z.object({
   id: z.string(),
   tenantId: z.string(),
@@ -20,6 +27,8 @@ export const siteResponseSchema = z.object({
   addressLine: z.string(),
   postalCode: z.string(),
   city: z.string(),
+  accessInfo: z.string().nullable(),
+  originRefs: z.array(z.string()).readonly(),
 }) satisfies z.ZodType<Site>;
 
 export const createSiteRequestSchema = z.object({
@@ -29,10 +38,25 @@ export const createSiteRequestSchema = z.object({
   addressLine: addressField,
   postalCode: addressField,
   city: addressField,
+  accessInfo: accessInfoField.default(null),
 });
 
-/** `PATCH` : seuls les champs fournis sont modifiés. */
-export const updateSiteRequestSchema = createSiteRequestSchema.partial();
+/**
+ * `PATCH` : seuls les champs fournis sont modifiés.
+ *
+ * Écrit en entier plutôt que dérivé de la création : `.partial()` garde les
+ * valeurs par défaut, et renommer un immeuble le détachait de son client.
+ */
+export const updateSiteRequestSchema = z
+  .object({
+    customerId: z.string().trim().min(1).nullable(),
+    name: addressField,
+    addressLine: addressField,
+    postalCode: addressField,
+    city: addressField,
+    accessInfo: accessInfoField,
+  })
+  .partial();
 
 export const siteListResponseSchema = z.object({
   items: z.array(siteResponseSchema),

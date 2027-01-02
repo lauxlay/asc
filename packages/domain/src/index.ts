@@ -97,6 +97,7 @@ export {
   type VisitDeadlineKind,
 } from "./equipment/maintenance-rules.js";
 export { DomainError } from "./errors.js";
+export type { ImportIssue } from "./import/cells.js";
 export {
   type ColumnMapping,
   duplicatedColumns,
@@ -106,11 +107,32 @@ export {
   REQUIRED_IMPORT_FIELDS,
   suggestColumnMapping,
 } from "./import/column-mapping.js";
+export type { PlannedContact } from "./import/contact-collector.js";
 export { type CsvRow, type CsvSeparator, type CsvTable, parseCsv } from "./import/csv.js";
 export {
+  buildCustomerImportPlan,
+  type CustomerAnswers,
+  type CustomerImportPlan,
+  NO_CUSTOMER_ANSWERS,
+} from "./import/customer-import-plan.js";
+export {
+  CUSTOMER_IMPORT_FIELDS,
+  type CustomerColumnMapping,
+  type CustomerImportField,
+  REQUIRED_CUSTOMER_IMPORT_FIELDS,
+  suggestCustomerColumnMapping,
+} from "./import/customer-mapping.js";
+export type {
+  CustomerCandidate,
+  CustomerDecision,
+  CustomerDecisions,
+  CustomerMatch,
+  PlannedCustomer,
+} from "./import/customer-matcher.js";
+export {
   buildImportPlan,
-  type ImportIssue,
   type ImportPlan,
+  type ParcCustomerContext,
   type PlannedSite,
   type PlannedUnit,
   siteKeyOf,

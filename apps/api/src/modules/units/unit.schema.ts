@@ -29,6 +29,8 @@ export const unitSchema = z.object({
   lastStatutoryInspectionOn: isoDateSchema.nullable(),
   /** Ajouté au lot L1.13 : inconnue sur tout appareil antérieur (spec 014). */
   lastVisitBeforeTakeoverOn: isoDateSchema.nullable().default(null),
+  /** Ajouté au lot L1.17 : absent des fichiers écrits avant (spec 015). */
+  originRefs: z.array(z.string().min(1)).readonly().default([]),
 }) satisfies z.ZodType<Unit>;
 
 /** Le schéma et l'entité du domaine ne peuvent pas diverger sans casser le typecheck. */

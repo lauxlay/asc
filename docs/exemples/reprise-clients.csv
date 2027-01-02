@@ -1,0 +1,7 @@
+Code client;Client;Type;Contact;Fonction;E-mail;Téléphone
+CL-101;Cabinet Verdier;Syndic;Hélène Caron;Gestionnaire;h.caron@exemple.test;04 00 00 01 01
+CL-101;Cabinet Verdier;Syndic;Julien Morel;Comptable;;04 00 00 01 02
+CL-102;Agence Bellecombe;Syndic;Sophie Lemaire;Gestionnaire;s.lemaire@exemple.test;400000103
+CL-103;SDC Les Érables;Copropriété;Marc Olivier;Président du conseil syndical;;04 00 00 01 04
+CL-104;Hôtel des Quais;Professionnel;;;accueil@exemple.test;04 00 00 01 05
+CL-119;Verdier SARL;Syndic;Nadia Blin;Assistante;;04 00 00 01 06

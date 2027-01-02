@@ -1,7 +1,12 @@
 import {
+  type AnalyzeCustomerImportResponse,
   type AnalyzeImportResponse,
   type AssignWorkOrderRequest,
+  type analyzeCustomerImportRequestSchema,
+  analyzeCustomerImportResponseSchema,
+  type analyzeImportRequestSchema,
   analyzeImportResponseSchema,
+  type CommitCustomerImportResponse,
   type CommitImportResponse,
   type ComplianceDeadlineListResponse,
   type ComplianceQuery,
@@ -19,6 +24,9 @@ import {
   type CreateWorkOrderRequest,
   type CustomerListResponse,
   type CustomerResponse,
+  type commitCustomerImportRequestSchema,
+  commitCustomerImportResponseSchema,
+  type commitImportRequestSchema,
   commitImportResponseSchema,
   complianceDeadlineListResponseSchema,
   complianceResponseSchema,
@@ -45,6 +53,7 @@ import {
   siteResponseSchema,
   type UnitListResponse,
   type UnitResponse,
+  type UpdateSiteRequest,
   type UpdateUnitRequest,
   type UpdateUserRequest,
   type UpdateWorkOrderRequest,
@@ -62,7 +71,6 @@ import {
   workOrderListResponseSchema,
   workOrderResponseSchema,
 } from "@asc/contracts";
-import type { ColumnMapping } from "@asc/domain";
 import { type ZodType, z } from "zod";
 
 /**
@@ -184,11 +192,7 @@ export function setSiteCustomer(
   siteId: string,
   customerId: string | null,
 ): Promise<SiteResponse> {
-  return request(`/sites/${encodeURIComponent(siteId)}`, siteResponseSchema, {
-    method: "PATCH",
-    body: { customerId },
-    token,
-  });
+  return updateSite(token, siteId, { customerId });
 }
 
 export function listCustomers(token: string): Promise<CustomerListResponse> {
@@ -242,6 +246,18 @@ export function listContactsOfSite(token: string, siteId: string): Promise<Conta
 
 export function getSite(token: string, siteId: string): Promise<SiteResponse> {
   return request(`/sites/${encodeURIComponent(siteId)}`, siteResponseSchema, { token });
+}
+
+export function updateSite(
+  token: string,
+  siteId: string,
+  changes: UpdateSiteRequest,
+): Promise<SiteResponse> {
+  return request(`/sites/${encodeURIComponent(siteId)}`, siteResponseSchema, {
+    method: "PATCH",
+    body: changes,
+    token,
+  });
 }
 
 export function createSite(token: string, site: CreateSiteRequest): Promise<SiteResponse> {
@@ -462,24 +478,41 @@ export function getCompliance(token: string, query: ComplianceQuery): Promise<Co
 /** Analyse un CSV sans rien écrire. `mapping` à `null` = laisser deviner. */
 export function analyzeImport(
   token: string,
-  csv: string,
-  mapping: ColumnMapping | null,
+  body: z.input<typeof analyzeImportRequestSchema>,
 ): Promise<AnalyzeImportResponse> {
   return request("/parc-import/analyze", analyzeImportResponseSchema, {
     method: "POST",
-    body: { csv, mapping },
+    body,
     token,
   });
 }
 
 export function commitImport(
   token: string,
-  csv: string,
-  mapping: ColumnMapping,
+  body: z.input<typeof commitImportRequestSchema>,
 ): Promise<CommitImportResponse> {
-  return request("/parc-import", commitImportResponseSchema, {
+  return request("/parc-import", commitImportResponseSchema, { method: "POST", body, token });
+}
+
+/** Import des clients et contacts (spec 015). */
+export function analyzeCustomerImport(
+  token: string,
+  body: z.input<typeof analyzeCustomerImportRequestSchema>,
+): Promise<AnalyzeCustomerImportResponse> {
+  return request("/customer-import/analyze", analyzeCustomerImportResponseSchema, {
     method: "POST",
-    body: { csv, mapping },
+    body,
+    token,
+  });
+}
+
+export function commitCustomerImport(
+  token: string,
+  body: z.input<typeof commitCustomerImportRequestSchema>,
+): Promise<CommitCustomerImportResponse> {
+  return request("/customer-import", commitCustomerImportResponseSchema, {
+    method: "POST",
+    body,
     token,
   });
 }

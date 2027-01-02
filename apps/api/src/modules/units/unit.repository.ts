@@ -22,6 +22,12 @@ export interface UnitRepository {
   /** Insère ou remplace l'appareil, selon son `id`. */
   save(unit: Unit): Promise<void>;
 
+  /**
+   * Comme `save`, pour toute une liste **du même tenant** et en une seule
+   * écriture : un import n'est jamais à moitié enregistré.
+   */
+  saveMany(units: readonly Unit[]): Promise<void>;
+
   /** `true` si un appareil a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

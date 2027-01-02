@@ -97,6 +97,30 @@ export function describeContactRepositoryContract(
       });
     });
 
+    describe("saveMany", () => {
+      it("ajoute et remplace en une fois, sans changer l'ordre", async () => {
+        await repository.save(makeContact({ id: "contact-1" }));
+        await repository.save(makeContact({ id: "contact-2" }));
+        const changed = makeContact({ id: "contact-1", name: "Modifié" });
+
+        await repository.saveMany([makeContact({ id: "contact-3" }), changed]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          changed,
+          makeContact({ id: "contact-2" }),
+          makeContact({ id: "contact-3" }),
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.save(makeContact());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
+      });
+    });
+
     describe("findAll", () => {
       it("rend une liste vide pour un tenant sans données", async () => {
         expect(await repository.findAll("tenant-vide")).toStrictEqual([]);

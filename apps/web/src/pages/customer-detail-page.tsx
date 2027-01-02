@@ -2,6 +2,7 @@ import { createContactRequestSchema } from "@asc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { OriginRefs } from "@/components/origin-refs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -88,7 +89,9 @@ export function CustomerDetailPage(): React.JSX.Element {
     },
     onSuccess: async () => {
       setAddingContact(false);
-      await queryClient.invalidateQueries({ queryKey: ["contacts", customerId] });
+      // Toutes les listes de contacts : la fiche de l'immeuble et la saisie
+      // d'une panne lisent aussi son gardien.
+      await queryClient.invalidateQueries({ queryKey: ["contacts"] });
     },
     onError: (cause: unknown) => {
       setFormError(cause instanceof Error ? cause.message : "Ajout impossible");
@@ -132,6 +135,7 @@ export function CustomerDetailPage(): React.JSX.Element {
             {CUSTOMER_TYPE_LABELS[customer.data.type]}
           </p>
         )}
+        {customer.data !== undefined && <OriginRefs refs={customer.data.originRefs} />}
       </div>
 
       <div className="space-y-3">

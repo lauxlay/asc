@@ -23,6 +23,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
     lastVisitBeforeTakeoverOn: null,
+    originRefs: [],
     ...overrides,
   };
 }

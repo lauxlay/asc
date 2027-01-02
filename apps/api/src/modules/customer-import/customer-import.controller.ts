@@ -40,6 +40,6 @@ export class CustomerImportController {
     @Body(new ZodValidationPipe(commitCustomerImportRequestSchema))
     body: CommitCustomerImportRequest,
   ): Promise<CommitCustomerImportResponse> {
-    return this.customerImport.commit(user.tenantId, body);
+    return this.customerImport.commit(user.tenantId, user.sub, body);
   }
 }

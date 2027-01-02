@@ -18,6 +18,11 @@ export type ImportRequest<Mapping, Answers> = Answers & {
   readonly mapping: Mapping;
 };
 
+/** À la confirmation s'ajoute le nom du fichier, pour le journal (spec 017). */
+export type ImportCommit<Mapping, Answers> = ImportRequest<Mapping, Answers> & {
+  readonly fileName: string | null;
+};
+
 export interface FileImport<Mapping, Answers, Analysis, Result> {
   readonly fileName: string | null;
   /** Feuilles remplies du classeur ; une seule pour un CSV. */
@@ -54,7 +59,7 @@ export function useFileImport<
 }: {
   noAnswers: Answers;
   analyze: (request: ImportRequest<Mapping | null, Answers>) => Promise<Analysis>;
-  commit: (request: ImportRequest<Mapping, Answers>) => Promise<Result>;
+  commit: (request: ImportCommit<Mapping, Answers>) => Promise<Result>;
 }): FileImport<Mapping, Answers, Analysis, Result> {
   const queryClient = useQueryClient();
   const [fileName, setFileName] = useState<string | null>(null);
@@ -210,8 +215,18 @@ export function useFileImport<
     commit: () => {
       if (sheet !== null && mapping !== null) {
         setError(null);
-        commitMutation.mutate({ ...answers, csv: sheet.csv, mapping });
+        commitMutation.mutate({
+          ...answers,
+          csv: sheet.csv,
+          mapping,
+          fileName: journalNameOf(fileName, sheets.length > 1 ? sheet.name : null),
+        });
       }
     },
   };
+}
+
+/** « reprise.xlsx — Contrats » ; 255 caractères au plus, la limite du contrat. */
+function journalNameOf(fileName: string | null, sheetName: string | null): string | null {
+  return fileName === null ? null : [fileName, sheetName ?? []].flat().join(" — ").slice(0, 255);
 }

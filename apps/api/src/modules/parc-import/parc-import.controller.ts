@@ -40,6 +40,6 @@ export class ParcImportController {
     @CurrentUser() user: JwtPayload,
     @Body(new ZodValidationPipe(commitImportRequestSchema)) body: CommitImportRequest,
   ): Promise<CommitImportResponse> {
-    return this.parcImport.commit(user.tenantId, body);
+    return this.parcImport.commit(user.tenantId, user.sub, body);
   }
 }

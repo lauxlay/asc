@@ -43,4 +43,10 @@ export class InMemoryCustomerRepository implements CustomerRepository {
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     return this.#customers.delete(InMemoryCustomerRepository.#keyOf(tenantId, id));
   }
+
+  async deleteMany(tenantId: Id, ids: readonly Id[]): Promise<void> {
+    for (const id of ids) {
+      await this.deleteById(tenantId, id);
+    }
+  }
 }

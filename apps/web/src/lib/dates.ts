@@ -38,3 +38,15 @@ export function formatLongDate(day: string, today: string): string {
   const year = day.slice(0, 4);
   return year === today.slice(0, 4) ? label : `${label} ${year}`;
 }
+
+/** Un instant se lit à l'heure de l'utilisateur, au contraire d'un jour. */
+const DATE_TIME = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** « 5 janv. 2027, 14:05 » */
+export const formatDateTime = (instant: string) => ordinal(DATE_TIME.format(new Date(instant)));

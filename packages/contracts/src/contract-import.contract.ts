@@ -3,7 +3,7 @@ import { z } from "zod";
 import { importIssueSchema } from "./customer-matching.contract.js";
 import { isoDateSchema } from "./iso-date.schema.js";
 import { contractTypeSchema } from "./maintenance-contract.contract.js";
-import { columnIndex, csvSchema } from "./parc-import.contract.js";
+import { columnIndex, csvSchema, importFileNameSchema } from "./parc-import.contract.js";
 
 /** Contrats de l'import des contrats d'entretien (spec 016). */
 
@@ -55,6 +55,7 @@ export const analyzeContractImportResponseSchema = z.object({
 
 export const commitContractImportRequestSchema = z.object({
   csv: csvSchema,
+  fileName: importFileNameSchema,
   mapping: contractColumnMappingSchema,
   ...contractAnswersSchema.shape,
 });

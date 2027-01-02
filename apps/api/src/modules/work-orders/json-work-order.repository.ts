@@ -111,6 +111,16 @@ export class JsonWorkOrderRepository implements WorkOrderRepository {
     return deleted;
   }
 
+  async deleteMany(tenantId: Id, ids: readonly Id[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const removed = new Set(ids);
+    await this.#store.update({ tenantId, collection: COLLECTION }, workOrderSchema, (existing) =>
+      existing.filter((item) => !removed.has(item.id)),
+    );
+  }
+
   /** Ordre du fichier, c'est-à-dire l'ordre de création. */
   async #insertionOrder(tenantId: Id): Promise<readonly WorkOrder[]> {
     return this.#store.read({ tenantId, collection: COLLECTION }, workOrderSchema);

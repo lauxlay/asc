@@ -57,3 +57,11 @@ Les décisions d'architecture restent dans les [ADR](docs/03-application/decisio
 **Raison :** validé par le propriétaire en fusionnant la PR #20, où ces trois choix étaient posés.
 
 **Note :** [spec 015](docs/specs/015-reprise-clients-contacts.md)
+
+## 2027-01-02 - Reprise des contrats : quatre règles
+
+**Décision :** à l'import, une seule réponse par fichier dit ce que signifient les dates de fin passées ; une dernière visite inconnue est signalée sans bloquer ; un immeuble cité seul couvre tous ses appareils ; un code postal à quatre chiffres retrouve son zéro.
+
+**Raison :** validé par le propriétaire en fusionnant la PR #21, où ces quatre choix étaient posés.
+
+**Note :** [spec 016](docs/specs/016-reprise-contrats-excel.md)

@@ -32,6 +32,9 @@ export const csvSchema = z
   .min(1, "Le fichier est vide")
   .max(MAX_CSV_LENGTH, `Le fichier dépasse ${MAX_CSV_LENGTH} caractères`);
 
+/** Nom du fichier déposé, pour le journal des imports (spec 017). */
+export const importFileNameSchema = z.string().trim().min(1).max(255).nullable().default(null);
+
 /** Index de colonne, ou `null` quand le champ n'est alimenté par aucune. */
 export const columnIndex = z.number().int().nonnegative().nullable();
 
@@ -106,6 +109,7 @@ export const analyzeImportResponseSchema = z.object({
 
 export const commitImportRequestSchema = z.object({
   csv: csvSchema,
+  fileName: importFileNameSchema,
   mapping: columnMappingSchema,
   ...customerAnswersSchema.shape,
 });

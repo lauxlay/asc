@@ -14,6 +14,7 @@ import {
   isoDate,
   lastCompletedVisitOn,
   missingVisits,
+  PERIODIC_VISIT_SUMMARY,
   type ScheduledVisit,
   scheduleVisits,
   type Unit,
@@ -45,7 +46,8 @@ export class VisitGenerationService {
   ) {}
 
   async generate(contract: Contract): Promise<GenerateVisitsResponse> {
-    return this.generateMany(contract.tenantId, [contract]);
+    const { visitIds: _ids, ...response } = await this.generateMany(contract.tenantId, [contract]);
+    return response;
   }
 
   /**
@@ -56,7 +58,7 @@ export class VisitGenerationService {
   async generateMany(
     tenantId: Id,
     contracts: readonly Contract[],
-  ): Promise<GenerateVisitsResponse> {
+  ): Promise<GenerateVisitsResponse & { readonly visitIds: readonly Id[] }> {
     const generatedOn = today();
     const [units, workOrders] = await Promise.all([
       this.units.findAll(tenantId),
@@ -123,7 +125,7 @@ export class VisitGenerationService {
       // dans le backlog, ce qui est le bon ordre.
       priority: "normal",
       unitId: visit.unitId,
-      summary: "Visite périodique",
+      summary: PERIODIC_VISIT_SUMMARY,
       onSiteContact: null,
       followUpOf: null,
       // `reportCount` et `reportedAt` décrivent des signalements, notion qui n'a
@@ -143,6 +145,7 @@ export class VisitGenerationService {
     await this.workOrders.createMany(drafts);
 
     return {
+      visitIds: drafts.map((draft) => draft.id),
       created: drafts.length,
       alreadyPlanned,
       coveredUntil,
@@ -160,10 +163,13 @@ export class VisitGenerationService {
     await this.generateManyQuietly(contract.tenantId, [contract]);
   }
 
-  /** @returns le nombre de visites créées, `null` si la génération a échoué */
-  async generateManyQuietly(tenantId: Id, contracts: readonly Contract[]): Promise<number | null> {
+  /** @returns les visites créées, `null` si la génération a échoué */
+  async generateManyQuietly(
+    tenantId: Id,
+    contracts: readonly Contract[],
+  ): Promise<readonly Id[] | null> {
     try {
-      return (await this.generateMany(tenantId, contracts)).created;
+      return (await this.generateMany(tenantId, contracts)).visitIds;
     } catch (error) {
       this.#logger.warn(
         `Visites non générées pour ${contracts.length} contrat(s), dont ${contracts[0]?.reference ?? "aucun"} : ${String(error)}`,

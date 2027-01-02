@@ -6,7 +6,7 @@ import {
   customerMatchSchema,
   importIssueSchema,
 } from "./customer-matching.contract.js";
-import { columnIndex, csvSchema } from "./parc-import.contract.js";
+import { columnIndex, csvSchema, importFileNameSchema } from "./parc-import.contract.js";
 
 /** Contrats de l'import des clients et contacts (spec 015). */
 
@@ -56,6 +56,7 @@ export const analyzeCustomerImportResponseSchema = z.object({
 
 export const commitCustomerImportRequestSchema = z.object({
   csv: csvSchema,
+  fileName: importFileNameSchema,
   mapping: customerColumnMappingSchema,
   ...customerAnswersSchema.shape,
 });

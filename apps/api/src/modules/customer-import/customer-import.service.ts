@@ -19,6 +19,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CONTACT_REPOSITORY, CUSTOMER_REPOSITORY } from "../../common/tokens.js";
 import type { ContactRepository } from "../contacts/contact.repository.js";
 import type { CustomerRepository } from "../customers/customer.repository.js";
+import { ImportJournalService } from "../import-runs/import-journal.service.js";
 import {
   assertExecutable,
   assertRowCount,
@@ -39,6 +40,7 @@ export class CustomerImportService {
   constructor(
     @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
     @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
+    @Inject(ImportJournalService) private readonly journal: ImportJournalService,
   ) {}
 
   async analyze(
@@ -87,6 +89,7 @@ export class CustomerImportService {
   /** Tout ou rien : la validation est finie avant la première écriture. */
   async commit(
     tenantId: Id,
+    userId: Id,
     request: CommitCustomerImportRequest,
   ): Promise<CommitCustomerImportResponse> {
     const table = parseCsv(request.csv);
@@ -99,6 +102,11 @@ export class CustomerImportService {
     const contacts = contactRecordsOf(tenantId, plan.contacts, records.idOf, (key) => {
       throw new DomainError(`Contact d'immeuble inattendu : ${key}`);
     });
+    await this.journal.record(
+      { tenantId, userId, kind: "customers", fileName: request.fileName },
+      { customers: records.toSave, contacts },
+      { customers: existing, sites: [] },
+    );
     await this.customers.saveMany(records.toSave);
     await this.contacts.saveMany(contacts);
     return countsOf(plan);

@@ -22,6 +22,12 @@ export interface SiteRepository {
   /** Insère ou remplace le site, selon son `id`. */
   save(site: Site): Promise<void>;
 
+  /**
+   * Comme `save`, pour toute une liste **du même tenant** et en une seule
+   * écriture : un import n'est jamais à moitié enregistré.
+   */
+  saveMany(sites: readonly Site[]): Promise<void>;
+
   /** `true` si un site a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

@@ -26,6 +26,8 @@ function makeSite(overrides: Partial<Site> = {}): Site {
     addressLine: "12 rue des Lilas",
     postalCode: "69003",
     city: "Lyon",
+    accessInfo: null,
+    originRefs: [],
     ...overrides,
   };
 }
@@ -40,6 +42,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     commissionedOn: null,
     lastStatutoryInspectionOn: null,
     lastVisitBeforeTakeoverOn: null,
+    originRefs: [],
     ...overrides,
   };
 }

@@ -18,6 +18,13 @@ const NOTHING_MAPPED: ColumnMapping = {
   commissionedOn: null,
   lastStatutoryInspectionOn: null,
   lastVisitBeforeTakeoverOn: null,
+  siteOriginRef: null,
+  unitOriginRef: null,
+  customerOriginRef: null,
+  customerName: null,
+  accessInfo: null,
+  guardianName: null,
+  guardianPhone: null,
 };
 
 describe("suggestColumnMapping", () => {
@@ -41,6 +48,13 @@ describe("suggestColumnMapping", () => {
       commissionedOn: 5,
       lastStatutoryInspectionOn: null,
       lastVisitBeforeTakeoverOn: null,
+      siteOriginRef: null,
+      unitOriginRef: null,
+      customerOriginRef: null,
+      customerName: null,
+      accessInfo: null,
+      guardianName: null,
+      guardianPhone: null,
     });
   });
 
@@ -49,6 +63,31 @@ describe("suggestColumnMapping", () => {
 
     expect(mapping.lastStatutoryInspectionOn).toBe(0);
     expect(mapping.lastVisitBeforeTakeoverOn).toBe(1);
+  });
+
+  it("reconnaît le client, le gardien et l'accès (spec 015)", () => {
+    const mapping = suggestColumnMapping([
+      "Réf. immeuble",
+      "Syndic",
+      "Code client",
+      "Gardien",
+      "Tél gardien",
+      "Code d'accès",
+    ]);
+
+    expect(mapping.siteOriginRef).toBe(0);
+    expect(mapping.customerName).toBe(1);
+    expect(mapping.customerOriginRef).toBe(2);
+    expect(mapping.guardianName).toBe(3);
+    expect(mapping.guardianPhone).toBe(4);
+    expect(mapping.accessInfo).toBe(5);
+  });
+
+  it("garde « N° appareil » pour l'origine quand une autre colonne porte le repère", () => {
+    const mapping = suggestColumnMapping(["N° appareil", "Repère"]);
+
+    expect(mapping.reference).toBe(1);
+    expect(mapping.unitOriginRef).toBe(0);
   });
 
   it("ignore la casse, les accents et les espaces superflus", () => {

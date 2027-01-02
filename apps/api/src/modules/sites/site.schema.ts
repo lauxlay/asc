@@ -26,6 +26,9 @@ export const siteSchema = z.object({
   addressLine: z.string().min(1),
   postalCode: z.string().min(1),
   city: z.string().min(1),
+  accessInfo: z.string().min(1).nullable().default(null),
+  /** Ajouté au lot L1.17 : absent des fichiers écrits avant (spec 015). */
+  originRefs: z.array(z.string().min(1)).readonly().default([]),
 }) satisfies z.ZodType<Site>;
 
 /** Le schéma et l'entité du domaine ne peuvent pas diverger sans casser le typecheck. */

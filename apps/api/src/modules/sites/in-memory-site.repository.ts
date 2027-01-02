@@ -32,6 +32,12 @@ export class InMemorySiteRepository implements SiteRepository {
     this.#sites.set(InMemorySiteRepository.#keyOf(site.tenantId, site.id), { ...site });
   }
 
+  async saveMany(sites: readonly Site[]): Promise<void> {
+    for (const site of sites) {
+      await this.save(site);
+    }
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     return this.#sites.delete(InMemorySiteRepository.#keyOf(tenantId, id));
   }

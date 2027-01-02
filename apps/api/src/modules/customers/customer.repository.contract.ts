@@ -24,6 +24,7 @@ function makeCustomer(overrides: Partial<Customer> = {}): Customer {
     tenantId: TENANT_A,
     name: "Cabinet Dupont",
     type: "managing_agent",
+    originRefs: ["CL-1"],
     ...overrides,
   };
 }
@@ -89,6 +90,30 @@ export function describeCustomerRepositoryContract(
         expect(await repository.findById(TENANT_A, "customer-2")).toStrictEqual(
           makeCustomer({ id: "customer-2" }),
         );
+      });
+    });
+
+    describe("saveMany", () => {
+      it("ajoute et remplace en une fois, sans changer l'ordre", async () => {
+        await repository.save(makeCustomer({ id: "customer-1" }));
+        await repository.save(makeCustomer({ id: "customer-2" }));
+        const changed = makeCustomer({ id: "customer-1", name: "Modifié" });
+
+        await repository.saveMany([makeCustomer({ id: "customer-3" }), changed]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          changed,
+          makeCustomer({ id: "customer-2" }),
+          makeCustomer({ id: "customer-3" }),
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.save(makeCustomer());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
       });
     });
 

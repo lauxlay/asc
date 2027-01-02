@@ -41,6 +41,20 @@ export class JsonSiteRepository implements SiteRepository {
     );
   }
 
+  async saveMany(sites: readonly Site[]): Promise<void> {
+    const [first] = sites;
+    if (first === undefined) {
+      return;
+    }
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      siteSchema,
+      // Une `Map` garde la place d'une clé déjà connue et ajoute les autres à
+      // la fin : exactement l'ordre d'insertion promis par le port.
+      (existing) => [...new Map([...existing, ...sites].map((item) => [item.id, item])).values()],
+    );
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     let deleted = false;
     await this.#store.update({ tenantId, collection: COLLECTION }, siteSchema, (sites) => {

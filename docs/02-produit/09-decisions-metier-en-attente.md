@@ -242,7 +242,7 @@ Le code postal n'est **pas** contraint à cinq chiffres. Une reprise de parc exi
 
 Réimporter un appareil déjà présent est une **erreur**, signalée ligne par ligne. Une mise à jour silencieuse écraserait des données saisies après l'import initial. La réconciliation d'un import avec un parc existant est un sujet à part entière, prévu au lot L1.18.
 
-Corollaire non tranché : les immeubles créés par import ne sont rattachés à **aucun client**, parce que le CSV ne porte pas le type de client, obligatoire à la création. Faire correspondre un nom de syndic par approximation relève de L1.17.
+Le rattachement au client est réglé par la [spec 015](../specs/015-reprise-clients-contacts.md) : même référence ou même nom, c'est lui ; nom proche, le logiciel demande et attend. Le type manquant se choisit une fois par import.
 
 ### C4 — Suppressions : refus ou cascade ?
 

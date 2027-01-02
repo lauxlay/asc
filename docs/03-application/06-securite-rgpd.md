@@ -17,6 +17,7 @@
 | Adresses envoyées au service de cartes | Intérêt légitime | L'adresse seule, sans nom, contact ni code d'accès |
 | Signalements usagers (QR cabine) | Intérêt légitime | Minimisation : pas de compte requis, téléphone optionnel |
 | Contacts clients | Exécution du contrat | Durées de conservation définies |
+| Codes d'accès des immeubles | Exécution du contrat | Jamais dans la recherche, ni dans un message d'import. Aujourd'hui visibles de tout utilisateur connecté : à limiter avec les droits (L1.15) |
 | Photos d'intervention | Exécution du contrat | Consigne : pas de personnes identifiables |
 
 - Hébergement UE exclusivement ; sous-traitants listés (DPA) ; registre des traitements dès le départ.

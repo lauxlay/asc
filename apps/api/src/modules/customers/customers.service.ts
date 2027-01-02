@@ -43,6 +43,7 @@ export class CustomersService {
       tenantId,
       name: input.name,
       type: input.type,
+      originRefs: [],
     };
     await this.customers.save(customer);
     return customer;

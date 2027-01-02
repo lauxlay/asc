@@ -59,6 +59,7 @@ export class UnitsService {
       commissionedOn: input.commissionedOn,
       lastStatutoryInspectionOn: input.lastStatutoryInspectionOn,
       lastVisitBeforeTakeoverOn: input.lastVisitBeforeTakeoverOn,
+      originRefs: [],
     };
     await this.units.save(unit);
     return unit;

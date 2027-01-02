@@ -16,6 +16,7 @@ export const customerResponseSchema = z.object({
   tenantId: z.string(),
   name: z.string(),
   type: customerTypeSchema,
+  originRefs: z.array(z.string()).readonly(),
 }) satisfies z.ZodType<Customer>;
 
 export const createCustomerRequestSchema = z.object({

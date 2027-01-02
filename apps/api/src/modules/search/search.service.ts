@@ -70,7 +70,11 @@ export class SearchService {
     const candidates: Candidate[] = [];
 
     for (const site of sites) {
-      const quality = matchQualityOf([site.name, site.addressLine, site.postalCode, site.city], q);
+      const quality = matchQualityOf(
+        // `accessInfo` en est absent volontairement (spec 015, R9).
+        [site.name, site.addressLine, site.postalCode, site.city, ...site.originRefs],
+        q,
+      );
       if (quality !== null) {
         candidates.push({
           kind: "site",
@@ -88,7 +92,7 @@ export class SearchService {
       // Cherchable **par le nom ou l'adresse de son immeuble** : un gardien dit
       // « c'est aux Tilleuls », jamais « c'est l'appareil A » (spec 010).
       const quality = matchQualityOf(
-        [unit.reference, site?.name, site?.addressLine, site?.city],
+        [unit.reference, site?.name, site?.addressLine, site?.city, ...unit.originRefs],
         q,
       );
       if (quality !== null) {
@@ -105,7 +109,7 @@ export class SearchService {
     }
 
     for (const customer of customers) {
-      const quality = matchQualityOf([customer.name], q);
+      const quality = matchQualityOf([customer.name, ...customer.originRefs], q);
       if (quality !== null) {
         candidates.push({
           kind: "customer",

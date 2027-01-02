@@ -41,6 +41,22 @@ export class JsonContactRepository implements ContactRepository {
     );
   }
 
+  async saveMany(contacts: readonly Contact[]): Promise<void> {
+    const [first] = contacts;
+    if (first === undefined) {
+      return;
+    }
+    await this.#store.update(
+      { tenantId: first.tenantId, collection: COLLECTION },
+      contactSchema,
+      // Une `Map` garde la place d'une clé déjà connue et ajoute les autres à
+      // la fin : exactement l'ordre d'insertion promis par le port.
+      (existing) => [
+        ...new Map([...existing, ...contacts].map((item) => [item.id, item])).values(),
+      ],
+    );
+  }
+
   async deleteById(tenantId: Id, id: Id): Promise<boolean> {
     let deleted = false;
     await this.#store.update({ tenantId, collection: COLLECTION }, contactSchema, (contacts) => {

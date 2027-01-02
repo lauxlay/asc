@@ -51,6 +51,7 @@ describe("CRUD /customers", () => {
         id: expect.stringMatching(UUID_PATTERN) as unknown,
         tenantId: "default",
         ...TEST_CUSTOMER,
+        originRefs: [],
       });
     });
 
@@ -142,6 +143,7 @@ describe("CRUD /customers", () => {
         tenantId: "default",
         name: TEST_CUSTOMER.name,
         type: "condominium",
+        originRefs: [],
       });
     });
 

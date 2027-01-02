@@ -31,6 +31,7 @@ function makeUnit(overrides: Partial<Unit> = {}): Unit {
     commissionedOn: isoDate("2015-06-01"),
     lastStatutoryInspectionOn: null,
     lastVisitBeforeTakeoverOn: null,
+    originRefs: ["AP-1"],
     ...overrides,
   };
 }
@@ -103,6 +104,30 @@ export function describeUnitRepositoryContract(
         expect(await repository.findById(TENANT_A, "unit-2")).toStrictEqual(
           makeUnit({ id: "unit-2" }),
         );
+      });
+    });
+
+    describe("saveMany", () => {
+      it("ajoute et remplace en une fois, sans changer l'ordre", async () => {
+        await repository.save(makeUnit({ id: "unit-1" }));
+        await repository.save(makeUnit({ id: "unit-2" }));
+        const changed = makeUnit({ id: "unit-1", reference: "Modifié" });
+
+        await repository.saveMany([makeUnit({ id: "unit-3" }), changed]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          changed,
+          makeUnit({ id: "unit-2" }),
+          makeUnit({ id: "unit-3" }),
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.save(makeUnit());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
       });
     });
 

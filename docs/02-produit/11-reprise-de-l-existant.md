@@ -22,13 +22,15 @@ Trois choses ne doivent jamais arriver :
 | Huoltu, Mainteny | Aucune information d'export trouvée | Passer par Excel |
 | Carnets papier, PDF | Toujours présents | Joindre le document, ne pas ressaisir |
 
+Deux fichiers d'essai, fictifs, montrent le format attendu : [clients](../exemples/reprise-clients.csv) et [parc](../exemples/reprise-parc.csv). Une question est posée exprès : « Verdier SARL » ressemble à « Cabinet Verdier ».
+
 ## Ce qu'on reprend
 
 | Donnée | Reprise | Lot |
 |---|---|---|
 | Immeubles, appareils, type d'équipement | Fait | L1.3, L1.10 |
 | Dernière visite, dernier contrôle quinquennal | Oui, **indispensable** aux échéances | L1.13, L1.3 |
-| Clients, contacts, codes d'accès | Oui | L1.17 |
+| Clients, contacts, gardiens, codes d'accès | Fait | L1.17 |
 | Contrats : numéro d'origine, dates, appareils couverts | Oui | L1.17 |
 | Techniciens, téléphones, secteurs, jours travaillés | Oui | L1.20 |
 | Habilitations et dates de fin | Oui, avec justificatif si disponible | L1.20 |

@@ -45,6 +45,7 @@ company (tenant)
 ## Règles clés
 
 - `tenant_id` sur toutes les tables + RLS PostgreSQL.
+- `customer`, `site` et `unit` portent `origin_refs`, leurs numéros dans l'ancien logiciel ; `site.access_info` garde codes, clés et consignes (spec 015).
 - `logbook_entry` : INSERT only (trigger interdisant UPDATE/DELETE), hash chaîné optionnel pour valeur probante.
 - `compliance_deadline` recalculée par job à chaque clôture de `work_order` de type visite/inspection. En Phase 0, elle est calculée à chaque lecture, depuis `work_order.completed_on` et `unit.last_visit_before_takeover_on` (spec 014).
 - `work_order` porte un `offline_id` (UUID client) pour la déduplication à la sync mobile.

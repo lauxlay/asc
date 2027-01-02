@@ -26,6 +26,8 @@ import { ContractsService } from "./modules/contracts/contracts.service.js";
 import { JsonContractRepository } from "./modules/contracts/json-contract.repository.js";
 import { VisitGenerationService } from "./modules/contracts/visit-generation.service.js";
 import { VisitRealignmentService } from "./modules/contracts/visit-realignment.service.js";
+import { CustomerImportController } from "./modules/customer-import/customer-import.controller.js";
+import { CustomerImportService } from "./modules/customer-import/customer-import.service.js";
 import { CustomersController } from "./modules/customers/customers.controller.js";
 import { CustomersService } from "./modules/customers/customers.service.js";
 import { JsonCustomerRepository } from "./modules/customers/json-customer.repository.js";
@@ -74,6 +76,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       ComplianceController,
       ContactsController,
       ContractsController,
+      CustomerImportController,
       CustomersController,
       HealthController,
       ParcImportController,
@@ -129,6 +132,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       ComplianceService,
       ContactsService,
       ContractsService,
+      CustomerImportService,
       CustomersService,
       ParcImportService,
       PlanningService,

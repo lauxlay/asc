@@ -30,6 +30,8 @@ function makeSite(overrides: Partial<Site> = {}): Site {
     addressLine: "12 rue des Lilas",
     postalCode: "69003",
     city: "Lyon",
+    accessInfo: "Portail : 1234",
+    originRefs: ["IM-1"],
     ...overrides,
   };
 }
@@ -94,6 +96,30 @@ export function describeSiteRepositoryContract(
         expect(await repository.findById(TENANT_A, "site-2")).toStrictEqual(
           makeSite({ id: "site-2" }),
         );
+      });
+    });
+
+    describe("saveMany", () => {
+      it("ajoute et remplace en une fois, sans changer l'ordre", async () => {
+        await repository.save(makeSite({ id: "site-1" }));
+        await repository.save(makeSite({ id: "site-2" }));
+        const changed = makeSite({ id: "site-1", name: "Modifié" });
+
+        await repository.saveMany([makeSite({ id: "site-3" }), changed]);
+
+        expect(await repository.findAll(TENANT_A)).toStrictEqual([
+          changed,
+          makeSite({ id: "site-2" }),
+          makeSite({ id: "site-3" }),
+        ]);
+      });
+
+      it("ne touche à rien sur une liste vide", async () => {
+        await repository.save(makeSite());
+
+        await repository.saveMany([]);
+
+        expect(await repository.findAll(TENANT_A)).toHaveLength(1);
       });
     });
 

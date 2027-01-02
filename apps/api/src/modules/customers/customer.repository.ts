@@ -17,6 +17,12 @@ export interface CustomerRepository {
   /** Insère ou remplace le client, selon son `id`. */
   save(customer: Customer): Promise<void>;
 
+  /**
+   * Comme `save`, pour toute une liste **du même tenant** et en une seule
+   * écriture : un import n'est jamais à moitié enregistré.
+   */
+  saveMany(customers: readonly Customer[]): Promise<void>;
+
   /** `true` si un client a bien été supprimé, `false` s'il n'existait pas. */
   deleteById(tenantId: Id, id: Id): Promise<boolean>;
 }

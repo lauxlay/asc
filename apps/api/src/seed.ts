@@ -51,6 +51,7 @@ const DEMO_CUSTOMERS: readonly Customer[] = [
     tenantId: DEFAULT_TENANT_ID,
     name: "Cabinet Dupont",
     type: "managing_agent",
+    originRefs: [],
   },
 ];
 
@@ -63,6 +64,8 @@ const DEMO_SITES: readonly Site[] = [
     addressLine: "12 rue des Lilas",
     postalCode: "69003",
     city: "Lyon",
+    accessInfo: null,
+    originRefs: [],
   },
   {
     id: DEMO_SITE_2_ID,
@@ -74,6 +77,8 @@ const DEMO_SITES: readonly Site[] = [
     addressLine: "8 avenue de la Gare",
     postalCode: "69100",
     city: "Villeurbanne",
+    accessInfo: null,
+    originRefs: [],
   },
 ];
 
@@ -143,6 +148,7 @@ export async function seed(dataDir: string): Promise<void> {
         commissionedOn: isoDate("2015-06-01"),
         lastStatutoryInspectionOn: isoDate("2021-06-15"),
         lastVisitBeforeTakeoverOn: null,
+        originRefs: [],
       },
       {
         id: randomUUID(),
@@ -153,6 +159,7 @@ export async function seed(dataDir: string): Promise<void> {
         commissionedOn: isoDate("2022-11-20"),
         lastStatutoryInspectionOn: null,
         lastVisitBeforeTakeoverOn: null,
+        originRefs: [],
       },
       {
         id: randomUUID(),
@@ -163,6 +170,7 @@ export async function seed(dataDir: string): Promise<void> {
         commissionedOn: isoDate("2018-03-12"),
         lastStatutoryInspectionOn: null,
         lastVisitBeforeTakeoverOn: null,
+        originRefs: [],
       },
     ];
     for (const unit of demoUnits) {

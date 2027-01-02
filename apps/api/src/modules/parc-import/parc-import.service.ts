@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
-import {
-  type AnalyzeImportResponse,
-  type CommitImportResponse,
-  type ImportPreviewRow,
-  MAX_CSV_ROWS,
+import type {
+  AnalyzeImportRequest,
+  AnalyzeImportResponse,
+  CommitImportRequest,
+  CommitImportResponse,
+  ImportPreviewRow,
 } from "@asc/contracts";
 import {
   buildImportPlan,
   type ColumnMapping,
+  type Customer,
+  type CustomerAnswers,
   DomainError,
   type Id,
   type ImportPlan,
@@ -17,8 +20,22 @@ import {
   suggestColumnMapping,
   type Unit,
 } from "@asc/domain";
-import { Inject, Injectable, UnprocessableEntityException } from "@nestjs/common";
-import { SITE_REPOSITORY, UNIT_REPOSITORY } from "../../common/tokens.js";
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  CONTACT_REPOSITORY,
+  CUSTOMER_REPOSITORY,
+  SITE_REPOSITORY,
+  UNIT_REPOSITORY,
+} from "../../common/tokens.js";
+import type { ContactRepository } from "../contacts/contact.repository.js";
+import {
+  assertExecutable,
+  assertRowCount,
+  contactRecordsOf,
+  customerRecordsOf,
+  required,
+} from "../customer-import/planned-records.js";
+import type { CustomerRepository } from "../customers/customer.repository.js";
 import type { SiteRepository } from "../sites/site.repository.js";
 import type { UnitRepository } from "../units/unit.repository.js";
 
@@ -41,20 +58,19 @@ export class ParcImportService {
   constructor(
     @Inject(SITE_REPOSITORY) private readonly sites: SiteRepository,
     @Inject(UNIT_REPOSITORY) private readonly units: UnitRepository,
+    @Inject(CUSTOMER_REPOSITORY) private readonly customers: CustomerRepository,
+    @Inject(CONTACT_REPOSITORY) private readonly contacts: ContactRepository,
   ) {}
 
   /** Analyse sans rien écrire : deux analyses laissent le parc identique. */
-  async analyze(
-    tenantId: Id,
-    csv: string,
-    requested: ColumnMapping | null,
-  ): Promise<AnalyzeImportResponse> {
-    const table = parseCsv(csv);
-    this.#assertRowCount(table.rows.length);
+  async analyze(tenantId: Id, request: AnalyzeImportRequest): Promise<AnalyzeImportResponse> {
+    const table = parseCsv(request.csv);
+    assertRowCount(table.rows.length);
 
     const suggestedMapping = suggestColumnMapping(table.headers);
-    const mapping = requested ?? suggestedMapping;
-    const { plan, siteByKey } = await this.#plan(tenantId, table, mapping);
+    const mapping = request.mapping ?? suggestedMapping;
+    const { plan, siteByKey } = await this.#plan(tenantId, table, mapping, request);
+    const customerNames = new Map(plan.customers.map(({ key, name }) => [key, name]));
 
     return {
       separator: table.separator,
@@ -65,7 +81,15 @@ export class ParcImportService {
       createdSiteCount: plan.createdSiteCount,
       reusedSiteCount: plan.reusedSiteCount,
       unitCount: plan.units.length,
+      createdCustomerCount: createdCustomerCountOf(plan),
+      createdContactCount: plan.contacts.length,
+      untypedCustomerCount: plan.untypedCustomerCount,
+      customerMatches: plan.matches.map((match) => ({
+        ...match,
+        candidates: [...match.candidates],
+      })),
       issues: plan.issues.map((issue) => ({ ...issue })),
+      notices: [...plan.notices],
       preview: plan.units.slice(0, PREVIEW_SIZE).map((unit): ImportPreviewRow => {
         const site = siteByKey(plan, unit.siteKey);
         return {
@@ -79,6 +103,8 @@ export class ParcImportService {
           commissionedOn: unit.commissionedOn,
           lastStatutoryInspectionOn: unit.lastStatutoryInspectionOn,
           lastVisitBeforeTakeoverOn: unit.lastVisitBeforeTakeoverOn,
+          customerName:
+            site.customerKey === null ? null : (customerNames.get(site.customerKey) ?? null),
           siteIsNew: site.existingId === null,
         };
       }),
@@ -91,62 +117,83 @@ export class ParcImportService {
    * La validation est intégralement faite avant la première écriture : un
    * fichier fautif ne laisse aucune trace.
    */
-  async commit(tenantId: Id, csv: string, mapping: ColumnMapping): Promise<CommitImportResponse> {
-    const table = parseCsv(csv);
-    this.#assertRowCount(table.rows.length);
+  async commit(tenantId: Id, request: CommitImportRequest): Promise<CommitImportResponse> {
+    const table = parseCsv(request.csv);
+    assertRowCount(table.rows.length);
 
-    const { plan } = await this.#plan(tenantId, table, mapping);
-    if (plan.issues.length > 0) {
-      throw new UnprocessableEntityException({
-        message: "Le fichier comporte des erreurs : rien n'a été importé",
-        issues: plan.issues,
-      });
-    }
+    const { plan, customers, sites } = await this.#plan(tenantId, table, request.mapping, request);
+    assertExecutable(plan.issues);
 
+    const customerRecords = customerRecordsOf(tenantId, plan.customers, customers);
+    const existingSiteById = new Map(sites.map((site) => [site.id, site]));
     const siteIdByKey = new Map<string, Id>();
+    const sitesToSave: Site[] = [];
     for (const planned of plan.sites) {
-      if (planned.existingId !== null) {
-        siteIdByKey.set(planned.key, planned.existingId);
+      const customerId =
+        planned.customerKey === null ? null : customerRecords.idOf(planned.customerKey);
+      const known =
+        planned.existingId === null ? undefined : existingSiteById.get(planned.existingId);
+      if (known !== undefined) {
+        siteIdByKey.set(planned.key, known.id);
+        if (planned.changed) {
+          sitesToSave.push({
+            ...known,
+            customerId,
+            accessInfo: planned.accessInfo,
+            originRefs: planned.originRefs,
+          });
+        }
         continue;
       }
-      const site: Site = {
-        id: randomUUID(),
+      const id = randomUUID();
+      siteIdByKey.set(planned.key, id);
+      sitesToSave.push({
+        id,
         tenantId,
-        // Le rattachement client se fait ensuite depuis l'écran client (R8).
-        customerId: null,
+        customerId,
         name: planned.name,
         addressLine: planned.addressLine,
         postalCode: planned.postalCode,
         city: planned.city,
-      };
-      await this.sites.save(site);
-      siteIdByKey.set(planned.key, site.id);
+        accessInfo: planned.accessInfo,
+        originRefs: planned.originRefs,
+      });
     }
 
-    for (const planned of plan.units) {
-      const siteId = siteIdByKey.get(planned.siteKey);
-      if (siteId === undefined) {
-        // Inatteignable : chaque appareil du plan vient d'une ligne qui a créé
-        // sa clé d'immeuble. On préfère échouer bruyamment à écrire un orphelin.
-        throw new DomainError(`Immeuble introuvable pour la clé ${planned.siteKey}`);
-      }
-      const unit: Unit = {
+    const siteIdOf = (key: string): Id => required(siteIdByKey, key, "Immeuble");
+    const unitsToSave = plan.units.map(
+      (planned): Unit => ({
         id: randomUUID(),
         tenantId,
-        siteId,
+        siteId: siteIdOf(planned.siteKey),
         equipmentType: planned.equipmentType,
         reference: planned.reference,
         commissionedOn: planned.commissionedOn,
         lastStatutoryInspectionOn: planned.lastStatutoryInspectionOn,
         lastVisitBeforeTakeoverOn: planned.lastVisitBeforeTakeoverOn,
-      };
-      await this.units.save(unit);
-    }
+        originRefs: planned.originRefs,
+      }),
+    );
+    const contactsToSave = contactRecordsOf(
+      tenantId,
+      plan.contacts,
+      customerRecords.idOf,
+      siteIdOf,
+    );
+
+    // Chaque fiche est écrite après celles qu'elle cite : une panne en cours de
+    // route ne laisse aucun lien vers une fiche absente.
+    await this.customers.saveMany(customerRecords.toSave);
+    await this.sites.saveMany(sitesToSave);
+    await this.units.saveMany(unitsToSave);
+    await this.contacts.saveMany(contactsToSave);
 
     return {
       createdSiteCount: plan.createdSiteCount,
       reusedSiteCount: plan.reusedSiteCount,
       createdUnitCount: plan.units.length,
+      createdCustomerCount: createdCustomerCountOf(plan),
+      createdContactCount: plan.contacts.length,
     };
   }
 
@@ -155,19 +202,30 @@ export class ParcImportService {
     tenantId: Id,
     table: Parameters<typeof buildImportPlan>[0],
     mapping: ColumnMapping,
+    answers: CustomerAnswers,
   ): Promise<{
     readonly plan: ImportPlan;
+    readonly customers: readonly Customer[];
+    readonly sites: readonly Site[];
     readonly siteByKey: (plan: ImportPlan, key: string) => ImportPlan["sites"][number];
   }> {
-    const [sites, units] = await Promise.all([
+    const [sites, units, customers, contacts] = await Promise.all([
       this.sites.findAll(tenantId),
       this.units.findAll(tenantId),
+      this.customers.findAll(tenantId),
+      this.contacts.findAll(tenantId),
     ]);
     const importedOn = isoDate(new Date().toISOString().slice(0, 10));
-    const plan = buildImportPlan(table, mapping, sites, units, importedOn);
+    const plan = buildImportPlan(table, mapping, sites, units, importedOn, {
+      customers,
+      contacts,
+      answers,
+    });
 
     return {
       plan,
+      customers,
+      sites,
       siteByKey: (current, key) => {
         const site = current.sites.find((candidate) => candidate.key === key);
         if (site === undefined) {
@@ -177,13 +235,8 @@ export class ParcImportService {
       },
     };
   }
+}
 
-  #assertRowCount(rowCount: number): void {
-    if (rowCount > MAX_CSV_ROWS) {
-      throw new UnprocessableEntityException({
-        message: `Le fichier dépasse ${MAX_CSV_ROWS} lignes`,
-        issues: [],
-      });
-    }
-  }
+function createdCustomerCountOf(plan: ImportPlan): number {
+  return plan.customers.filter((customer) => customer.existingId === null).length;
 }

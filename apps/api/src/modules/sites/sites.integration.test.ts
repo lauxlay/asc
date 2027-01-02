@@ -50,6 +50,8 @@ describe("CRUD /sites", () => {
         tenantId: "default",
         customerId: null,
         ...TEST_SITE,
+        accessInfo: null,
+        originRefs: [],
       });
     });
 
@@ -189,7 +191,44 @@ describe("CRUD /sites", () => {
         customerId: null,
         ...TEST_SITE,
         city: "Villeurbanne",
+        accessInfo: null,
+        originRefs: [],
       });
+    });
+
+    it("garde le client et l'accès quand on ne modifie que le nom", async () => {
+      const customerId = await createCustomer(api, token);
+      const created = (
+        await createSiteRaw({ ...TEST_SITE, customerId, accessInfo: "  Portail : 1234 " })
+      ).json<{ id: string }>();
+
+      const response = await api.inject({
+        method: "PATCH",
+        url: `/api/sites/${created.id}`,
+        headers: bearer(token),
+        payload: { name: "Les Tilleuls" },
+      });
+
+      expect(response.json()).toMatchObject({
+        name: "Les Tilleuls",
+        customerId,
+        accessInfo: "Portail : 1234",
+      });
+    });
+
+    it("efface l'accès quand on envoie un texte vide", async () => {
+      const created = (await createSiteRaw({ ...TEST_SITE, accessInfo: "1234" })).json<{
+        id: string;
+      }>();
+
+      const response = await api.inject({
+        method: "PATCH",
+        url: `/api/sites/${created.id}`,
+        headers: bearer(token),
+        payload: { accessInfo: "" },
+      });
+
+      expect(response.json()).toMatchObject({ accessInfo: null });
     });
 
     it("répond 404 pour un site inconnu", async () => {
